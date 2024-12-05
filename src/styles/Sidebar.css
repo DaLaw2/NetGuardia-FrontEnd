@@ -1,0 +1,167 @@
+/* 定义 CSS 变量 */
+:root {
+    --sidebar-width: 300px; /* 展开时的宽度 */
+    --sidebar-collapsed-width: 80px; /* 收缩时的宽度 */
+}
+
+/* Layout 整体布局 */
+.layout {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    background-color: #f4f4f9;
+    font-family: "Arial", sans-serif;
+}
+
+/* 侧边栏样式 */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background-color: #2c3e50;
+    color: #ecf0f1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    box-sizing: border-box;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+    transition: width 0.3s ease;
+}
+
+.sidebar.collapsed {
+    width: var(--sidebar-collapsed-width); /* 收缩宽度 */
+    padding: 20px 10px; /* 内边距适配 */
+}
+
+/* 侧边栏头部 */
+.sidebar-header {
+    display: flex;
+    align-items: center; /* 垂直居中 */
+    justify-content: space-between; /* 两端对齐 */
+    margin-bottom: 30px;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: bold;
+    color: #ecf0f1;
+    margin: 0;
+    transition: opacity 0.3s;
+}
+
+.sidebar.collapsed .logo {
+    display: none; /* 收缩时隐藏 Logo */
+}
+
+.toggle-button {
+    background: none;
+    border: none;
+    color: #ecf0f1;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* 菜单样式 */
+.menu {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.menu-item {
+    text-decoration: none;
+    color: #bdc3c7;
+    padding: 15px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center; /* 垂直居中 */
+    justify-content: flex-start; /* 图标和文字靠左对齐 */
+    transition: background 0.3s, color 0.3s, justify-content 0.3s; /* 平滑过渡 */
+    font-size: 16px;
+}
+
+.menu-item:hover {
+    background-color: #34495e;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+/* 图标样式 */
+.icon {
+    font-size: 24px; /* 图标尺寸 */
+    width: 40px; /* 固定宽度，保持对齐 */
+    text-align: center; /* 居中对齐 */
+    margin-right: 12px; /* 图标与文字的间距 */
+    transition: margin 0.3s, font-size 0.3s; /* 动画效果 */
+}
+
+/* 收缩时图标居中 */
+.sidebar.collapsed .menu-item {
+    justify-content: center; /* 图标居中对齐 */
+}
+
+.sidebar.collapsed .icon {
+    margin-right: 0; /* 收缩时去掉图标与文字的间距 */
+}
+
+.menu-text {
+    white-space: nowrap; /* 防止文字换行 */
+}
+
+/* 收缩时隐藏菜单文字 */
+.sidebar.collapsed .menu-text {
+    display: none;
+}
+
+/* 主内容区域 */
+.main-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.content-header {
+    background-color: #ecf0f1;
+    padding: 20px 30px;
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid #dcdde1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.content-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.content-body {
+    flex-grow: 1;
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    margin: 20px;
+    box-sizing: border-box;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #34495e;
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #2c3e50;
+}
+
+::-webkit-scrollbar-track {
+    background: #ecf0f1;
+}

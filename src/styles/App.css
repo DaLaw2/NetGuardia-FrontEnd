@@ -1,0 +1,23 @@
+/* App 的樣式 */
+.app {
+    display: flex;
+}
+
+.main {
+    margin-left: 250px;
+    padding: 20px;
+    width: 100%;
+}
+
+.content {
+    padding: 20px;
+    background-color: #f1faee;
+    min-height: 100vh;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.content h1 {
+    font-size: 2rem;
+    color: #1d3557;
+}

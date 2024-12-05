@@ -1,0 +1,32 @@
+export const createWebSocket = (url, onMessage, onError) => {
+    const ws = new WebSocket(url);
+
+    ws.onmessage = (event) => {
+        try {
+            const data = JSON.parse(event.data);
+            onMessage(data);
+        } catch (error) {
+            console.error("Failed to parse WebSocket message:", error);
+        }
+    };
+
+    ws.onerror = (error) => {
+        console.error("WebSocket Error:", error);
+        if (onError) onError(error);
+    };
+
+    return ws;
+};
+
+export const fetchData = async (url, onSuccess, onError) => {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+        const data = await response.text();
+        onSuccess(data);
+    } catch {
+        // 只输出简单的错误描述，不包含错误对象
+        console.error(`Failed to fetch data from URL: ${url}`);
+        if (onError) onError();
+    }
+};
