@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useEffect, useRef } from "react";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -24,39 +24,51 @@ const Dashboard = () => {
     const [throughput, setThroughput] = useState(0);
     const [trendData, setTrendData] = useState([]);
     const [latencyData, setLatencyData] = useState([]);
+    const updateInterval = useRef(null);
 
+    // 初始化定时器和加载逻辑
     useEffect(() => {
         if (webSocketData) {
-            const connectionKeys = Object.keys(webSocketData);
-            setConnectionCount(connectionKeys.length);
+            setIsLoading(false); // 数据加载完成
 
-            const totalThroughput = connectionKeys.reduce((acc, key) => {
-                const data = webSocketData[key];
-                if (data) {
-                    acc += data.bytes || 0;
-                }
-                return acc;
-            }, 0);
-            setThroughput(totalThroughput);
+            // 初始化定时器，定期更新图表数据
+            if (!updateInterval.current) {
+                updateInterval.current = setInterval(() => {
+                    const connectionKeys = Object.keys(webSocketData);
+                    setConnectionCount(connectionKeys.length);
 
-            // 更新趋势数据，增加最多10个时间点
-            const newTrendData = [
-                ...trendData.slice(-9), // 保留最近 9 个点
-                { time: new Date().toLocaleTimeString(), value: totalThroughput },
-            ];
-            setTrendData(newTrendData);
+                    const totalThroughput = connectionKeys.reduce((acc, key) => {
+                        const data = webSocketData[key];
+                        if (data) {
+                            acc += data.bytes || 0;
+                        }
+                        return acc;
+                    }, 0);
+                    setThroughput(totalThroughput);
 
-            // 模拟延迟数据，增加最多10个时间点
-            const latencyValue = Math.random() * 100; // 随机延迟数据
-            const newLatencyData = [
-                ...latencyData.slice(-9), // 保留最近 9 个点
-                { time: new Date().toLocaleTimeString(), value: latencyValue },
-            ];
-            setLatencyData(newLatencyData);
+                    // 更新趋势数据，限制最大10个点
+                    setTrendData((prev) => [
+                        ...prev.slice(-9),
+                        { time: new Date().toLocaleTimeString(), value: totalThroughput },
+                    ]);
 
-            setIsLoading(false);
+                    // 模拟延迟数据，限制最大10个点
+                    const latencyValue = Math.random() * 100;
+                    setLatencyData((prev) => [
+                        ...prev.slice(-9),
+                        { time: new Date().toLocaleTimeString(), value: latencyValue },
+                    ]);
+                }, 3000); // 每 3 秒更新一次
+            }
         }
-    }, [webSocketData]);
+
+        return () => {
+            if (updateInterval.current) {
+                clearInterval(updateInterval.current);
+                updateInterval.current = null;
+            }
+        };
+    }, [webSocketData]); // 仅在 webSocketData 变化时触发
 
     // 图表数据
     const throughputChartData = {
