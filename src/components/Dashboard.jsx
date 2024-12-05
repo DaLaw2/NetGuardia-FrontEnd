@@ -58,7 +58,7 @@ const Dashboard = () => {
                         ...prev.slice(-9),
                         { time: new Date().toLocaleTimeString(), value: latencyValue },
                     ]);
-                }, 3000); // 每 3 秒更新一次
+                }, 1000); // 每 1 秒更新一次
             }
         }
 
@@ -108,7 +108,7 @@ const Dashboard = () => {
                 top: 10,
                 left: 10,
                 right: 10,
-                bottom: 50,
+                bottom: 60,
             },
         },
         plugins: {

@@ -11,27 +11,36 @@ export const ManagementProvider = ({ children }) => {
     const wsRefs = useRef({});
     const [webSocketData, setWebSocketData] = useState({});
     const [bootTime, setBootTime] = useState(null);
-    const [latencyData, setLatencyData] = useState([]); // 新增延迟数据状态
+    const [latencyData, setLatencyData] = useState([]); // 延迟数据状态
+
+    // Ping URL 并计算延迟
+    const calculateLatency = async () => {
+        const pingUrl = urls.latency; // 替换为实际的 URL
+        const startTime = Date.now();
+        try {
+            await fetch(pingUrl, { method: "HEAD", cache: "no-store" }); // 使用 HEAD 请求减少数据传输
+            const latency = Date.now() - startTime;
+            setLatencyData((prevLatencyData) => [
+                ...prevLatencyData.slice(-9), // 保留最近的 10 个数据点
+                { time: new Date().toLocaleTimeString(), latency },
+            ]);
+        } catch (error) {
+            console.error("Failed to ping URL:", error);
+            // 在失败时仍然记录一个超时值或默认值
+            setLatencyData((prevLatencyData) => [
+                ...prevLatencyData.slice(-9),
+                { time: new Date().toLocaleTimeString(), latency: "N/A" },
+            ]);
+        }
+    };
+
 
     // Fetch boot_time
     const fetchBootTime = () => {
         fetchData(
             urls.bootTime,
-            (data) => setBootTime(Number(data.trim())), // 成功回调
-            (error) => console.error("Failed to fetch boot_time:", error) // 失败回调
-        );
-    };
-
-    // Fetch network latency
-    const fetchLatency = () => {
-        fetchData(
-            urls.latency, // 假设在 AppConfig 中定义了 `latency` 的 URL
-            (data) =>
-                setLatencyData((prevLatencyData) => [
-                    ...prevLatencyData.slice(-19), // 只保留最近的 20 个数据点
-                    { time: new Date().toLocaleTimeString(), latency: data.latency },
-                ]), // 成功回调
-            (error) => console.error("Failed to fetch latency:", error) // 失败回调
+            (data) => setBootTime(Number(data.trim())),
+            (error) => console.error("Failed to fetch boot_time:", error)
         );
     };
 
@@ -54,8 +63,8 @@ export const ManagementProvider = ({ children }) => {
                     setWebSocketData((prevData) => ({
                         ...prevData,
                         [key]: data,
-                    })), // onMessage 回调
-                (error) => console.error(`WebSocket error for ${key}:`, error) // onError 回调
+                    })),
+                (error) => console.error(`WebSocket error for ${key}:`, error)
             );
         });
     };
@@ -76,7 +85,7 @@ export const ManagementProvider = ({ children }) => {
 
     // 定时获取网络延迟数据
     useEffect(() => {
-        const interval = setInterval(fetchLatency, 5000); // 每 5 秒获取一次
+        const interval = setInterval(calculateLatency, 5000); // 每 5 秒计算一次延迟
         return () => clearInterval(interval); // 清理定时器
     }, []);
 
@@ -85,7 +94,7 @@ export const ManagementProvider = ({ children }) => {
             value={{
                 webSocketData,
                 bootTime,
-                latencyData, // 将延迟数据提供给上下文
+                latencyData, // 提供延迟数据
             }}
         >
             {children}

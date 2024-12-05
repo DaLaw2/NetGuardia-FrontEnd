@@ -97,11 +97,19 @@ const WebSocketPage = () => {
 
     useEffect(() => {
         const key = `${isIPv6 ? "IPv6" : "IPv4"}_${flowType}`;
-        if (!webSocketData[key]) {
-            setIsError(true);
-        } else {
+        const timeout = setTimeout(() => {
+            if (!webSocketData[key]) {
+                setIsError(true); // 如果超过 15 秒连接未成功，显示错误
+                setIsLoading(false);
+            }
+        }, 15000); // 15 秒连接超时
+
+        if (webSocketData[key]) {
+            clearTimeout(timeout); // 如果连接成功，清除超时
             setIsLoading(false);
         }
+
+        return () => clearTimeout(timeout); // 清理定时器
     }, [webSocketData, isIPv6, flowType]);
 
     const data = sortedData();
@@ -111,7 +119,7 @@ const WebSocketPage = () => {
             {isError && (
                 <>
                     <ErrorModal onRetry={retryConnection} />
-                    <LoadingSpinner /> {/* 在错误窗口显示时，加载动画继续 */}
+                    <LoadingSpinner />
                 </>
             )}
             {!isError && isLoading && <LoadingSpinner />}
