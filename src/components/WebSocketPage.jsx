@@ -4,8 +4,8 @@ import LoadingSpinner from "./LoadingSpinner";
 import ErrorModal from "./ErrorModal";
 import "../styles/WebSocketPage.css";
 
-const IPv4FlowType = ["Src1Min", "Src10Min", "Src1Hour", "Dst1Min", "Dst10Min", "Dst1Hour"];
-const IPv6FlowType = ["Src1Min", "Src10Min", "Src1Hour", "Dst1Min", "Dst10Min", "Dst1Hour"];
+const TrafficTypeButtons = ["Src", "Dst"];
+const TimeRanges = ["1Min", "10Min", "1Hour"];
 
 const formatTimestamp = (timestamp) => {
     if (!timestamp) return "Loading...";
@@ -17,24 +17,32 @@ const formatTimestamp = (timestamp) => {
 const WebSocketPage = () => {
     const { webSocketData, bootTime } = useContext(ManagementContext);
     const [isIPv6, setIsIPv6] = useState(false);
-    const [flowType, setFlowType] = useState(IPv4FlowType[0]);
+    const [trafficType, setTrafficType] = useState("Src");
+    const [timeRange, setTimeRange] = useState("1Min");
     const [sortConfig, setSortConfig] = useState({ key: "ip", direction: "asc" });
     const [searchTerm, setSearchTerm] = useState("");
     const [filterTerm, setFilterTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [isError, setIsError] = useState(false);
 
-    const toggleIPv6 = () => {
-        setIsIPv6(!isIPv6);
-        setFlowType(!isIPv6 ? IPv6FlowType[0] : IPv4FlowType[0]);
+    const handleIPv4Click = () => {
+        setIsIPv6(false);
     };
 
-    const handleFlowTypeChange = (e) => {
-        setFlowType(e.target.value);
+    const handleIPv6Click = () => {
+        setIsIPv6(true);
+    };
+
+    const handleTrafficTypeChange = (type) => {
+        setTrafficType(type);
+    };
+
+    const handleTimeRangeChange = (range) => {
+        setTimeRange(range);
     };
 
     const parseWebSocketData = () => {
-        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${flowType}`;
+        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
         const data = webSocketData[key];
         if (!data) return null;
         return Object.entries(data).map(([ip, details]) => ({
@@ -84,11 +92,10 @@ const WebSocketPage = () => {
         setIsError(false);
         setIsLoading(true);
 
-        // 模拟重新连接逻辑
         setTimeout(() => {
-            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${flowType}`;
+            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
             if (!webSocketData[key]) {
-                setIsError(true); // 如果重新连接仍然失败，则显示错误窗口
+                setIsError(true);
             } else {
                 setIsLoading(false);
             }
@@ -96,21 +103,21 @@ const WebSocketPage = () => {
     };
 
     useEffect(() => {
-        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${flowType}`;
+        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
         const timeout = setTimeout(() => {
             if (!webSocketData[key]) {
-                setIsError(true); // 如果超过 15 秒连接未成功，显示错误
+                setIsError(true);
                 setIsLoading(false);
             }
-        }, 15000); // 15 秒连接超时
+        }, 15000);
 
         if (webSocketData[key]) {
-            clearTimeout(timeout); // 如果连接成功，清除超时
+            clearTimeout(timeout);
             setIsLoading(false);
         }
 
-        return () => clearTimeout(timeout); // 清理定时器
-    }, [webSocketData, isIPv6, flowType]);
+        return () => clearTimeout(timeout);
+    }, [webSocketData, isIPv6, trafficType, timeRange]);
 
     const data = sortedData();
 
@@ -125,44 +132,56 @@ const WebSocketPage = () => {
             {!isError && isLoading && <LoadingSpinner />}
             {!isLoading && !isError && (
                 <>
-                    <div className="toggle-container">
-                        <label>
-                            <input
-                                type="checkbox"
-                                checked={isIPv6}
-                                onChange={toggleIPv6}
-                            />
-                            Using IPv6
-                        </label>
-                    </div>
-                    <div className="flowtype-container">
-                        <label htmlFor="flowType">Select traffic type:</label>
-                        <select
-                            id="flowType"
-                            value={flowType}
-                            onChange={handleFlowTypeChange}
-                        >
-                            {(isIPv6 ? IPv6FlowType : IPv4FlowType).map((type) => (
-                                <option key={type} value={type}>
-                                    {type}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="search-container">
-                        <label htmlFor="search">Search:</label>
+                    <div className="traffic-type-container">
                         <div className="search-box">
                             <input
                                 id="search"
                                 type="text"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Please enter IP address"
+                                placeholder="Enter IP address"
                             />
-                            <button className="search-button" onClick={handleSearch}>
+                            <button className="search-btn-search" onClick={handleSearch}>
                                 <i className="fa fa-search"></i>
                             </button>
                         </div>
+                        <div className="group-container">
+                            <button
+                                className={`traffic-btn-ipv4 ${!isIPv6 ? "active" : ""}`}
+                                onClick={handleIPv4Click}
+                            >
+                                IPv4
+                            </button>
+                            <button
+                                className={`traffic-btn-ipv6 ${isIPv6 ? "active" : ""}`}
+                                onClick={handleIPv6Click}
+                            >
+                                IPv6
+                            </button>
+                        </div>
+                        <div className="group-container">
+                            {TrafficTypeButtons.map((type) => (
+                                <button
+                                    key={type}
+                                    className={`traffic-btn ${trafficType === type ? "active" : ""}`}
+                                    onClick={() => handleTrafficTypeChange(type)}
+                                >
+                                    {type}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="group-container">
+                            {TimeRanges.map((range) => (
+                                <button
+                                    key={range}
+                                    className={`time-btn ${timeRange === range ? "active" : ""}`}
+                                    onClick={() => handleTimeRangeChange(range)}
+                                >
+                                    {range}
+                                </button>
+                            ))}
+                        </div>
+
                     </div>
                     <div className="data-container">
                         <h3>Data：</h3>
@@ -173,10 +192,54 @@ const WebSocketPage = () => {
                                 <table className="data-table">
                                     <thead>
                                     <tr>
-                                        <th onClick={() => handleSort("ip")}>IP address</th>
-                                        <th onClick={() => handleSort("bytes")}>Bytes</th>
-                                        <th onClick={() => handleSort("packets")}>Packets</th>
-                                        <th onClick={() => handleSort("last_seen")}>Last seen (GMT+8)</th>
+                                        <th
+                                            onClick={() => handleSort("ip")}
+                                            className={
+                                                sortConfig.key === "ip"
+                                                    ? sortConfig.direction === "asc"
+                                                        ? "sorted-asc"
+                                                        : "sorted-desc"
+                                                    : ""
+                                            }
+                                        >
+                                            IP address
+                                        </th>
+                                        <th
+                                            onClick={() => handleSort("bytes")}
+                                            className={
+                                                sortConfig.key === "bytes"
+                                                    ? sortConfig.direction === "asc"
+                                                        ? "sorted-asc"
+                                                        : "sorted-desc"
+                                                    : ""
+                                            }
+                                        >
+                                            Bytes
+                                        </th>
+                                        <th
+                                            onClick={() => handleSort("packets")}
+                                            className={
+                                                sortConfig.key === "packets"
+                                                    ? sortConfig.direction === "asc"
+                                                        ? "sorted-asc"
+                                                        : "sorted-desc"
+                                                    : ""
+                                            }
+                                        >
+                                            Packets
+                                        </th>
+                                        <th
+                                            onClick={() => handleSort("last_seen")}
+                                            className={
+                                                sortConfig.key === "last_seen"
+                                                    ? sortConfig.direction === "asc"
+                                                        ? "sorted-asc"
+                                                        : "sorted-desc"
+                                                    : ""
+                                            }
+                                        >
+                                            Last seen (GMT+8)
+                                        </th>
                                     </tr>
                                     </thead>
                                     <tbody>
