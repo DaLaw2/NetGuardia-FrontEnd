@@ -14,8 +14,19 @@ import { ManagementContext } from "../providers/ManagementProvider";
 import LoadingSpinner from "./LoadingSpinner";
 import "../styles/Dashboard.css";
 
-// 注册 Chart.js 模块
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+
+const formatBytes = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    const units = ["KB", "MB", "GB", "TB"];
+    let i = 0;
+    let value = bytes / 1024;
+    while (value >= 1024 && i < units.length - 1) {
+        value /= 1024;
+        i++;
+    }
+    return `${value.toFixed(2)} ${units[i]}`;
+};
 
 const Dashboard = () => {
     const { webSocketData } = useContext(ManagementContext);
@@ -26,39 +37,47 @@ const Dashboard = () => {
     const [latencyData, setLatencyData] = useState([]);
     const updateInterval = useRef(null);
 
-    // 初始化定时器和加载逻辑
+    const calculateThroughput = (data) => {
+        let totalBytes = 0;
+        let totalConnections = 0;
+
+        for (const key in data) {
+            const connections = data[key];
+            totalConnections += Object.keys(connections).length;
+
+            for (const connection in connections) {
+                const connectionData = connections[connection];
+                if (connectionData && typeof connectionData.bytes === "number") {
+                    totalBytes += connectionData.bytes;
+                }
+            }
+        }
+
+        return { totalBytes, totalConnections };
+    };
+
     useEffect(() => {
         if (webSocketData) {
-            setIsLoading(false); // 数据加载完成
+            console.log("WebSocket Data:", webSocketData);
+            setIsLoading(false);
 
-            // 初始化定时器，定期更新图表数据
             if (!updateInterval.current) {
                 updateInterval.current = setInterval(() => {
-                    const connectionKeys = Object.keys(webSocketData);
-                    setConnectionCount(connectionKeys.length);
+                    const { totalBytes, totalConnections } = calculateThroughput(webSocketData);
+                    setConnectionCount(totalConnections);
+                    setThroughput(totalBytes);
 
-                    const totalThroughput = connectionKeys.reduce((acc, key) => {
-                        const data = webSocketData[key];
-                        if (data) {
-                            acc += data.bytes || 0;
-                        }
-                        return acc;
-                    }, 0);
-                    setThroughput(totalThroughput);
-
-                    // 更新趋势数据，限制最大10个点
                     setTrendData((prev) => [
                         ...prev.slice(-9),
-                        { time: new Date().toLocaleTimeString(), value: totalThroughput },
+                        { time: new Date().toLocaleTimeString(), value: totalBytes },
                     ]);
 
-                    // 模拟延迟数据，限制最大10个点
                     const latencyValue = Math.random() * 100;
                     setLatencyData((prev) => [
                         ...prev.slice(-9),
                         { time: new Date().toLocaleTimeString(), value: latencyValue },
                     ]);
-                }, 1000); // 每 1 秒更新一次
+                }, 1000);
             }
         }
 
@@ -68,9 +87,8 @@ const Dashboard = () => {
                 updateInterval.current = null;
             }
         };
-    }, [webSocketData]); // 仅在 webSocketData 变化时触发
+    }, [webSocketData]);
 
-    // 图表数据
     const throughputChartData = {
         labels: trendData.map((point) => point.time),
         datasets: [
@@ -99,7 +117,6 @@ const Dashboard = () => {
         ],
     };
 
-    // 图表选项
     const chartOptions = {
         responsive: true,
         maintainAspectRatio: false,
@@ -149,7 +166,7 @@ const Dashboard = () => {
                         </div>
                         <div className="stat-card">
                             <h3>Throughput</h3>
-                            <p>{throughput} bytes</p>
+                            <p>{formatBytes(throughput)}</p>
                         </div>
                     </div>
                     <div className="chart-wrapper">

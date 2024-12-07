@@ -1,7 +1,7 @@
 /* 定义 CSS 变量 */
 :root {
-    --sidebar-width: 300px; /* 展开时的宽度 */
-    --sidebar-collapsed-width: 80px; /* 收缩时的宽度 */
+    --sidebar-width: 260px; /* 展开时的宽度 */
+    --sidebar-collapsed-width: 85px; /* 收缩时的宽度 */
 }
 
 /* Layout 整体布局 */

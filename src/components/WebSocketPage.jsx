@@ -181,7 +181,6 @@ const WebSocketPage = () => {
                                 </button>
                             ))}
                         </div>
-
                     </div>
                     <div className="data-container">
                         <h3>Data：</h3>
