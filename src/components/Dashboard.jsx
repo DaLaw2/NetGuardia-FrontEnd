@@ -31,52 +31,58 @@ const formatBytes = (bytes) => {
 const Dashboard = () => {
     const { webSocketData } = useContext(ManagementContext);
     const [isLoading, setIsLoading] = useState(true);
-    const [connectionCount, setConnectionCount] = useState(0);
-    const [throughput, setThroughput] = useState(0);
-    const [trendData, setTrendData] = useState([]);
-    const [latencyData, setLatencyData] = useState([]);
+
+    // Throughput States
+    const [throughputIPv4, setThroughputIPv4] = useState({ src: 0, dst: 0 });
+    const [throughputIPv6, setThroughputIPv6] = useState({ src: 0, dst: 0 });
+    const [trendDataIPv4, setTrendDataIPv4] = useState({ src: [], dst: [] });
+    const [trendDataIPv6, setTrendDataIPv6] = useState({ src: [], dst: [] });
+
     const updateInterval = useRef(null);
 
-    const calculateThroughput = (data) => {
+    const calculateThroughput = (data, ipVersion, type) => {
+        const key = `${ipVersion}_${type}1Hour`;
+        const connections = data[key] || {};
         let totalBytes = 0;
-        let totalConnections = 0;
 
-        for (const key in data) {
-            const connections = data[key];
-            totalConnections += Object.keys(connections).length;
-
-            for (const connection in connections) {
-                const connectionData = connections[connection];
-                if (connectionData && typeof connectionData.bytes === "number") {
-                    totalBytes += connectionData.bytes;
-                }
+        for (const connection in connections) {
+            const connectionData = connections[connection];
+            if (connectionData && typeof connectionData.bytes === "number") {
+                totalBytes += connectionData.bytes;
             }
         }
 
-        return { totalBytes, totalConnections };
+        return totalBytes;
     };
 
     useEffect(() => {
         if (webSocketData) {
-            console.log("WebSocket Data:", webSocketData);
             setIsLoading(false);
 
             if (!updateInterval.current) {
                 updateInterval.current = setInterval(() => {
-                    const { totalBytes, totalConnections } = calculateThroughput(webSocketData);
-                    setConnectionCount(totalConnections);
-                    setThroughput(totalBytes);
+                    // Calculate Throughput
+                    const totalBytesIPv4Src = calculateThroughput(webSocketData, "IPv4", "Src");
+                    const totalBytesIPv4Dst = calculateThroughput(webSocketData, "IPv4", "Dst");
+                    const totalBytesIPv6Src = calculateThroughput(webSocketData, "IPv6", "Src");
+                    const totalBytesIPv6Dst = calculateThroughput(webSocketData, "IPv6", "Dst");
 
-                    setTrendData((prev) => [
-                        ...prev.slice(-9),
-                        { time: new Date().toLocaleTimeString(), value: totalBytes },
-                    ]);
+                    setThroughputIPv4({ src: totalBytesIPv4Src, dst: totalBytesIPv4Dst });
+                    setThroughputIPv6({ src: totalBytesIPv6Src, dst: totalBytesIPv6Dst });
 
-                    const latencyValue = Math.random() * 100;
-                    setLatencyData((prev) => [
-                        ...prev.slice(-9),
-                        { time: new Date().toLocaleTimeString(), value: latencyValue },
-                    ]);
+                    const currentTime = new Date().toLocaleTimeString();
+
+                    // Update IPv4 Trend Data
+                    setTrendDataIPv4((prev) => ({
+                        src: [...prev.src.slice(-9), { time: currentTime, value: totalBytesIPv4Src / (1024 * 1024) }],
+                        dst: [...prev.dst.slice(-9), { time: currentTime, value: totalBytesIPv4Dst / (1024 * 1024) }],
+                    }));
+
+                    // Update IPv6 Trend Data
+                    setTrendDataIPv6((prev) => ({
+                        src: [...prev.src.slice(-9), { time: currentTime, value: totalBytesIPv6Src / (1024 * 1024) }],
+                        dst: [...prev.dst.slice(-9), { time: currentTime, value: totalBytesIPv6Dst / (1024 * 1024) }],
+                    }));
                 }, 1000);
             }
         }
@@ -89,28 +95,46 @@ const Dashboard = () => {
         };
     }, [webSocketData]);
 
-    const throughputChartData = {
-        labels: trendData.map((point) => point.time),
+    // Chart Data for IPv4
+    const ipv4ChartData = {
+        labels: trendDataIPv4.src.map((point) => point.time),
         datasets: [
             {
-                label: "Network Throughput (bytes)",
-                data: trendData.map((point) => point.value),
+                label: "IPv4 Source Throughput (MB)",
+                data: trendDataIPv4.src.map((point) => point.value),
                 borderColor: "rgba(75,192,192,1)",
                 backgroundColor: "rgba(75,192,192,0.2)",
+                fill: true,
+                tension: 0.4,
+            },
+            {
+                label: "IPv4 Destination Throughput (MB)",
+                data: trendDataIPv4.dst.map((point) => point.value),
+                borderColor: "rgba(54,162,235,1)",
+                backgroundColor: "rgba(54,162,235,0.2)",
                 fill: true,
                 tension: 0.4,
             },
         ],
     };
 
-    const latencyChartData = {
-        labels: latencyData.map((point) => point.time),
+    // Chart Data for IPv6
+    const ipv6ChartData = {
+        labels: trendDataIPv6.src.map((point) => point.time),
         datasets: [
             {
-                label: "Network Latency (ms)",
-                data: latencyData.map((point) => point.value),
+                label: "IPv6 Source Throughput (MB)",
+                data: trendDataIPv6.src.map((point) => point.value),
                 borderColor: "rgba(255,99,132,1)",
                 backgroundColor: "rgba(255,99,132,0.2)",
+                fill: true,
+                tension: 0.4,
+            },
+            {
+                label: "IPv6 Destination Throughput (MB)",
+                data: trendDataIPv6.dst.map((point) => point.value),
+                borderColor: "rgba(255,206,86,1)",
+                backgroundColor: "rgba(255,206,86,0.2)",
                 fill: true,
                 tension: 0.4,
             },
@@ -137,13 +161,13 @@ const Dashboard = () => {
             x: {
                 title: {
                     display: true,
-                    text: "Time",
+                    text: "",
                 },
             },
             y: {
                 title: {
                     display: true,
-                    text: "Value",
+                    text: "",
                 },
                 beginAtZero: true,
                 ticks: {
@@ -161,22 +185,30 @@ const Dashboard = () => {
                 <>
                     <div className="stats-container">
                         <div className="stat-card">
-                            <h3>Active Connections</h3>
-                            <p>{connectionCount}</p>
+                            <h3>IPv4 Source</h3>
+                            <p>{formatBytes(throughputIPv4.src)}</p>
                         </div>
                         <div className="stat-card">
-                            <h3>Throughput</h3>
-                            <p>{formatBytes(throughput)}</p>
+                            <h3>IPv4 Destination</h3>
+                            <p>{formatBytes(throughputIPv4.dst)}</p>
+                        </div>
+                        <div className="stat-card">
+                            <h3>IPv6 Source</h3>
+                            <p>{formatBytes(throughputIPv6.src)}</p>
+                        </div>
+                        <div className="stat-card">
+                            <h3>IPv6 Destination</h3>
+                            <p>{formatBytes(throughputIPv6.dst)}</p>
                         </div>
                     </div>
                     <div className="chart-wrapper">
                         <div className="chart-container">
-                            <h2>Network Usage Trend</h2>
-                            <Line data={throughputChartData} options={chartOptions} />
+                            <h2>IPv4 Network Usage Trend</h2>
+                            <Line data={ipv4ChartData} options={chartOptions} />
                         </div>
                         <div className="chart-container">
-                            <h2>Network Latency</h2>
-                            <Line data={latencyChartData} options={chartOptions} />
+                            <h2>IPv6 Network Usage Trend</h2>
+                            <Line data={ipv6ChartData} options={chartOptions} />
                         </div>
                     </div>
                 </>

@@ -166,7 +166,7 @@ const WebSocketPage = () => {
                                     className={`traffic-btn ${trafficType === type ? "active" : ""}`}
                                     onClick={() => handleTrafficTypeChange(type)}
                                 >
-                                    {type}
+                                    {type === "Src" ? "Source" : "Destination"}
                                 </button>
                             ))}
                         </div>
@@ -183,7 +183,6 @@ const WebSocketPage = () => {
                         </div>
                     </div>
                     <div className="data-container">
-                        <h3>Data：</h3>
                         {data === null ? (
                             <p>No Found Data</p>
                         ) : (

@@ -28,6 +28,10 @@ const Sidebar = () => {
                         <i className="icon fa fa-signal"></i>
                         <span className="menu-text">Data</span>
                     </Link>
+                    <Link to="/list" className="menu-item">
+                        <i className="icon fa fa-address-card"></i>
+                        <span className="menu-text">List</span>
+                    </Link>
                 </nav>
             </aside>
 
