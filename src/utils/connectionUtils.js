@@ -30,3 +30,39 @@ export const fetchData = async (url, onSuccess, onError) => {
         if (onError) onError();
     }
 };
+
+export const putData = async (url, payload, onSuccess, onError) => {
+    try {
+        const response = await fetch(url, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+        const data = await response.json();
+        if (onSuccess) onSuccess(data);
+    } catch (error) {
+        console.error(`Failed to send PUT request to URL: ${url}`, error);
+        if (onError) onError(error);
+    }
+};
+
+export const deleteData = async (url, onSuccess, onError) => {
+    try {
+        const response = await fetch(url, {
+            method: "DELETE",
+        });
+
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+        const data = await response.text();
+        if (onSuccess) onSuccess(data);
+    } catch (error) {
+        console.error(`Failed to send DELETE request to URL: ${url}`, error);
+        if (onError) onError(error);
+    }
+};

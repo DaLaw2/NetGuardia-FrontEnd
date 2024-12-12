@@ -1,0 +1,97 @@
+.list-page {
+    padding: 20px;
+    font-family: Arial, sans-serif;
+}
+
+.control-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.search-box {
+    display: flex;
+    gap: 10px;
+    flex: 1; /* 确保搜索框自适应宽度 */
+}
+
+.search-box input {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    flex: 1;
+}
+
+.search-box button {
+    padding: 10px 15px;
+    background-color: #2c3e50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.search-box button:hover {
+    background-color: #34495e;
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+}
+
+.toggle-btn,
+.list-btn,
+.action-btn {
+    padding: 10px 15px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.toggle-btn.active,
+.list-btn.active {
+    background-color: #2c3e50;
+}
+
+.toggle-btn:hover,
+.list-btn:hover,
+.action-btn:hover {
+    background-color: #2980b9;
+}
+
+.table-container {
+    margin-top: 20px;
+}
+
+.blacklist-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.blacklist-table th,
+.blacklist-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.blacklist-table th {
+    background-color: #f8f9fa;
+}
+
+.blacklist-table tbody tr:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+.table-container p {
+    text-align: center;
+    font-size: 18px;
+    color: #2c3e50;
+    margin-top: 20px;
+}
