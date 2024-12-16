@@ -4,36 +4,13 @@ import { createWebSocket, fetchData } from "../utils/connectionUtils";
 
 export const ManagementContext = createContext(null);
 
-const IPv4FlowType = ["Src1Min", "Src10Min", "Src1Hour", "Dst1Min", "Dst10Min", "Dst1Hour"];
-const IPv6FlowType = ["Src1Min", "Src10Min", "Src1Hour", "Dst1Min", "Dst10Min", "Dst1Hour"];
+const FlowDirections = ["Source", "Destination"]; // 方向: 源或目标
+const TimeTypes = ["1min", "10min", "1hour"]; // 时间类型
 
 export const ManagementProvider = ({ children }) => {
     const wsRefs = useRef({});
     const [webSocketData, setWebSocketData] = useState({});
     const [bootTime, setBootTime] = useState(null);
-    const [latencyData, setLatencyData] = useState([]); // 延迟数据状态
-
-    // Ping URL 并计算延迟
-    const calculateLatency = async () => {
-        const pingUrl = urls.latency; // 替换为实际的 URL
-        const startTime = Date.now();
-        try {
-            await fetch(pingUrl, { method: "HEAD", cache: "no-store" }); // 使用 HEAD 请求减少数据传输
-            const latency = Date.now() - startTime;
-            setLatencyData((prevLatencyData) => [
-                ...prevLatencyData.slice(-9), // 保留最近的 10 个数据点
-                { time: new Date().toLocaleTimeString(), latency },
-            ]);
-        } catch (error) {
-            console.error("Failed to ping URL:", error);
-            // 在失败时仍然记录一个超时值或默认值
-            setLatencyData((prevLatencyData) => [
-                ...prevLatencyData.slice(-9),
-                { time: new Date().toLocaleTimeString(), latency: "N/A" },
-            ]);
-        }
-    };
-
 
     // Fetch boot_time
     const fetchBootTime = () => {
@@ -46,16 +23,21 @@ export const ManagementProvider = ({ children }) => {
 
     // 初始化 WebSocket 连接
     const initializeWebSockets = () => {
-        const types = [
-            ...IPv4FlowType.map((type) => ({ type, isIPv6: false })),
-            ...IPv6FlowType.map((type) => ({ type, isIPv6: true })),
-        ];
+        const flowCombinations = [];
 
-        types.forEach(({ type, isIPv6 }) => {
-            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${type}`;
+        // 组合所有方向和时间类型
+        FlowDirections.forEach((direction) => {
+            TimeTypes.forEach((timeType) => {
+                flowCombinations.push({ direction, timeType, isIPv6: false });
+                flowCombinations.push({ direction, timeType, isIPv6: true });
+            });
+        });
+
+        flowCombinations.forEach(({ direction, timeType, isIPv6 }) => {
+            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${direction}_${timeType}`;
             const url = isIPv6
-                ? websocketUrl.ipv6FlowStats(type)
-                : websocketUrl.ipv4FlowStats(type);
+                ? websocketUrl.ipv6FlowStats(direction, timeType)
+                : websocketUrl.ipv4FlowStats(direction, timeType);
 
             wsRefs.current[key] = createWebSocket(
                 url,
@@ -94,7 +76,6 @@ export const ManagementProvider = ({ children }) => {
             value={{
                 webSocketData,
                 bootTime,
-                latencyData, // 提供延迟数据
             }}
         >
             {children}

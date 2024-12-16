@@ -10,8 +10,10 @@ export const urls = {
 };
 
 export const websocketUrl = {
-    ipv4FlowStats: (flow_type) => `${websocketProtocol}://${host}/monitor/websocket/ipv4/${flow_type}`,
-    ipv6FlowStats: (flow_type) => `${websocketProtocol}://${host}/monitor/websocket/ipv6/${flow_type}`,
+    ipv4FlowStats: (direction, timeType) =>
+        `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${timeType}`,
+    ipv6FlowStats: (direction, timeType) =>
+        `${websocketProtocol}://${host}/statistics/websocket/ipv6/${direction}/${timeType}`,
 };
 
 export const REFRESH_INTERVAL = 50000;
