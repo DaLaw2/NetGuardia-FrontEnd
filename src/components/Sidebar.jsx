@@ -1,7 +1,13 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, {useState} from "react";
+import {Link, Route, Routes} from "react-router-dom";
 import "../styles/Sidebar.css";
-import MainContent from "./MainContent";
+import Dashboard from "./Dashboard.jsx";
+import Statistics from "./Statistics.jsx";
+import AccessControl from "./AccessControl.jsx";
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import MenuIcon from '@mui/icons-material/Menu';
+import DataThresholdingIcon from '@mui/icons-material/DataThresholding'
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -16,28 +22,33 @@ const Sidebar = () => {
                 <div className="sidebar-header">
                     {!isCollapsed && <h1 className="logo">NetGuardia</h1>}
                     <button onClick={toggleSidebar} className="toggle-button">
-                        <i className="fa fa-align-justify"></i>
+                        <MenuIcon/>
                     </button>
                 </div>
                 <nav className="menu">
                     <Link to="/" className="menu-item">
-                        <i className="icon fa fa-home"></i>
-                        <span className="menu-text">Home</span>
+                        <DashboardIcon className="icon"/>
+                        <span className="menu-text">Dashboard</span>
                     </Link>
-                    <Link to="/websocket" className="menu-item">
-                        <i className="icon fa fa-signal"></i>
-                        <span className="menu-text">Data</span>
+                    <Link to="/statistics" className="menu-item">
+                        <DataThresholdingIcon className="icon"/>
+                        <span className="menu-text">Statistics</span>
                     </Link>
-                    <Link to="/list" className="menu-item">
-                        <i className="icon fa fa-address-card"></i>
-                        <span className="menu-text">List</span>
+                    <Link to="/access_control" className="menu-item">
+                        <AdminPanelSettingsIcon className="icon"/>
+                        <span className="menu-text">Access Control</span>
                     </Link>
                 </nav>
             </aside>
-
             <div className="main-content">
                 <section className="content-body">
-                    <MainContent />
+                    <div className="main-content">
+                        <Routes>
+                            <Route path="/" element={<Dashboard/>}/>
+                            <Route path="/statistics" element={<Statistics/>}/>
+                            <Route path="/access_control" element={<AccessControl/>}/>
+                        </Routes>
+                    </div>
                 </section>
             </div>
         </div>

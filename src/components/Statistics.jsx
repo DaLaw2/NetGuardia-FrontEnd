@@ -1,11 +1,10 @@
 import React, { useContext, useState, useEffect } from "react";
-import { ManagementContext } from "../providers/ManagementProvider";
+import { WebsocketContext } from "../providers/WebSocketProvider.jsx";
 import LoadingSpinner from "./LoadingSpinner";
-import ErrorModal from "./ErrorModal";
 import "../styles/WebSocketPage.css";
 
-const TrafficTypeButtons = ["Src", "Dst"];
-const TimeRanges = ["1Min", "10Min", "1Hour"];
+const TrafficTypeButtons = ["source", "destination"];
+const TimeRanges = ["1min", "10min", "1hour"];
 
 const formatTimestamp = (timestamp) => {
     if (!timestamp) return "Loading...";
@@ -14,16 +13,15 @@ const formatTimestamp = (timestamp) => {
     return date.toISOString().replace("T", " ").split(".")[0];
 };
 
-const WebSocketPage = () => {
-    const { webSocketData, bootTime } = useContext(ManagementContext);
+const Statistics = () => {
+    const { webSocketData, bootTime } = useContext(WebsocketContext);
     const [isIPv6, setIsIPv6] = useState(false);
-    const [trafficType, setTrafficType] = useState("Src");
-    const [timeRange, setTimeRange] = useState("1Min");
+    const [trafficType, setTrafficType] = useState("source");
+    const [timeRange, setTimeRange] = useState("1min");
     const [sortConfig, setSortConfig] = useState({ key: "ip", direction: "asc" });
     const [searchTerm, setSearchTerm] = useState("");
     const [filterTerm, setFilterTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
-    const [isError, setIsError] = useState(false);
 
     const handleIPv4Click = () => {
         setIsIPv6(false);
@@ -42,9 +40,10 @@ const WebSocketPage = () => {
     };
 
     const parseWebSocketData = () => {
-        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
+        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${trafficType}_${timeRange}`;
         const data = webSocketData[key];
-        if (!data) return null;
+        if (!data)
+            return null;
         return Object.entries(data).map(([ip, details]) => ({
             ip,
             bytes: details.bytes,
@@ -55,8 +54,8 @@ const WebSocketPage = () => {
 
     const sortedData = () => {
         const data = parseWebSocketData();
-        if (!data) return null;
-
+        if (!data)
+            return null;
         if (sortConfig.key) {
             data.sort((a, b) => {
                 if (a[sortConfig.key] < b[sortConfig.key]) {
@@ -88,26 +87,11 @@ const WebSocketPage = () => {
         setFilterTerm(searchTerm.trim());
     };
 
-    const retryConnection = () => {
-        setIsError(false);
-        setIsLoading(true);
-
-        setTimeout(() => {
-            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
-            if (!webSocketData[key]) {
-                setIsError(true);
-            } else {
-                setIsLoading(false);
-            }
-        }, 2000);
-    };
-
     useEffect(() => {
-        const key = `${isIPv6 ? "IPv6" : "IPv4"}_${trafficType}${timeRange}`;
+        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${trafficType}_${timeRange}`;
         const timeout = setTimeout(() => {
             if (!webSocketData[key]) {
-                setIsError(true);
-                setIsLoading(false);
+                throw "Unknown error";
             }
         }, 15000);
 
@@ -123,14 +107,8 @@ const WebSocketPage = () => {
 
     return (
         <div className="websocket-page">
-            {isError && (
-                <>
-                    <ErrorModal onRetry={retryConnection} />
-                    <LoadingSpinner />
-                </>
-            )}
-            {!isError && isLoading && <LoadingSpinner />}
-            {!isLoading && !isError && (
+            {isLoading && <LoadingSpinner />}
+            {!isLoading && (
                 <>
                     <div className="traffic-type-container">
                         <div className="search-box">
@@ -264,4 +242,4 @@ const WebSocketPage = () => {
     );
 };
 
-export default WebSocketPage;
+export default Statistics;

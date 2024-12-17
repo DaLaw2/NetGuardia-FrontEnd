@@ -2,12 +2,12 @@ import React, { createContext, useState, useEffect, useRef } from "react";
 import { websocketUrl, urls } from "../AppConfig";
 import { createWebSocket, fetchData } from "../utils/connectionUtils";
 
-export const ManagementContext = createContext(null);
+const FlowDirections = ["source", "destination"];
+const TimeTypes = ["1min", "10min", "1hour"];
 
-const FlowDirections = ["Source", "Destination"]; // 方向: 源或目标
-const TimeTypes = ["1min", "10min", "1hour"]; // 时间类型
+export const WebsocketContext = createContext(null);
 
-export const ManagementProvider = ({ children }) => {
+export const WebSocketProvider = ({ children }) => {
     const wsRefs = useRef({});
     const [webSocketData, setWebSocketData] = useState({});
     const [bootTime, setBootTime] = useState(null);
@@ -34,7 +34,7 @@ export const ManagementProvider = ({ children }) => {
         });
 
         flowCombinations.forEach(({ direction, timeType, isIPv6 }) => {
-            const key = `${isIPv6 ? "IPv6" : "IPv4"}_${direction}_${timeType}`;
+            const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${timeType}`;
             const url = isIPv6
                 ? websocketUrl.ipv6FlowStats(direction, timeType)
                 : websocketUrl.ipv4FlowStats(direction, timeType);
@@ -65,20 +65,14 @@ export const ManagementProvider = ({ children }) => {
         return () => closeWebSockets();
     }, []);
 
-    // 定时获取网络延迟数据
-    useEffect(() => {
-        const interval = setInterval(calculateLatency, 5000); // 每 5 秒计算一次延迟
-        return () => clearInterval(interval); // 清理定时器
-    }, []);
-
     return (
-        <ManagementContext.Provider
+        <WebsocketContext.Provider
             value={{
                 webSocketData,
                 bootTime,
             }}
         >
             {children}
-        </ManagementContext.Provider>
+        </WebsocketContext.Provider>
     );
 };

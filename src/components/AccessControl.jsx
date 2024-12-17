@@ -1,49 +1,40 @@
 import React, { useState, useEffect } from "react";
 import { fetchData } from "../utils/connectionUtils"; // 确保fetchData路径正确
 import LoadingSpinner from "./LoadingSpinner";
-import ErrorModal from "./ErrorModal";
+import {useErrorBoundary} from "react-error-boundary";
+import ErrorDialog from "./ErrorDialog.jsx";
+import {urls} from "../AppConfig.js";
 import "../styles/ListPage.css";
 
-const ListPage = () => {
+const AccessControl = () => {
+    const {showBoundary} = useErrorBoundary();
     const [isIPv6, setIsIPv6] = useState(false);
-    const [listType, setListType] = useState("black");
     const [data, setData] = useState([]);
+    const [listType, setListType] = useState("black_list");
     const [filteredData, setFilteredData] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
-    const [isError, setIsError] = useState(false);
-
-    const IPv4_URLS = {
-        black: "http://140.130.34.68:40960/control/access_list/ipv4/src_black_list",
-        white: "http://140.130.34.68:40960/control/access_list/ipv4/src_white_list",
-    };
-    const IPv6_URLS = {
-        black: "http://140.130.34.68:40960/control/access_list/ipv6/src_black_list",
-        white: "http://140.130.34.68:40960/control/access_list/ipv6/src_white_list",
-    };
 
     const fetchList = () => {
-        const url = isIPv6 ? IPv6_URLS[listType] : IPv4_URLS[listType];
+        const url = isIPv6 ? urls.access_control.ipv4[listType] : urls.access_control.ipv4[listType];
         setIsLoading(true);
-        setIsError(false);
 
         fetchData(
             url,
             (data) => {
                 const parsedData = JSON.parse(data);
-                const dataArray = Object.keys(parsedData); // 获取对象的键作为数组
+                const dataArray = Object.keys(parsedData);
                 if (dataArray.length === 0) {
                     setData([]);
                     setFilteredData([]);
                 } else {
                     setData(dataArray);
-                    setFilteredData(dataArray); // 初始化过滤数据
+                    setFilteredData(dataArray);
                 }
                 setIsLoading(false);
             },
             () => {
-                setIsError(true);
-                setIsLoading(false);
+                showBoundary(new Error("You are offline"));
             }
         );
     };
@@ -81,16 +72,8 @@ const ListPage = () => {
 
     return (
         <div className="list-page">
-            {isError && (
-                <ErrorModal
-                    onRetry={() => {
-                        setIsError(false);
-                        fetchList();
-                    }}
-                />
-            )}
-            {!isError && isLoading && <LoadingSpinner />}
-            {!isError && !isLoading && (
+            {isLoading && <LoadingSpinner />}
+            {!isLoading && (
                 <>
                     <div className="control-container">
                         <div className="search-box">
@@ -119,13 +102,13 @@ const ListPage = () => {
                             </button>
                             <button
                                 className={`list-btn ${listType === "black" ? "active" : ""}`}
-                                onClick={() => handleListTypeChange("black")}
+                                onClick={() => handleListTypeChange("black_list")}
                             >
                                 Black
                             </button>
                             <button
                                 className={`list-btn ${listType === "white" ? "active" : ""}`}
-                                onClick={() => handleListTypeChange("white")}
+                                onClick={() => handleListTypeChange("white_list")}
                             >
                                 White
                             </button>
@@ -163,4 +146,4 @@ const ListPage = () => {
     );
 };
 
-export default ListPage;
+export default AccessControl;
