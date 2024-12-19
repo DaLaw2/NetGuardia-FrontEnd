@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
+import { putData } from "../utils/connectionUtils"; // 引入 putData
 import { useErrorBoundary } from "react-error-boundary";
 import "../styles/ListPage.css";
 
@@ -43,7 +44,27 @@ const AccessControl = () => {
     };
 
     const handleAddItem = () => {
-        alert("Add item logic goes here!");
+        const newItem = prompt("Enter the item to add:");
+        if (newItem) {
+            const payload = {
+                address: newItem,
+                type: listType,
+                isIPv6,
+            };
+            const url = `/api/access-control/${listType}`; // 假設伺服器的 API 路徑
+
+            putData(
+                url,
+                payload,
+                (response) => {
+                    alert(`Successfully added: ${newItem}`);
+                    fetchList(isIPv6, listType, showBoundary); // 重新拉取清單
+                },
+                (error) => {
+                    alert(`Failed to add item: ${error.message}`);
+                }
+            );
+        }
     };
 
     const handleRemoveItem = () => {
