@@ -6,15 +6,14 @@ const host = `${hostname}:${port}`;
 
 export const urls = {
     bootTime: `${httpProtocol}://${host}/misc/boot_time`, // 新增 boot_time 的 HTTP URL
-    latency: `${httpProtocol}://${host}/`, // 新增 latency 的 HTTP URL
     access_control: {
         ipv4: {
-            white_list: `${httpProtocol}://${host}/control/access_list/ipv4/source/white_list`,
-            black_list: `${httpProtocol}://${host}/control/access_list/ipv4/source/black_list`,
+            white_list: `${httpProtocol}://${host}/control/access_control/ipv4/source/white_list`,
+            black_list: `${httpProtocol}://${host}/control/access_control/ipv4/source/black_list`,
         },
         ipv6: {
-            white_list: `${httpProtocol}://${host}/control/access_list/ipv6/source/white_list`,
-            black_list: `${httpProtocol}://${host}/control/access_list/ipv6/source/black_list`,
+            white_list: `${httpProtocol}://${host}/control/access_control/ipv6/source/white_list`,
+            black_list: `${httpProtocol}://${host}/control/access_control/ipv6/source/black_list`,
         }
     }
 };

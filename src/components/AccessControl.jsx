@@ -1,50 +1,34 @@
-import React, { useState, useEffect } from "react";
-import { fetchData } from "../utils/connectionUtils"; // 确保fetchData路径正确
+import React, { useState, useEffect, useContext } from "react";
+import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
-import {useErrorBoundary} from "react-error-boundary";
-import ErrorDialog from "./ErrorDialog.jsx";
-import {urls} from "../AppConfig.js";
+import { useErrorBoundary } from "react-error-boundary";
 import "../styles/ListPage.css";
 
 const AccessControl = () => {
-    const {showBoundary} = useErrorBoundary();
+    const { showBoundary } = useErrorBoundary();
+    const {
+        data,
+        filteredData,
+        isLoading,
+        setFilteredData,
+        fetchList,
+    } = useContext(AccessControlContext);
+
     const [isIPv6, setIsIPv6] = useState(false);
-    const [data, setData] = useState([]);
     const [listType, setListType] = useState("black_list");
-    const [filteredData, setFilteredData] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
 
-    const fetchList = () => {
-        const url = isIPv6 ? urls.access_control.ipv4[listType] : urls.access_control.ipv4[listType];
-        setIsLoading(true);
+    useEffect(() => {
+        fetchList(isIPv6, listType, showBoundary);
+    }, [isIPv6, listType]);
 
-        fetchData(
-            url,
-            (data) => {
-                const parsedData = JSON.parse(data);
-                const dataArray = Object.keys(parsedData);
-                if (dataArray.length === 0) {
-                    setData([]);
-                    setFilteredData([]);
-                } else {
-                    setData(dataArray);
-                    setFilteredData(dataArray);
-                }
-                setIsLoading(false);
-            },
-            () => {
-                showBoundary(new Error("You are offline"));
-            }
-        );
-    };
-
-    const handleSearch = () => {
+    // 自動篩選資料邏輯
+    useEffect(() => {
         const filtered = data.filter((item) =>
             item.toLowerCase().includes(searchTerm.toLowerCase())
         );
         setFilteredData(filtered);
-    };
+    }, [searchTerm, data]); // 當 searchTerm 或 data 變化時觸發
 
     const handleIPv4Click = () => {
         setIsIPv6(false);
@@ -66,26 +50,19 @@ const AccessControl = () => {
         alert("Remove item logic goes here!");
     };
 
-    useEffect(() => {
-        fetchList();
-    }, [isIPv6, listType]); // 当切换 IPv4/IPv6 或切换黑白名单时重新获取数据
-
     return (
         <div className="list-page">
             {isLoading && <LoadingSpinner />}
             {!isLoading && (
                 <>
                     <div className="control-container">
-                        <div className="search-box">
+                        <div className="search">
                             <input
                                 type="text"
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onChange={(e) => setSearchTerm(e.target.value)} // 實現即時搜尋
                                 placeholder="Search..."
                             />
-                            <button onClick={handleSearch}>
-                                <i className="fa fa-search"></i>
-                            </button>
                         </div>
                         <div className="button-group">
                             <button
@@ -101,13 +78,13 @@ const AccessControl = () => {
                                 IPv6
                             </button>
                             <button
-                                className={`list-btn ${listType === "black" ? "active" : ""}`}
+                                className={`list-btn ${listType === "black_list" ? "active" : ""}`}
                                 onClick={() => handleListTypeChange("black_list")}
                             >
                                 Black
                             </button>
                             <button
-                                className={`list-btn ${listType === "white" ? "active" : ""}`}
+                                className={`list-btn ${listType === "white_list" ? "active" : ""}`}
                                 onClick={() => handleListTypeChange("white_list")}
                             >
                                 White

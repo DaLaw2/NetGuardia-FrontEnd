@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect } from "react";
 import { WebsocketContext } from "../providers/WebSocketProvider.jsx";
 import LoadingSpinner from "./LoadingSpinner";
-import "../styles/WebSocketPage.css";
+import "../styles/Statistics.css";
 
 const TrafficTypeButtons = ["source", "destination"];
 const TimeRanges = ["1min", "10min", "1hour"];
@@ -20,7 +20,6 @@ const Statistics = () => {
     const [timeRange, setTimeRange] = useState("1min");
     const [sortConfig, setSortConfig] = useState({ key: "ip", direction: "asc" });
     const [searchTerm, setSearchTerm] = useState("");
-    const [filterTerm, setFilterTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
 
     const handleIPv4Click = () => {
@@ -54,22 +53,52 @@ const Statistics = () => {
 
     const sortedData = () => {
         const data = parseWebSocketData();
-        if (!data)
-            return null;
+        if (!data) return null;
+
         if (sortConfig.key) {
             data.sort((a, b) => {
-                if (a[sortConfig.key] < b[sortConfig.key]) {
+                let valA = a[sortConfig.key];
+                let valB = b[sortConfig.key];
+
+                if (sortConfig.key === "ip") {
+                    const ipToNumber = (ip) => {
+                        return ip.split(".").reduce((acc, octet) => acc * 256 + parseInt(octet, 10), 0);
+                    };
+
+                    const ipv6ToNumber = (ip) => {
+                        const cleanIPv6 = ip.replace(/\[|\]|:[0-9]+/g, "");
+
+                        const expandIPv6 = (ip) => {
+                            const parts = ip.split("::");
+                            const left = (parts[0] || "").split(":");
+                            const right = (parts[1] || "").split(":");
+                            const missingZeros = 8 - (left.length + right.length);
+                            const zeros = Array(missingZeros).fill("0");
+                            return [...left, ...zeros, ...right].map((part) => part || "0");
+                        };
+
+                        const expanded = expandIPv6(cleanIPv6);
+                        const hexString = expanded.reduce((acc, part) => acc + part.padStart(4, "0"), "");
+                        return BigInt("0x" + hexString);
+                    };
+
+                    valA = isIPv6 ? ipv6ToNumber(valA) : ipToNumber(valA);
+                    valB = isIPv6 ? ipv6ToNumber(valB) : ipToNumber(valB);
+                }
+
+                if (valA < valB) {
                     return sortConfig.direction === "asc" ? -1 : 1;
                 }
-                if (a[sortConfig.key] > b[sortConfig.key]) {
+                if (valA > valB) {
                     return sortConfig.direction === "asc" ? 1 : -1;
                 }
                 return 0;
             });
         }
 
-        if (filterTerm) {
-            return data.filter((row) => row.ip.includes(filterTerm));
+        // Apply search filter directly using searchTerm
+        if (searchTerm.trim()) {
+            return data.filter((row) => row.ip.toLowerCase().includes(searchTerm.trim().toLowerCase()));
         }
 
         return data;
@@ -81,10 +110,6 @@ const Statistics = () => {
             direction = "desc";
         }
         setSortConfig({ key, direction });
-    };
-
-    const handleSearch = () => {
-        setFilterTerm(searchTerm.trim());
     };
 
     useEffect(() => {
@@ -119,9 +144,6 @@ const Statistics = () => {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Enter IP address"
                             />
-                            <button className="search-btn-search" onClick={handleSearch}>
-                                <i className="fa fa-search"></i>
-                            </button>
                         </div>
                         <div className="group-container">
                             <button
@@ -144,7 +166,7 @@ const Statistics = () => {
                                     className={`traffic-btn ${trafficType === type ? "active" : ""}`}
                                     onClick={() => handleTrafficTypeChange(type)}
                                 >
-                                    {type === "Src" ? "Source" : "Destination"}
+                                    {type === "source" ? "Source" : "Destination"}
                                 </button>
                             ))}
                         </div>

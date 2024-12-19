@@ -35,42 +35,22 @@ h2 {
 
 .search-box input {
     padding: 8px;
-    border-radius: 5px 0 0 5px;
+    border-radius: 5px;
     border: 1px solid #ccc;
-    flex: 1;
     font-size: 16px;
-    min-width: 300px;
-    max-width: 800px;
-}
-
-.search-btn-search {
-    padding: 10px 15px;
-    background-color: #2c3e50;
-    color: #fff;
-    border: none;
-    border-radius: 0 5px 5px 0;
-    cursor: pointer;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.3s;
-}
-
-.search-btn-search:hover {
-    background-color: #34495e;
+    width: 530px; /* 調整寬度從 300px 到 500px */
 }
 
 .traffic-type-container {
     display: flex;
     align-items: center;
     margin-top: 10px;
-    gap: 20px; /* 控制组间的间距 */
+    gap: 20px;
 }
 
 .group-container {
     display: flex;
-    gap: 10px; /* 控制组内按钮的间距 */
+    gap: 10px;
 }
 
 .traffic-btn-ipv4,

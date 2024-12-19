@@ -39,15 +39,34 @@ export const WebSocketProvider = ({ children }) => {
                 ? websocketUrl.ipv6FlowStats(direction, timeType)
                 : websocketUrl.ipv4FlowStats(direction, timeType);
 
-            wsRefs.current[key] = createWebSocket(
+            // 創建 WebSocket 並處理資料推送
+            const ws = createWebSocket(
                 url,
                 (data) =>
                     setWebSocketData((prevData) => ({
                         ...prevData,
-                        [key]: data,
+                        [key]: data, // 更新對應的 WebSocket 資料
                     })),
                 (error) => console.error(`WebSocket error for ${key}:`, error)
             );
+
+            // 添加自動重連邏輯
+            ws.onclose = () => {
+                console.warn(`WebSocket for ${key} closed, attempting to reconnect...`);
+                setTimeout(() => {
+                    wsRefs.current[key] = createWebSocket(
+                        url,
+                        (data) =>
+                            setWebSocketData((prevData) => ({
+                                ...prevData,
+                                [key]: data,
+                            })),
+                        (error) => console.error(`WebSocket error for ${key}:`, error)
+                    );
+                }, 5000); // 5 秒後重新連線
+            };
+
+            wsRefs.current[key] = ws;
         });
     };
 
