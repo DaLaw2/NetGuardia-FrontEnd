@@ -162,7 +162,7 @@ const AccessControl = () => {
             {isModalOpen && (
                 <div className="modal">
                     <div className="modal-content">
-                        <h2>Add New Item</h2>
+                        <h2>Add new IP item</h2>
                         <input
                             type="text"
                             value={newItem}
@@ -170,12 +170,13 @@ const AccessControl = () => {
                             placeholder="Enter new item"
                         />
                         <div className="modal-buttons">
-                            <button className="modal-submit" onClick={handleAddItemSubmit}>
-                                Submit
-                            </button>
                             <button className="modal-close" onClick={handleModalClose}>
                                 Cancel
                             </button>
+                            <button className="modal-submit" onClick={handleAddItemSubmit}>
+                                Submit
+                            </button>
+
                         </div>
                     </div>
                 </div>
