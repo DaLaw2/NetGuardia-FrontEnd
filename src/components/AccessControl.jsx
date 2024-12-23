@@ -52,18 +52,13 @@ const AccessControl = () => {
 
     const handleAddItemSubmit = () => {
         if (newItem.trim()) {
-            const payload = {
-                address: newItem,
-                type: listType,
-                isIPv6,
-            };
             const url = isIPv6
                 ? urls.access_control.ipv6[listType]
                 : urls.access_control.ipv4[listType];
 
             putData(
                 url,
-                payload,
+                newItem.trim(),
                 () => {
                     alert(`Successfully added: ${newItem}`);
                     setIsModalOpen(false);
@@ -143,12 +138,14 @@ const AccessControl = () => {
                                 <thead>
                                 <tr>
                                     <th>Address</th>
+                                    <th>Ports</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {filteredData.map((item, index) => (
+                                {filteredData.map(({address, ports}, index) => (
                                     <tr key={index}>
-                                        <td>{item}</td>
+                                        <td>{address}</td>
+                                        <td>{ports.join(", ")}</td>
                                     </tr>
                                 ))}
                                 </tbody>
@@ -171,7 +168,7 @@ const AccessControl = () => {
                         />
                         <div className="modal-buttons">
                             <button className="modal-close" onClick={handleModalClose}>
-                                Cancel
+                            Cancel
                             </button>
                             <button className="modal-submit" onClick={handleAddItemSubmit}>
                                 Submit

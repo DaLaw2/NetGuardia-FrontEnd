@@ -26,7 +26,13 @@ export const AccessControlProvider = ({ children }) => {
             url,
             (response) => {
                 const parsedData = JSON.parse(response);
-                const dataArray = Object.keys(parsedData);
+
+                // 解析为 [{ address, ports }]
+                const dataArray = Object.entries(parsedData).map(([address, ports]) => ({
+                    address,
+                    ports,
+                }));
+
                 setData(dataArray);
                 setFilteredData(dataArray);
                 setIsLoading(false);
@@ -37,6 +43,7 @@ export const AccessControlProvider = ({ children }) => {
             }
         );
     };
+
 
     const value = {
         data,

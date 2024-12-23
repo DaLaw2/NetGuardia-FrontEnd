@@ -43,13 +43,18 @@ export const putData = async (url, payload, onSuccess, onError) => {
 
         if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
-        const data = await response.json();
+        const contentType = response.headers.get("Content-Type");
+        const isJsonResponse = contentType && contentType.includes("application/json");
+
+        const data = isJsonResponse ? await response.json() : null;
+
         if (onSuccess) onSuccess(data);
     } catch (error) {
         console.error(`Failed to send PUT request to URL: ${url}`, error);
         if (onError) onError(error);
     }
 };
+
 
 export const deleteData = async (url, onSuccess, onError) => {
     try {
