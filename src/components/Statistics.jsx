@@ -4,6 +4,7 @@ import LoadingSpinner from "./LoadingSpinner";
 import "../styles/Statistics.css";
 
 const TrafficTypeButtons = ["source", "destination"];
+const DirectionButtons = ["ingress", "egress"];
 const TimeRanges = ["1min", "10min", "1hour"];
 
 const formatTimestamp = (timestamp) => {
@@ -17,6 +18,7 @@ const Statistics = () => {
     const { webSocketData, bootTime } = useContext(WebsocketContext);
     const [isIPv6, setIsIPv6] = useState(false);
     const [trafficType, setTrafficType] = useState("source");
+    const [direction, setDirection] = useState("ingress");
     const [timeRange, setTimeRange] = useState("1min");
     const [sortConfig, setSortConfig] = useState({ key: "ip", direction: "asc" });
     const [searchTerm, setSearchTerm] = useState("");
@@ -34,12 +36,16 @@ const Statistics = () => {
         setTrafficType(type);
     };
 
+    const handleDirectionChange = (dir) => {
+        setDirection(dir);
+    };
+
     const handleTimeRangeChange = (range) => {
         setTimeRange(range);
     };
 
     const parseWebSocketData = () => {
-        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${trafficType}_${timeRange}`;
+        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${trafficType}_${timeRange}`;
         const data = webSocketData[key];
         if (!data)
             return null;
@@ -113,7 +119,7 @@ const Statistics = () => {
     };
 
     useEffect(() => {
-        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${trafficType}_${timeRange}`;
+        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${trafficType}_${timeRange}`;
         const timeout = setTimeout(() => {
             if (!webSocketData[key]) {
                 throw "Unknown error";
@@ -126,7 +132,7 @@ const Statistics = () => {
         }
 
         return () => clearTimeout(timeout);
-    }, [webSocketData, isIPv6, trafficType, timeRange]);
+    }, [webSocketData, isIPv6, trafficType, direction, timeRange]);
 
     const data = sortedData();
 
@@ -158,6 +164,17 @@ const Statistics = () => {
                             >
                                 IPv6
                             </button>
+                        </div>
+                        <div className="group-container">
+                            {DirectionButtons.map((dir) => (
+                                <button
+                                    key={dir}
+                                    className={`traffic-btn ${direction === dir ? "active" : ""}`}
+                                    onClick={() => handleDirectionChange(dir)}
+                                >
+                                    {dir === "ingress" ? "Ingress" : "Egress"}
+                                </button>
+                            ))}
                         </div>
                         <div className="group-container">
                             {TrafficTypeButtons.map((type) => (

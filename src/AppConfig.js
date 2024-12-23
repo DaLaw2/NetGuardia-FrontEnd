@@ -18,11 +18,12 @@ export const urls = {
     }
 };
 
+
 export const websocketUrl = {
-    ipv4FlowStats: (direction, timeType) =>
-        `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${timeType}`,
-    ipv6FlowStats: (direction, timeType) =>
-        `${websocketProtocol}://${host}/statistics/websocket/ipv6/${direction}/${timeType}`,
+    ipv4FlowStats: (direction, flow_direction, timeType) =>
+        `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${flow_direction}/${timeType}`,
+    ipv6FlowStats: (direction, flow_direction, timeType) =>
+        `${websocketProtocol}://${host}/statistics/websocket/ipv6/${direction}/${flow_direction}/${timeType}`,
 };
 
 export const REFRESH_INTERVAL = 50000;

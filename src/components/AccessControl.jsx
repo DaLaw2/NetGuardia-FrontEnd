@@ -3,6 +3,7 @@ import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
 import { putData } from "../utils/connectionUtils"; // 引入 putData
 import { useErrorBoundary } from "react-error-boundary";
+import { urls } from "../AppConfig";
 import "../styles/ListPage.css";
 
 const AccessControl = () => {
@@ -18,6 +19,8 @@ const AccessControl = () => {
     const [isIPv6, setIsIPv6] = useState(false);
     const [listType, setListType] = useState("black_list");
     const [searchTerm, setSearchTerm] = useState("");
+    const [isModalOpen, setIsModalOpen] = useState(false); // 控制模態框的開關
+    const [newItem, setNewItem] = useState(""); // 儲存輸入的新增項目
 
     useEffect(() => {
         fetchList(isIPv6, listType, showBoundary);
@@ -43,28 +46,42 @@ const AccessControl = () => {
         setListType(type);
     };
 
-    const handleAddItem = () => {
-        const newItem = prompt("Enter the item to add:");
-        if (newItem) {
+    const handleAddItemClick = () => {
+        setIsModalOpen(true); // 打開模態框
+    };
+
+    const handleAddItemSubmit = () => {
+        if (newItem.trim()) {
             const payload = {
                 address: newItem,
                 type: listType,
                 isIPv6,
             };
-            const url = `/api/access-control/${listType}`; // 假設伺服器的 API 路徑
+            const url = isIPv6
+                ? urls.access_control.ipv6[listType]
+                : urls.access_control.ipv4[listType];
 
             putData(
                 url,
                 payload,
-                (response) => {
+                () => {
                     alert(`Successfully added: ${newItem}`);
-                    fetchList(isIPv6, listType, showBoundary); // 重新拉取清單
+                    setIsModalOpen(false);
+                    setNewItem("");
+                    fetchList(isIPv6, listType, showBoundary); // 刷新列表
                 },
                 (error) => {
                     alert(`Failed to add item: ${error.message}`);
                 }
             );
+        } else {
+            alert("Please enter a valid address.");
         }
+    };
+
+    const handleModalClose = () => {
+        setIsModalOpen(false); // 關閉模態框
+        setNewItem(""); // 清空輸入框
     };
 
     const handleRemoveItem = () => {
@@ -110,7 +127,7 @@ const AccessControl = () => {
                             >
                                 White
                             </button>
-                            <button className="action-btn" onClick={handleAddItem}>
+                            <button className="action-btn" onClick={handleAddItemClick}>
                                 Add
                             </button>
                             <button className="action-btn" onClick={handleRemoveItem}>
@@ -140,8 +157,32 @@ const AccessControl = () => {
                     </div>
                 </>
             )}
+
+            {/* 模態框 */}
+            {isModalOpen && (
+                <div className="modal">
+                    <div className="modal-content">
+                        <h2>Add New Item</h2>
+                        <input
+                            type="text"
+                            value={newItem}
+                            onChange={(e) => setNewItem(e.target.value)}
+                            placeholder="Enter new item"
+                        />
+                        <div className="modal-buttons">
+                            <button className="modal-submit" onClick={handleAddItemSubmit}>
+                                Submit
+                            </button>
+                            <button className="modal-close" onClick={handleModalClose}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
 
 export default AccessControl;
+

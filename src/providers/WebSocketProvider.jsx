@@ -2,7 +2,8 @@ import React, { createContext, useState, useEffect, useRef } from "react";
 import { websocketUrl, urls } from "../AppConfig";
 import { createWebSocket, fetchData } from "../utils/connectionUtils";
 
-const FlowDirections = ["source", "destination"];
+const FlowDirections = ["source", "destination"];  // Flow directions are now source/destination
+const Directions = ["ingress", "egress"];  // Directions are now ingress/egress
 const TimeTypes = ["1min", "10min", "1hour"];
 
 export const WebsocketContext = createContext(null);
@@ -25,19 +26,21 @@ export const WebSocketProvider = ({ children }) => {
     const initializeWebSockets = () => {
         const flowCombinations = [];
 
-        // 组合所有方向和时间类型
-        FlowDirections.forEach((direction) => {
-            TimeTypes.forEach((timeType) => {
-                flowCombinations.push({ direction, timeType, isIPv6: false });
-                flowCombinations.push({ direction, timeType, isIPv6: true });
+        // 组合所有方向、流向和时间类型
+        FlowDirections.forEach((flow_direction) => {  // Now FlowDirections will be the flow direction
+            Directions.forEach((direction) => {  // Directions will now be the direction (ingress/egress)
+                TimeTypes.forEach((timeType) => {
+                    flowCombinations.push({ direction, flow_direction, timeType, isIPv6: false });
+                    flowCombinations.push({ direction, flow_direction, timeType, isIPv6: true });
+                });
             });
         });
 
-        flowCombinations.forEach(({ direction, timeType, isIPv6 }) => {
-            const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${timeType}`;
+        flowCombinations.forEach(({ direction, flow_direction, timeType, isIPv6 }) => {
+            const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${flow_direction}_${timeType}`;
             const url = isIPv6
-                ? websocketUrl.ipv6FlowStats(direction, timeType)
-                : websocketUrl.ipv4FlowStats(direction, timeType);
+                ? websocketUrl.ipv6FlowStats(direction, flow_direction, timeType)
+                : websocketUrl.ipv4FlowStats(direction, flow_direction, timeType);
 
             // 創建 WebSocket 並處理資料推送
             const ws = createWebSocket(
