@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
-import { putData } from "../utils/connectionUtils"; // 引入 putData
+import { putData } from "../utils/connectionUtils";
 import { useErrorBoundary } from "react-error-boundary";
 import { urls } from "../AppConfig";
 import "../styles/ListPage.css";
@@ -23,16 +23,29 @@ const AccessControl = () => {
     const [newItem, setNewItem] = useState(""); // 儲存輸入的新增項目
 
     useEffect(() => {
+        console.log("Setting up interval for fetching data every 10 seconds...");
+        // 页面加载时立即调用 fetchList
+        console.log("Initial fetchList call...");
         fetchList(isIPv6, listType, showBoundary);
+
+        const interval = setInterval(() => {
+            console.log("Interval triggered. Calling fetchList...");
+            fetchList(isIPv6, listType, showBoundary);
+        }, 10000);
+
+        return () => {
+            console.log("Clearing interval...");
+            clearInterval(interval);
+        };
     }, [isIPv6, listType]);
 
     // 自動篩選資料邏輯
     useEffect(() => {
-        const filtered = data.filter((item) =>
-            item.toLowerCase().includes(searchTerm.toLowerCase())
+        const filtered = data.filter(({ ip }) =>
+            ip.toLowerCase().includes(searchTerm.toLowerCase())
         );
         setFilteredData(filtered);
-    }, [searchTerm, data]); // 當 searchTerm 或 data 變化時觸發
+    }, [searchTerm, data]);
 
     const handleIPv4Click = () => {
         setIsIPv6(false);
@@ -58,7 +71,7 @@ const AccessControl = () => {
 
             putData(
                 url,
-                newItem.trim(),
+                newItem , // API 数据格式
                 () => {
                     alert(`Successfully added: ${newItem}`);
                     setIsModalOpen(false);
@@ -77,10 +90,6 @@ const AccessControl = () => {
     const handleModalClose = () => {
         setIsModalOpen(false); // 關閉模態框
         setNewItem(""); // 清空輸入框
-    };
-
-    const handleRemoveItem = () => {
-        alert("Remove item logic goes here!");
     };
 
     return (
@@ -125,9 +134,6 @@ const AccessControl = () => {
                             <button className="action-btn" onClick={handleAddItemClick}>
                                 Add
                             </button>
-                            <button className="action-btn" onClick={handleRemoveItem}>
-                                Remove
-                            </button>
                         </div>
                     </div>
                     <div className="table-container">
@@ -137,14 +143,14 @@ const AccessControl = () => {
                             <table className="blacklist-table">
                                 <thead>
                                 <tr>
-                                    <th>Address</th>
+                                    <th>IP Address</th>
                                     <th>Ports</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {filteredData.map(({address, ports}, index) => (
+                                {filteredData.map(({ ip, ports }, index) => (
                                     <tr key={index}>
-                                        <td>{address}</td>
+                                        <td>{ip}</td>
                                         <td>{ports.join(", ")}</td>
                                     </tr>
                                 ))}
@@ -168,12 +174,11 @@ const AccessControl = () => {
                         />
                         <div className="modal-buttons">
                             <button className="modal-close" onClick={handleModalClose}>
-                            Cancel
+                                Cancel
                             </button>
                             <button className="modal-submit" onClick={handleAddItemSubmit}>
                                 Submit
                             </button>
-
                         </div>
                     </div>
                 </div>
@@ -183,4 +188,3 @@ const AccessControl = () => {
 };
 
 export default AccessControl;
-
