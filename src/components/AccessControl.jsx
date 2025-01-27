@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
-import { putData } from "../utils/connectionUtils";
+import { putData, deleteData } from "../utils/connectionUtils";
 import { useErrorBoundary } from "react-error-boundary";
 import { urls } from "../AppConfig";
 import "../styles/ListPage.css";
@@ -19,27 +19,17 @@ const AccessControl = () => {
     const [isIPv6, setIsIPv6] = useState(false);
     const [listType, setListType] = useState("black_list");
     const [searchTerm, setSearchTerm] = useState("");
-    const [isModalOpen, setIsModalOpen] = useState(false); // 控制模態框的開關
-    const [newItem, setNewItem] = useState(""); // 儲存輸入的新增項目
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [newItem, setNewItem] = useState("");
 
     useEffect(() => {
-        console.log("Setting up interval for fetching data every 10 seconds...");
-        // 页面加载时立即调用 fetchList
-        console.log("Initial fetchList call...");
         fetchList(isIPv6, listType, showBoundary);
-
         const interval = setInterval(() => {
-            console.log("Interval triggered. Calling fetchList...");
             fetchList(isIPv6, listType, showBoundary);
         }, 10000);
-
-        return () => {
-            console.log("Clearing interval...");
-            clearInterval(interval);
-        };
+        return () => clearInterval(interval);
     }, [isIPv6, listType]);
 
-    // 自動篩選資料邏輯
     useEffect(() => {
         const filtered = data.filter(({ ip }) =>
             ip.toLowerCase().includes(searchTerm.toLowerCase())
@@ -47,21 +37,11 @@ const AccessControl = () => {
         setFilteredData(filtered);
     }, [searchTerm, data]);
 
-    const handleIPv4Click = () => {
-        setIsIPv6(false);
-    };
+    const handleIPv4Click = () => setIsIPv6(false);
+    const handleIPv6Click = () => setIsIPv6(true);
+    const handleListTypeChange = (type) => setListType(type);
 
-    const handleIPv6Click = () => {
-        setIsIPv6(true);
-    };
-
-    const handleListTypeChange = (type) => {
-        setListType(type);
-    };
-
-    const handleAddItemClick = () => {
-        setIsModalOpen(true); // 打開模態框
-    };
+    const handleAddItemClick = () => setIsModalOpen(true);
 
     const handleAddItemSubmit = () => {
         if (newItem.trim()) {
@@ -71,16 +51,14 @@ const AccessControl = () => {
 
             putData(
                 url,
-                newItem , // API 数据格式
+                newItem,
                 () => {
                     alert(`Successfully added: ${newItem}`);
                     setIsModalOpen(false);
                     setNewItem("");
-                    fetchList(isIPv6, listType, showBoundary); // 刷新列表
+                    fetchList(isIPv6, listType, showBoundary);
                 },
-                (error) => {
-                    alert(`Failed to add item: ${error.message}`);
-                }
+                (error) => alert(`Failed to add item: ${error.message}`)
             );
         } else {
             alert("Please enter a valid address.");
@@ -88,9 +66,26 @@ const AccessControl = () => {
     };
 
     const handleModalClose = () => {
-        setIsModalOpen(false); // 關閉模態框
-        setNewItem(""); // 清空輸入框
+        setIsModalOpen(false);
+        setNewItem("");
     };
+
+    const handleDeleteItem = (ipToDelete, portToDelete) => {
+        const url = `${isIPv6 ? urls.access_control.ipv6[listType] : urls.access_control.ipv4[listType]}/${ipToDelete}/${portToDelete}`;
+
+        deleteData(
+            url,
+            () => {
+                alert(`Successfully deleted: ${ipToDelete}:${portToDelete}`);
+                fetchList(isIPv6, listType, showBoundary);
+            },
+            (error) => alert(`Failed to delete item: ${error.message}`)
+        );
+    };
+
+    const flatData = filteredData.flatMap(({ ip, ports }) =>
+        ports.map((port) => ({ ip, port }))
+    );
 
     return (
         <div className="list-page">
@@ -102,7 +97,7 @@ const AccessControl = () => {
                             <input
                                 type="text"
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)} // 實現即時搜尋
+                                onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Search..."
                             />
                         </div>
@@ -120,13 +115,17 @@ const AccessControl = () => {
                                 IPv6
                             </button>
                             <button
-                                className={`list-btn ${listType === "black_list" ? "active" : ""}`}
+                                className={`list-btn ${
+                                    listType === "black_list" ? "active" : ""
+                                }`}
                                 onClick={() => handleListTypeChange("black_list")}
                             >
                                 Black
                             </button>
                             <button
-                                className={`list-btn ${listType === "white_list" ? "active" : ""}`}
+                                className={`list-btn ${
+                                    listType === "white_list" ? "active" : ""
+                                }`}
                                 onClick={() => handleListTypeChange("white_list")}
                             >
                                 White
@@ -137,21 +136,30 @@ const AccessControl = () => {
                         </div>
                     </div>
                     <div className="table-container">
-                        {filteredData.length === 0 ? (
+                        {flatData.length === 0 ? (
                             <p>No data available</p>
                         ) : (
                             <table className="blacklist-table">
                                 <thead>
                                 <tr>
                                     <th>IP Address</th>
-                                    <th>Ports</th>
+                                    <th>Port</th>
+                                    <th>Action</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {filteredData.map(({ ip, ports }, index) => (
-                                    <tr key={index}>
+                                {flatData.map(({ ip, port }, index) => (
+                                    <tr key={`${ip}-${port}-${index}`}>
                                         <td>{ip}</td>
-                                        <td>{ports.join(", ")}</td>
+                                        <td>{port}</td>
+                                        <td>
+                                            <button
+                                                className="delete-btn"
+                                                onClick={() => handleDeleteItem(ip, port)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                                 </tbody>
@@ -160,8 +168,6 @@ const AccessControl = () => {
                     </div>
                 </>
             )}
-
-            {/* 模態框 */}
             {isModalOpen && (
                 <div className="modal">
                     <div className="modal-content">
