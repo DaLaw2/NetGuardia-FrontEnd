@@ -89,6 +89,7 @@ const Dashboard = () => {
     };
 
     useEffect(() => {
+
         if (webSocketData) {
             setIsLoading(false);
 
