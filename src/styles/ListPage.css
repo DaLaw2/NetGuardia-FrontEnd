@@ -1,6 +1,9 @@
 .list-page {
     padding: 20px;
     font-family: Arial, sans-serif;
+    min-width: 1200px; /* 添加最小寬度 */
+    width: 1200px; /* 固定寬度 */
+    margin: 0 auto; /* 置中 */
 }
 
 .control-container {
@@ -69,11 +72,13 @@
     overflow-y: auto;
     border: 1px solid #ddd;
     border-radius: 5px;
+    width: 100%; /* 確保表格容器寬度為 100% */
 }
 
 .blacklist-table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed; /* 固定表格布局 */
 }
 
 .blacklist-table th,
@@ -81,6 +86,9 @@
     padding: 12px 15px;
     text-align: left;
     border-bottom: 1px solid #ddd;
+    overflow: hidden; /* 防止內容溢出 */
+    text-overflow: ellipsis; /* 顯示省略號 */
+    white-space: nowrap; /* 防止文字換行 */
 }
 
 .blacklist-table th {

@@ -8,13 +8,24 @@ import {
     Title,
     Tooltip,
     Legend,
+    Filler,  // 添加 Filler
 } from "chart.js";
+
 import { Line } from "react-chartjs-2";
 import { WebsocketContext } from "../providers/WebSocketProvider.jsx";
 import LoadingSpinner from "./LoadingSpinner";
 import "../styles/Dashboard.css";
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+ChartJS.register(
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    Title,
+    Tooltip,
+    Legend,
+    Filler  // 添加 Filler
+);
 
 // 格式化字節數
 const formatBytes = (bytes) => {
