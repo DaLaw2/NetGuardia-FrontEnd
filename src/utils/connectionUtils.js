@@ -56,16 +56,20 @@ export const putData = async (url, payload, onSuccess, onError) => {
 };
 
 
-export const deleteData = async (url, onSuccess, onError) => {
+export const deleteData = async (url, data, onSuccess, onError) => {
     try {
         const response = await fetch(url, {
             method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data), // 傳遞 body，確保 IP 和 Port 在 data 內
         });
 
         if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
-        const data = await response.text();
-        if (onSuccess) onSuccess(data);
+        const responseData = await response.text();
+        if (onSuccess) onSuccess(responseData);
     } catch (error) {
         console.error(`Failed to send DELETE request to URL: ${url}`, error);
         if (onError) onError(error);
