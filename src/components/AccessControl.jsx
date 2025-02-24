@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext } from "react"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { AccessControlContext } from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
 import { putData, deleteData } from "../utils/connectionUtils";
@@ -22,6 +24,8 @@ const AccessControl = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newIp, setNewIp] = useState("");
     const [newPort, setNewPort] = useState("");
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
 
     useEffect(() => {
         fetchList(isIPv6, listType, showBoundary);
@@ -73,18 +77,38 @@ const AccessControl = () => {
         setNewPort("");
     };
 
-    const handleDeleteItem = (ipToDelete, portToDelete) => {
+    const handleDeleteClick = (ip, port) => {
+        setItemToDelete({ ip, port });
+        setIsConfirmModalOpen(true);
+    };
+
+    const handleDeleteConfirm = () => {
+        if (!itemToDelete) return;
+
+        const { ip, port } = itemToDelete;
+        const formattedIp = isIPv6 ? `[${ip}]` : ip;  // 將 IPv6 IP 格式化為 [ip] 的形式
         const url = isIPv6 ? urls.access_control.ipv6[listType] : urls.access_control.ipv4[listType];
 
         deleteData(
             url,
-            `${ipToDelete}:${portToDelete}`,
+            `${formattedIp}:${port}`,  // 使用格式化過的 IP 和 Port
             () => {
-                alert(`Successfully deleted: ${ipToDelete}:${portToDelete}`);
+                alert(`Successfully deleted: ${formattedIp}:${port}`);
                 fetchList(isIPv6, listType, showBoundary);
+                setIsConfirmModalOpen(false);
+                setItemToDelete(null);
             },
-            (error) => alert(`Failed to delete item: ${error.message}`)
+            (error) => {
+                alert(`Failed to delete item: ${error.message}`);
+                setIsConfirmModalOpen(false);
+                setItemToDelete(null);
+            }
         );
+    };
+
+    const handleDeleteCancel = () => {
+        setIsConfirmModalOpen(false);
+        setItemToDelete(null);
     };
 
     const flatData = filteredData.flatMap(({ ip, ports }) =>
@@ -135,7 +159,7 @@ const AccessControl = () => {
                                 White
                             </button>
                             <button className="action-btn" onClick={handleAddItemClick}>
-                                Add
+                                <FontAwesomeIcon icon={faPlus} />
                             </button>
                         </div>
                     </div>
@@ -159,9 +183,9 @@ const AccessControl = () => {
                                         <td>
                                             <button
                                                 className="delete-btn"
-                                                onClick={() => handleDeleteItem(ip, port)}
+                                                onClick={() => handleDeleteClick(ip, port)}
                                             >
-                                                Delete
+                                                <FontAwesomeIcon icon={faTrash} />
                                             </button>
                                         </td>
                                     </tr>
@@ -175,7 +199,7 @@ const AccessControl = () => {
             {isModalOpen && (
                 <div className="modal">
                     <div className="modal-content">
-                        <h2>Add new IP item</h2>
+                        <h2>Add new IP</h2>
                         <input
                             type="text"
                             value={newIp}
@@ -194,6 +218,22 @@ const AccessControl = () => {
                             </button>
                             <button className="modal-submit" onClick={handleAddItemSubmit}>
                                 Submit
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {isConfirmModalOpen && (
+                <div className="modal">
+                    <div className="modal-content">
+                        <h2>Confirm Deletion</h2>
+                        <p>Are you sure you want to delete</p>
+                        <div className="modal-buttons">
+                            <button className="modal-close" onClick={handleDeleteCancel}>
+                                Cancel
+                            </button>
+                            <button className="modal-submit" onClick={handleDeleteConfirm}>
+                                Confirm
                             </button>
                         </div>
                     </div>

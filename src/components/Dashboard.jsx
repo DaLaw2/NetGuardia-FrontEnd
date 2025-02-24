@@ -89,6 +89,7 @@ const Dashboard = () => {
     };
 
     useEffect(() => {
+        setIsLoading(true);
 
         if (webSocketData) {
             setIsLoading(false);
@@ -143,7 +144,7 @@ const Dashboard = () => {
                             destination: [...prev.egress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv6.egress.destination / (1024 * 1024) }],
                         },
                     }));
-                }, 1000);
+                }, 100);
             }
         }
 

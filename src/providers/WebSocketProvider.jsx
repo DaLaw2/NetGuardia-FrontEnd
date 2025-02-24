@@ -66,7 +66,7 @@ export const WebSocketProvider = ({ children }) => {
                             })),
                         (error) => console.error(`WebSocket error for ${key}:`, error)
                     );
-                }, 5000); // 5 秒後重新連線
+                }, 1000); // 5 秒後重新連線
             };
 
             wsRefs.current[key] = ws;
