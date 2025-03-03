@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect, useRef } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -8,7 +8,7 @@ import {
     Title,
     Tooltip,
     Legend,
-    Filler,  // 添加 Filler
+    Filler,
 } from "chart.js";
 
 import { Line } from "react-chartjs-2";
@@ -24,7 +24,7 @@ ChartJS.register(
     Title,
     Tooltip,
     Legend,
-    Filler  // 添加 Filler
+    Filler
 );
 
 // 格式化字節數
@@ -42,15 +42,15 @@ const formatBytes = (bytes) => {
 
 const capitalizeWords = (str) => {
     return str
-        .split(' ')  // 以空格分開每個單詞
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())  // 將每個單詞的首字母大寫
-        .join(' ');  // 合併回來
+        .split(' ')
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
 };
 
 const Dashboard = () => {
-    const { webSocketData } = useContext(WebsocketContext);
-    const updateInterval = useRef(null);
+    const { subscribe } = useContext(WebsocketContext);
     const [isLoading, setIsLoading] = useState(true);
+    const [networkData, setNetworkData] = useState({});
 
     const [trendDataIPv4, setTrendDataIPv4] = useState({
         ingress: { source: [], destination: [] },
@@ -73,10 +73,9 @@ const Dashboard = () => {
     });
 
     // 計算吞吐量
-    const calculateThroughput = (data, ipVersion, trafficType, direction) => {
-        if (!data) return 0;
+    const calculateThroughput = (ipVersion, trafficType, direction) => {
         const key = `${ipVersion}_${trafficType}_${direction}_1hour`;
-        const connections = data[key] || {};
+        const connections = networkData[key] || {};
         let totalBytes = 0;
 
         for (const connection in connections) {
@@ -88,73 +87,125 @@ const Dashboard = () => {
         return totalBytes;
     };
 
+    // 更新圖表和吞吐量數據
+    const updateChartData = () => {
+        // 計算 IPv4 吞吐量
+        const updatedThroughputIPv4 = {
+            ingress: {
+                source: calculateThroughput("ipv4", "ingress", "source"),
+                destination: calculateThroughput("ipv4", "ingress", "destination"),
+            },
+            egress: {
+                source: calculateThroughput("ipv4", "egress", "source"),
+                destination: calculateThroughput("ipv4", "egress", "destination"),
+            },
+        };
+
+        // 計算 IPv6 吞吐量
+        const updatedThroughputIPv6 = {
+            ingress: {
+                source: calculateThroughput("ipv6", "ingress", "source"),
+                destination: calculateThroughput("ipv6", "ingress", "destination"),
+            },
+            egress: {
+                source: calculateThroughput("ipv6", "egress", "source"),
+                destination: calculateThroughput("ipv6", "egress", "destination"),
+            },
+        };
+
+        // 更新狀態
+        setThroughputIPv4(updatedThroughputIPv4);
+        setThroughputIPv6(updatedThroughputIPv6);
+
+        // 獲取當前時間
+        const currentTime = new Date().toLocaleTimeString();
+
+        // 更新 IPv4 趨勢數據
+        setTrendDataIPv4((prev) => ({
+            ingress: {
+                source: [...prev.ingress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv4.ingress.source / (1024 * 1024) }],
+                destination: [...prev.ingress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv4.ingress.destination / (1024 * 1024) }],
+            },
+            egress: {
+                source: [...prev.egress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv4.egress.source / (1024 * 1024) }],
+                destination: [...prev.egress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv4.egress.destination / (1024 * 1024) }],
+            },
+        }));
+
+        // 更新 IPv6 趨勢數據
+        setTrendDataIPv6((prev) => ({
+            ingress: {
+                source: [...prev.ingress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv6.ingress.source / (1024 * 1024) }],
+                destination: [...prev.ingress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv6.ingress.destination / (1024 * 1024) }],
+            },
+            egress: {
+                source: [...prev.egress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv6.egress.source / (1024 * 1024) }],
+                destination: [...prev.egress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv6.egress.destination / (1024 * 1024) }],
+            },
+        }));
+    };
+
+    // 訂閱 WebSocket 數據
     useEffect(() => {
-        setIsLoading(true);
-
-        if (webSocketData) {
-            setIsLoading(false);
-
-            if (!updateInterval.current) {
-                updateInterval.current = setInterval(() => {
-                    const updatedThroughputIPv4 = {
-                        ingress: {
-                            source: calculateThroughput(webSocketData, "ipv4", "ingress", "source"),
-                            destination: calculateThroughput(webSocketData, "ipv4", "ingress", "destination"),
-                        },
-                        egress: {
-                            source: calculateThroughput(webSocketData, "ipv4", "egress", "source"),
-                            destination: calculateThroughput(webSocketData, "ipv4", "egress", "destination"),
-                        },
-                    };
-
-                    const updatedThroughputIPv6 = {
-                        ingress: {
-                            source: calculateThroughput(webSocketData, "ipv6", "ingress", "source"),
-                            destination: calculateThroughput(webSocketData, "ipv6", "ingress", "destination"),
-                        },
-                        egress: {
-                            source: calculateThroughput(webSocketData, "ipv6", "egress", "source"),
-                            destination: calculateThroughput(webSocketData, "ipv6", "egress", "destination"),
-                        },
-                    };
-
-                    setThroughputIPv4(updatedThroughputIPv4);
-                    setThroughputIPv6(updatedThroughputIPv6);
-
-                    const currentTime = new Date().toLocaleTimeString();
-
-                    setTrendDataIPv4((prev) => ({
-                        ingress: {
-                            source: [...prev.ingress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv4.ingress.source / (1024 * 1024) }],
-                            destination: [...prev.ingress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv4.ingress.destination / (1024 * 1024) }],
-                        },
-                        egress: {
-                            source: [...prev.egress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv4.egress.source / (1024 * 1024) }],
-                            destination: [...prev.egress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv4.egress.destination / (1024 * 1024) }],
-                        },
-                    }));
-
-                    setTrendDataIPv6((prev) => ({
-                        ingress: {
-                            source: [...prev.ingress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv6.ingress.source / (1024 * 1024) }],
-                            destination: [...prev.ingress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv6.ingress.destination / (1024 * 1024) }],
-                        },
-                        egress: {
-                            source: [...prev.egress.source.slice(-9), { time: currentTime, value: updatedThroughputIPv6.egress.source / (1024 * 1024) }],
-                            destination: [...prev.egress.destination.slice(-9), { time: currentTime, value: updatedThroughputIPv6.egress.destination / (1024 * 1024) }],
-                        },
-                    }));
-                }, 100);
-            }
+        if (!subscribe) {
+            return;
         }
 
+        // 訂閱所有需要的數據類型
+        const subscriptions = [
+            // IPv4 訂閱
+            "ipv4_ingress_source_1hour",
+            "ipv4_ingress_destination_1hour",
+            "ipv4_egress_source_1hour",
+            "ipv4_egress_destination_1hour",
+            // IPv6 訂閱
+            "ipv6_ingress_source_1hour",
+            "ipv6_ingress_destination_1hour",
+            "ipv6_egress_source_1hour",
+            "ipv6_egress_destination_1hour",
+        ];
+
+        // 創建取消訂閱函數的數組
+        const unsubscribeFunctions = [];
+
+        // 上次更新時間
+        let lastUpdateTime = 0;
+        const updateThrottleTime = 200; // 至少間隔 200ms 更新一次
+
+        // 訂閱每個數據類型
+        subscriptions.forEach(dataType => {
+            const unsubscribe = subscribe(({ key, data }) => {
+                if (key === dataType) {
+                    // 更新網絡數據
+                    setNetworkData(prevData => {
+                        const newData = {
+                            ...prevData,
+                            [key]: data
+                        };
+
+                        // 檢查是否應該更新圖表
+                        const now = Date.now();
+                        if (now - lastUpdateTime > updateThrottleTime) {
+                            lastUpdateTime = now;
+                            // 使用 setTimeout 確保所有數據更新都已完成
+                            setTimeout(() => updateChartData(), 0);
+                        }
+
+                        return newData;
+                    });
+
+                    // 收到第一條數據後，不再顯示加載中
+                    setIsLoading(false);
+                }
+            });
+            unsubscribeFunctions.push(unsubscribe);
+        });
+
+        // 清理函數，取消所有訂閱
         return () => {
-            if (updateInterval.current) {
-                clearInterval(updateInterval.current);
-                updateInterval.current = null;
-            }
+            unsubscribeFunctions.forEach(unsubscribe => unsubscribe());
         };
-    }, [webSocketData]);
+    }, [subscribe]);
 
     // 根據趨勢數據創建圖表數據
     const createChartData = (trendData, labelPrefix) => ({
