@@ -4,10 +4,12 @@ import "../styles/Sidebar.css";
 import Dashboard from "./Dashboard.jsx";
 import Statistics from "./Statistics.jsx";
 import AccessControl from "./AccessControl.jsx";
+import AIPage from "./AIPage.jsx";
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import MenuIcon from '@mui/icons-material/Menu';
 import DataThresholdingIcon from '@mui/icons-material/DataThresholding'
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+
 
 const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -38,6 +40,10 @@ const Sidebar = () => {
                         <AdminPanelSettingsIcon className="icon"/>
                         <span className="menu-text">Access Control</span>
                     </Link>
+                    <Link to="/ai" className="menu-item">
+                        <AdminPanelSettingsIcon className="icon"/>
+                        <span className="menu-text">AI</span>
+                    </Link>
                 </nav>
             </aside>
             <div className="main-content">
@@ -47,6 +53,7 @@ const Sidebar = () => {
                             <Route path="/" element={<Dashboard/>}/>
                             <Route path="/statistics" element={<Statistics/>}/>
                             <Route path="/access_control" element={<AccessControl/>}/>
+                            <Route path="/ai" element={<AIPage/>}/>
                         </Routes>
                     </div>
                 </section>

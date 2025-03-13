@@ -24,6 +24,7 @@ export const websocketUrl = {
         `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${flow_direction}/${timeType}`,
     ipv6FlowStats: (direction, flow_direction, timeType) =>
         `${websocketProtocol}://${host}/statistics/websocket/ipv6/${direction}/${flow_direction}/${timeType}`,
+    aiAlert: `${websocketProtocol}://${host}/ai/websocket/alert`
 };
 
 export const REFRESH_INTERVAL = 50000;
