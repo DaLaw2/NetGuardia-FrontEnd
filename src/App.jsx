@@ -10,7 +10,7 @@ const App = () => {
     return (
         <ErrorBoundary FallbackComponent={ErrorDialog}>
             <WebSocketProvider>
-                <AccessControlProvider> {/* 包裹需要使用 AccessControlContext 的部分 */}
+                <AccessControlProvider>
                     <Router>
                         <div className="app-container">
                             <Sidebar />

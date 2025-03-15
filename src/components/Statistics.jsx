@@ -1,7 +1,9 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useEffect, useCallback } from "react";
 import { WebsocketContext } from "../providers/WebSocketProvider.jsx";
 import LoadingSpinner from "./LoadingSpinner";
 import "../styles/Statistics.css";
+import { combineLatest } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
 
 const TrafficTypeButtons = ["source", "destination"];
 const DirectionButtons = ["ingress", "egress"];
@@ -14,8 +16,24 @@ const formatTimestamp = (timestamp) => {
     return date.toISOString().replace("T", " ").split(".")[0];
 };
 
+// 解析 WebSocket 數據的輔助函數
+const parseFlowData = (rawData) => {
+    try {
+        // 如果數據已經是對象，直接返回
+        if (typeof rawData === 'object' && rawData !== null) {
+            return rawData;
+        }
+
+        // 嘗試解析 JSON 字符串
+        return JSON.parse(rawData);
+    } catch (error) {
+        console.error("Error parsing flow data:", error);
+        return {};
+    }
+};
+
 const Statistics = () => {
-    const { webSocketData, bootTime } = useContext(WebsocketContext);
+    const { bootTime, getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext);
     const [isIPv6, setIsIPv6] = useState(false);
     const [trafficType, setTrafficType] = useState("source");
     const [direction, setDirection] = useState("ingress");
@@ -23,6 +41,7 @@ const Statistics = () => {
     const [sortConfig, setSortConfig] = useState({ key: "ip", direction: "asc" });
     const [searchTerm, setSearchTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const [flowData, setFlowData] = useState({});
 
     const handleIPv4Click = () => {
         setIsIPv6(false);
@@ -44,21 +63,25 @@ const Statistics = () => {
         setTimeRange(range);
     };
 
-    const parseWebSocketData = () => {
-        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${trafficType}_${timeRange}`;
-        const data = webSocketData[key];
-        if (!data)
-            return null;
+    // 提取當前選擇的數據
+    const parseCurrentData = useCallback(() => {
+        const key = `${direction}_${trafficType}_${timeRange}`;
+        const protocol = isIPv6 ? "ipv6" : "ipv4";
+        const data = flowData[key]?.[protocol];
+
+        if (!data) return null;
+
         return Object.entries(data).map(([ip, details]) => ({
             ip,
             bytes: details.bytes,
             packets: details.packets,
             last_seen: details.last_seen,
         }));
-    };
+    }, [flowData, direction, trafficType, timeRange, isIPv6]);
 
-    const sortedData = () => {
-        const data = parseWebSocketData();
+    // 根據排序配置和搜索詞排序數據
+    const sortedData = useCallback(() => {
+        const data = parseCurrentData();
         if (!data) return null;
 
         if (sortConfig.key) {
@@ -108,7 +131,7 @@ const Statistics = () => {
         }
 
         return data;
-    };
+    }, [parseCurrentData, sortConfig, searchTerm, isIPv6]);
 
     const handleSort = (key) => {
         let direction = "asc";
@@ -118,21 +141,100 @@ const Statistics = () => {
         setSortConfig({ key, direction });
     };
 
+    // 訂閱所有所需的數據流
     useEffect(() => {
-        const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${trafficType}_${timeRange}`;
+        if (!getIPv4FlowStream || !getIPv6FlowStream) {
+            return;
+        }
+
+        // 創建所有可能的數據流
+        const streams = [];
+        const streamConfigs = [];
+
+        DirectionButtons.forEach(dir => {
+            TrafficTypeButtons.forEach(type => {
+                TimeRanges.forEach(range => {
+                    // IPv4 數據流
+                    streams.push(
+                        getIPv4FlowStream(dir, type, range).pipe(
+                            map(rawData => ({
+                                key: `${dir}_${type}_${range}`,
+                                protocol: "ipv4",
+                                data: parseFlowData(rawData)
+                            })),
+                            catchError(error => {
+                                console.error(`Error in IPv4 stream (${dir}, ${type}, ${range}):`, error);
+                                return [];
+                            })
+                        )
+                    );
+                    streamConfigs.push({ dir, type, range, protocol: "ipv4" });
+
+                    // IPv6 數據流
+                    streams.push(
+                        getIPv6FlowStream(dir, type, range).pipe(
+                            map(rawData => ({
+                                key: `${dir}_${type}_${range}`,
+                                protocol: "ipv6",
+                                data: parseFlowData(rawData)
+                            })),
+                            catchError(error => {
+                                console.error(`Error in IPv6 stream (${dir}, ${type}, ${range}):`, error);
+                                return [];
+                            })
+                        )
+                    );
+                    streamConfigs.push({ dir, type, range, protocol: "ipv6" });
+                });
+            });
+        });
+
+        // 組合所有數據流
+        const subscription = combineLatest(streams).subscribe(results => {
+            const newData = {};
+
+            results.filter(Boolean).forEach(result => {
+                const { key, protocol, data } = result;
+
+                if (!newData[key]) {
+                    newData[key] = {};
+                }
+
+                newData[key][protocol] = data;
+            });
+
+            if (Object.keys(newData).length > 0) {
+                setFlowData(newData);
+                setIsLoading(false);
+            }
+        });
+
+        // 設置超時處理
         const timeout = setTimeout(() => {
-            if (!webSocketData[key]) {
-                throw "Unknown error";
+            if (isLoading) {
+                console.error("Failed to load data within timeout period");
             }
         }, 15000);
 
-        if (webSocketData[key]) {
+        // 清理訂閱
+        return () => {
+            subscription.unsubscribe();
             clearTimeout(timeout);
+        };
+    }, [getIPv4FlowStream, getIPv6FlowStream, isLoading]);
+
+    // 檢查當前選擇的數據是否可用
+    useEffect(() => {
+        const currentKey = `${direction}_${trafficType}_${timeRange}`;
+        const protocol = isIPv6 ? "ipv6" : "ipv4";
+
+        // 如果當前選擇的數據不可用，設置加載狀態
+        if (!flowData[currentKey] || !flowData[currentKey][protocol]) {
+            setIsLoading(true);
+        } else {
             setIsLoading(false);
         }
-
-        return () => clearTimeout(timeout);
-    }, [webSocketData, isIPv6, trafficType, direction, timeRange]);
+    }, [flowData, direction, trafficType, timeRange, isIPv6]);
 
     const data = sortedData();
 

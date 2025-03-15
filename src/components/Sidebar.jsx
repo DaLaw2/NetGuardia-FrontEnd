@@ -4,7 +4,7 @@ import "../styles/Sidebar.css";
 import Dashboard from "./Dashboard.jsx";
 import Statistics from "./Statistics.jsx";
 import AccessControl from "./AccessControl.jsx";
-import AIPage from "./AIPage.jsx";
+import AIDetection from "./AIDetection.jsx";
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import MenuIcon from '@mui/icons-material/Menu';
 import DataThresholdingIcon from '@mui/icons-material/DataThresholding'
@@ -40,9 +40,9 @@ const Sidebar = () => {
                         <AdminPanelSettingsIcon className="icon"/>
                         <span className="menu-text">Access Control</span>
                     </Link>
-                    <Link to="/ai" className="menu-item">
+                    <Link to="/ai_detection" className="menu-item">
                         <AdminPanelSettingsIcon className="icon"/>
-                        <span className="menu-text">AI</span>
+                        <span className="menu-text">AI Detection</span>
                     </Link>
                 </nav>
             </aside>
@@ -53,7 +53,7 @@ const Sidebar = () => {
                             <Route path="/" element={<Dashboard/>}/>
                             <Route path="/statistics" element={<Statistics/>}/>
                             <Route path="/access_control" element={<AccessControl/>}/>
-                            <Route path="/ai" element={<AIPage/>}/>
+                            <Route path="/ai_detection" element={<AIDetection/>}/>
                         </Routes>
                     </div>
                 </section>

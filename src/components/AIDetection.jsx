@@ -1,17 +1,106 @@
 import React, { useContext, useEffect, useState } from "react";
 import { WebsocketContext } from "../providers/WebSocketProvider";
-import "../styles/AI.css";
+import "../styles/AIDetection.css";
 
-const AIPage = () => {
-    const { aiLogs, subscribe } = useContext(WebsocketContext);
-    const [logs, setLogs] = useState(aiLogs);
+// 解析 AI 日誌數據的輔助函數
+const parseAILogData = (rawData) => {
+    try {
+        // 確保 data 是字串，如果不是則轉換成字串
+        const dataStr = typeof rawData === 'string' ? rawData : JSON.stringify(rawData);
+
+        // 處理兩種可能的格式：JSON 字串或包含跳脫字元的字串
+        let parsedData;
+        if (dataStr.includes('\\')) {
+            // 處理包含跳脫字元的字串
+            // 先移除所有反斜線，然後嘗試解析
+            const cleanedData = dataStr.replace(/\\/g, "");
+            try {
+                parsedData = JSON.parse(cleanedData);
+            } catch (innerError) {
+                // 如果解析失敗，嘗試按特定格式解析
+                parsedData = parseManuallyFromString(dataStr);
+            }
+        } else {
+            // 嘗試直接解析 JSON
+            try {
+                parsedData = JSON.parse(dataStr);
+            } catch (innerError) {
+                // 如果解析失敗，嘗試按特定格式解析
+                parsedData = parseManuallyFromString(dataStr);
+            }
+        }
+
+        return {
+            timestamp: parsedData.timestamp || "N/A",
+            message: parsedData.message || "No message",
+            source_ip: parsedData.source_ip || "Unknown",
+            source_port: parsedData.source_port || "Unknown",
+            destination_ip: parsedData.destination_ip || "Unknown",
+            destination_port: parsedData.destination_port || "Unknown",
+            classification: parsedData.classification || "Unknown",
+            priority: parsedData.priority || "Unknown",
+            protocol: parsedData.protocol || "Unknown",
+            signature_id: parsedData.signature_id || "Unknown"
+        };
+    } catch (error) {
+        console.error("AI WebSocket 資料解析錯誤：", error, "原始資料：", rawData);
+        return createEmptyLogEntry();
+    }
+};
+
+// 手動解析特定格式的字串
+const parseManuallyFromString = (str) => {
+    const result = {};
+    // 移除前後大括號
+    const cleanStr = str.replace(/^\{|\}$/g, '');
+
+    // 分割各個欄位
+    const fields = cleanStr.split(',');
+
+    fields.forEach(field => {
+        // 處理每個欄位
+        const matches = field.match(/(\\?)(\w+)(\\?):(\\?)([^,]+)/);
+        if (matches && matches.length >= 6) {
+            const key = matches[2];
+            const value = matches[5].trim().replace(/^\\|\\$/g, '').replace(/^"|"$/g, '');
+            result[key] = value;
+        }
+    });
+
+    return result;
+};
+
+// 創建空的日誌條目
+const createEmptyLogEntry = () => ({
+    timestamp: "N/A",
+    message: "Error parsing log data",
+    source_ip: "Unknown",
+    source_port: "Unknown",
+    destination_ip: "Unknown",
+    destination_port: "Unknown",
+    classification: "Unknown",
+    priority: "Unknown",
+    protocol: "Unknown",
+    signature_id: "Unknown"
+});
+
+const AIDetection = () => {
+    const { getAiAlertStream } = useContext(WebsocketContext);
+    const [logs, setLogs] = useState([]);
     const [activeDropdown, setActiveDropdown] = useState(null);
 
     useEffect(() => {
-        // 訂閱 WebSocketProvider 提供的 AI 日誌
-        const unsubscribe = subscribe(({ key, data }) => {
-            if (key === "ai") {
-                setLogs((prevLogs) => [data, ...prevLogs.slice(0, 49)]);
+        if (!getAiAlertStream) {
+            return;
+        }
+
+        // 訂閱 AI 警報數據流
+        const subscription = getAiAlertStream().subscribe(rawData => {
+            try {
+                const logEntry = parseAILogData(rawData);
+                setLogs(prevLogs => [logEntry, ...prevLogs.slice(0, 49)]); // 限制最多 50 筆日誌
+            } catch (error) {
+                console.error("Error processing AI alert data:", error);
             }
         });
 
@@ -23,10 +112,10 @@ const AIPage = () => {
         document.addEventListener('click', handleClickOutside);
 
         return () => {
-            unsubscribe();
+            subscription.unsubscribe();
             document.removeEventListener('click', handleClickOutside);
         };
-    }, [subscribe]);
+    }, [getAiAlertStream]);
 
     // 處理按鈕點擊事件
     const handleButtonClick = (event, index) => {
@@ -69,7 +158,7 @@ const AIPage = () => {
                                         className="action-button"
                                         onClick={(e) => handleButtonClick(e, index)}
                                     >
-                                        operate
+                                        Operation
                                     </button>
                                     {activeDropdown === index && (
                                         <div className="dropdown-menu">
@@ -97,4 +186,4 @@ const AIPage = () => {
     );
 };
 
-export default AIPage;
+export default AIDetection;

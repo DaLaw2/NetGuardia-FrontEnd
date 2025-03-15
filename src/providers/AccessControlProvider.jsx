@@ -2,8 +2,6 @@ import React, { createContext, useState } from "react";
 import { fetchData } from "../utils/connectionUtils";
 import { urls } from "../AppConfig.js";
 
-// Create the context with a default value that matches the shape of the context
-// eslint-disable-next-line react-refresh/only-export-components
 export const AccessControlContext = createContext({
     data: [],
     filteredData: [],

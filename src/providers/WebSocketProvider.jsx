@@ -1,216 +1,143 @@
 import React, { createContext, useState, useEffect, useRef } from "react";
 import { websocketUrl, urls } from "../AppConfig";
 import { createWebSocket, fetchData } from "../utils/connectionUtils";
-
-const FlowDirections = ["source", "destination"];
-const Directions = ["ingress", "egress"];
-const TimeTypes = ["1min", "10min", "1hour"];
+import { Subject } from 'rxjs';
 
 export const WebsocketContext = createContext(null);
 
 export const WebSocketProvider = ({ children }) => {
-    const wsRefs = useRef({});
-    const retryDelays = useRef({});
-    const [webSocketData, setWebSocketData] = useState({});
-    const [aiLogs, setAiLogs] = useState([]);
+    const wsRefs = useRef({}); // 存儲 WebSocket 實例
     const [bootTime, setBootTime] = useState(null);
-    const subscribers = useRef([]);
-
-    // 訂閱函式
-    const subscribe = (callback) => {
-        subscribers.current.push(callback);
-        return () => {
-            subscribers.current = subscribers.current.filter(sub => sub !== callback);
-        };
-    };
-
-    // 發送通知給訂閱者
-    const notifySubscribers = (key, data) => {
-        subscribers.current.forEach(callback => callback({ key, data }));
-    };
+    const retryDelays = useRef({}); // 存儲重試延遲時間
+    const dataSubjects = useRef({}); // RxJS Subjects 存儲
 
     // 取得 bootTime
     const fetchBootTime = () => {
         fetchData(
             urls.bootTime,
             (data) => setBootTime(Number(data.trim())),
-            (error) => console.error("Failed to fetch boot_time:", error)
-        );
+            (error) => {
+                throw `Failed to fetch boot_time: ${error.message}`
+            }
+            // eslint-disable-next-line no-unused-vars
+        ).then(_ => {});
     };
 
-    // 初始化 WebSocket 連線
-    const initializeWebSockets = () => {
-        // AI 偵測 WebSocket
-        const setupAiWebSocket = (retryCount = 0) => {
-            const key = "ai";
-            const url = websocketUrl.aiAlert;
+    // 獲取指定 WebSocket 的數據流
+    const getWebSocketStream = (url) => {
+        // 如果不存在該 URL 的 Subject，則創建一個
+        if (!dataSubjects.current[url]) {
+            dataSubjects.current[url] = new Subject();
+        }
+        return dataSubjects.current[url].asObservable();
+    };
 
-            if (wsRefs.current[key]) {
-                wsRefs.current[key].close();
-            }
+    // 設置單個 WebSocket 連接
+    const setupWebSocket = (url, retryCount = 0) => {
+        // 如果已存在，先關閉
+        if (wsRefs.current[url]) {
+            wsRefs.current[url].close();
+        }
 
-            const ws = createWebSocket(
-                url,
-                (data) => {
-                    try {
-                        // 確保 data 是字串，如果不是則轉換成字串
-                        const dataStr = typeof data === 'string' ? data : JSON.stringify(data);
-
-                        // 處理兩種可能的格式：JSON 字串或包含跳脫字元的字串
-                        let parsedData;
-                        if (dataStr.includes('\\')) {
-                            // 處理包含跳脫字元的字串
-                            // 先移除所有反斜線，然後嘗試解析
-                            const cleanedData = dataStr.replace(/\\/g, "");
-                            try {
-                                parsedData = JSON.parse(cleanedData);
-                                // eslint-disable-next-line no-unused-vars
-                            } catch (innerError) {
-                                // 如果解析失敗，嘗試按特定格式解析
-                                parsedData = parseManuallyFromString(dataStr);
-                            }
-                        } else {
-                            // 嘗試直接解析 JSON
-                            try {
-                                parsedData = JSON.parse(dataStr);
-                                // eslint-disable-next-line no-unused-vars
-                            } catch (innerError) {
-                                // 如果解析失敗，嘗試按特定格式解析
-                                parsedData = parseManuallyFromString(dataStr);
-                            }
-                        }
-
-                        const logEntry = {
-                            timestamp: parsedData.timestamp || "N/A",
-                            message: parsedData.message || "No message",
-                            source_ip: parsedData.source_ip || "Unknown",
-                            source_port: parsedData.source_port || "Unknown",
-                            destination_ip: parsedData.destination_ip || "Unknown",
-                            destination_port: parsedData.destination_port || "Unknown",
-                            classification: parsedData.classification || "Unknown",
-                            priority: parsedData.priority || "Unknown",
-                            protocol: parsedData.protocol || "Unknown",
-                            signature_id: parsedData.signature_id || "Unknown"
-                        };
-
-                        setAiLogs((prevLogs) => [logEntry, ...prevLogs.slice(0, 49)]); // 限制最多 50 筆日誌
-                        notifySubscribers("ai", logEntry);
-                    } catch (error) {
-                        console.error("AI WebSocket 資料解析錯誤：", error, "原始資料：", data);
-                    }
-                },
-                (error) => console.error(`WebSocket error for ${key}:`, error)
-            );
-
-            ws.onclose = () => {
-                console.warn(`WebSocket for ${key} closed. Retrying...`);
-                let delay = retryDelays.current[key] || 1000;
-                retryDelays.current[key] = Math.min(delay * 2, 30000); // 最大 30 秒重試間隔
-                setTimeout(() => setupAiWebSocket(retryCount + 1), delay);
-            };
-
-            wsRefs.current[key] = ws;
-        };
-
-        // 手動解析特定格式的字串
-        const parseManuallyFromString = (str) => {
-            const result = {};
-            // 移除前後大括號
-            const cleanStr = str.replace(/^\{|\}$/g, '');
-
-            // 分割各個欄位
-            const fields = cleanStr.split(',');
-
-            fields.forEach(field => {
-                // 處理每個欄位
-                const matches = field.match(/(\\?)(\w+)(\\?):(\\?)([^,]+)/);
-                if (matches && matches.length >= 6) {
-                    const key = matches[2];
-                    const value = matches[5].trim().replace(/^\\|\\$/g, '').replace(/^"|"$/g, '');
-                    result[key] = value;
+        const ws = createWebSocket(
+            url,
+            (data) => {
+                // 直接發送原始數據到對應的 Subject
+                if (dataSubjects.current[url]) {
+                    dataSubjects.current[url].next(data);
                 }
-            });
+            },
+            (error) => console.error(`WebSocket error for ${url}:`, error)
+        );
 
-            return result;
+        // 斷線重連邏輯
+        ws.onclose = () => {
+            console.warn(`WebSocket for ${url} closed. Retrying...`);
+            let delay = retryDelays.current[url] || 1000;
+            retryDelays.current[url] = Math.min(delay * 2, 30000); // 最大 30 秒重試間隔
+            setTimeout(() => setupWebSocket(url, retryCount + 1), delay);
         };
 
-        // 流量統計 WebSocket
-        const setupFlowWebSockets = () => {
-            const flowCombinations = [];
+        wsRefs.current[url] = ws;
+        return ws;
+    };
 
-            FlowDirections.forEach((flow_direction) => {
-                Directions.forEach((direction) => {
-                    TimeTypes.forEach((timeType) => {
-                        flowCombinations.push({ direction, flow_direction, timeType, isIPv6: false });
-                        flowCombinations.push({ direction, flow_direction, timeType, isIPv6: true });
-                    });
+    // 獲取 AI 警報 WebSocket 流
+    const getAiAlertStream = () => {
+        return getWebSocketStream(websocketUrl.aiAlert);
+    };
+
+    // 獲取 IPv4 流量統計 WebSocket 流
+    const getIPv4FlowStream = (direction, flow_direction, timeType) => {
+        const url = websocketUrl.ipv4FlowStats(direction, flow_direction, timeType);
+        return getWebSocketStream(url);
+    };
+
+    // 獲取 IPv6 流量統計 WebSocket 流
+    const getIPv6FlowStream = (direction, flow_direction, timeType) => {
+        const url = websocketUrl.ipv6FlowStats(direction, flow_direction, timeType);
+        return getWebSocketStream(url);
+    };
+
+    // 初始化所有 WebSocket 連接
+    const initializeWebSockets = () => {
+        // 設置 AI 警報 WebSocket
+        setupWebSocket(websocketUrl.aiAlert);
+
+        // 設置流量統計 WebSocket
+        const directions = ["ingress", "egress"];
+        const flowDirections = ["source", "destination"];
+        const timeTypes = ["1min", "10min", "1hour"];
+
+        directions.forEach(direction => {
+            flowDirections.forEach(flow_direction => {
+                timeTypes.forEach(timeType => {
+                    // 設置 IPv4 連接
+                    setupWebSocket(websocketUrl.ipv4FlowStats(direction, flow_direction, timeType));
+                    // 設置 IPv6 連接
+                    setupWebSocket(websocketUrl.ipv6FlowStats(direction, flow_direction, timeType));
                 });
             });
-
-            flowCombinations.forEach(({ direction, flow_direction, timeType, isIPv6 }) => {
-                const key = `${isIPv6 ? "ipv6" : "ipv4"}_${direction}_${flow_direction}_${timeType}`;
-                const url = isIPv6
-                    ? websocketUrl.ipv6FlowStats(direction, flow_direction, timeType)
-                    : websocketUrl.ipv4FlowStats(direction, flow_direction, timeType);
-
-                const setupWebSocket = (retryCount = 0) => {
-                    if (wsRefs.current[key]) {
-                        wsRefs.current[key].close(); // 避免多重連線
-                    }
-
-                    const ws = createWebSocket(
-                        url,
-                        (data) => {
-                            setWebSocketData((prevData) => ({
-                                ...prevData,
-                                [key]: data,
-                            }));
-                            notifySubscribers(key, data); // 通知訂閱者數據更新
-                        },
-                        (error) => console.error(`WebSocket error for ${key}:`, error)
-                    );
-
-                    ws.onclose = () => {
-                        console.warn(`WebSocket for ${key} closed. Retrying...`);
-                        let delay = retryDelays.current[key] || 1000;
-                        retryDelays.current[key] = Math.min(delay * 2, 30000); // 最大 30 秒重試間隔
-                        setTimeout(() => setupWebSocket(retryCount + 1), delay);
-                    };
-
-                    wsRefs.current[key] = ws;
-                };
-
-                setupWebSocket();
-            });
-        };
-
-        // 初始化所有 WebSocket
-        setupAiWebSocket();
-        setupFlowWebSockets();
-    };
-
-    // 關閉所有 WebSocket
-    const closeWebSockets = () => {
-        Object.entries(wsRefs.current).forEach(([key, ws]) => {
-            try {
-                ws.close();
-                delete wsRefs.current[key];
-            } catch (error) {
-                console.error(`Failed to close WebSocket ${key}:`, error);
-            }
         });
     };
 
-    // 初始化 boot_time 和 WebSocket
+    // 關閉所有 WebSocket 連接
+    const closeWebSockets = () => {
+        Object.entries(wsRefs.current).forEach(([url, ws]) => {
+            try {
+                ws.close();
+                delete wsRefs.current[url];
+            } catch (error) {
+                console.error(`Failed to close WebSocket ${url}:`, error);
+            }
+        });
+
+        // 完成並清理所有 Subjects
+        Object.values(dataSubjects.current).forEach(subject => {
+            subject.complete();
+        });
+        dataSubjects.current = {};
+    };
+
+    // 初始化
     useEffect(() => {
         fetchBootTime();
         initializeWebSockets();
 
+        // 組件卸載時清理
         return () => closeWebSockets();
     }, []);
 
+    // 提供給消費組件的上下文值
+    const contextValue = {
+        bootTime,
+        getAiAlertStream,
+        getIPv4FlowStream,
+        getIPv6FlowStream
+    };
+
     return (
-        <WebsocketContext.Provider value={{ webSocketData, aiLogs, bootTime, subscribe }}>
+        <WebsocketContext.Provider value={contextValue}>
             {children}
         </WebsocketContext.Provider>
     );
