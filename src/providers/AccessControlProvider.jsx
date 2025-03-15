@@ -1,34 +1,36 @@
-import React, { createContext, useState } from "react";
-import { fetchData } from "../utils/connectionUtils";
-import { urls } from "../AppConfig.js";
+import React, {createContext, useState} from "react";
+import {fetchData} from "../utils/connectionUtils";
+import {urls} from "../AppConfig.js";
 
 export const AccessControlContext = createContext({
     data: [],
     filteredData: [],
     isLoading: false,
-    setFilteredData: () => {},
-    fetchList: () => {},
+    setFilteredData: () => {
+    },
+    fetchList: () => {
+    },
 });
 
-export const AccessControlProvider = ({ children }) => {
+export const AccessControlProvider = ({children}) => {
     const [data, setData] = useState([]);
     const [filteredData, setFilteredData] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
 
     const fetchList = (isIPv6, listType, onError) => {
-        console.log(`fetchList called with isIPv6=${isIPv6}, listType=${listType}`); // 调试信息
+        console.log(`fetchList called with isIPv6=${isIPv6}, listType=${listType}`);
         const url = isIPv6
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType];
 
-        console.log(`Fetching from URL: ${url}`); // 输出 URL
+        console.log(`Fetching from URL: ${url}`);
 
         setIsLoading(true);
 
         fetchData(
             url,
             (response) => {
-                console.log(`Response from ${url}:`, response); // 调试成功响应
+                console.log(`Response from ${url}:`, response);
                 const parsedData = JSON.parse(response);
                 const dataArray = Object.keys(parsedData).map((ip) => ({
                     ip,
@@ -40,7 +42,7 @@ export const AccessControlProvider = ({ children }) => {
                 setIsLoading(false);
             },
             (error) => {
-                console.error(`Error fetching from ${url}:`, error); // 调试错误
+                console.error(`Error fetching from ${url}:`, error);
                 setIsLoading(false);
                 if (onError) onError(new Error("You are offline"));
             }

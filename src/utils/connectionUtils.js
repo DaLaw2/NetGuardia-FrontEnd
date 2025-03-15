@@ -25,7 +25,6 @@ export const fetchData = async (url, onSuccess, onError) => {
         const data = await response.text();
         onSuccess(data);
     } catch {
-        // 只输出简单的错误描述，不包含错误对象
         console.error(`Failed to fetch data from URL: ${url}`);
         if (onError) onError();
     }
@@ -63,7 +62,7 @@ export const deleteData = async (url, data, onSuccess, onError) => {
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify(data), // 傳遞 body，確保 IP 和 Port 在 data 內
+            body: JSON.stringify(data),
         });
 
         if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);

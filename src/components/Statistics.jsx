@@ -1,14 +1,15 @@
-import React, { useContext, useState, useEffect, useCallback } from "react";
+import React, { useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { WebsocketContext } from "../providers/WebSocketProvider.jsx";
-import LoadingSpinner from "./LoadingSpinner";
 import "../styles/Statistics.css";
-import { combineLatest } from 'rxjs';
+import { combineLatest, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 
-const TrafficTypeButtons = ["source", "destination"];
-const DirectionButtons = ["ingress", "egress"];
-const TimeRanges = ["1min", "10min", "1hour"];
+// 常量定義，移到頂層
+const TRAFFIC_TYPES = ["source", "destination"];
+const DIRECTIONS = ["ingress", "egress"];
+const TIME_RANGES = ["1min", "10min", "1hour"];
 
+// 將格式化時間戳的函數獨立出來
 const formatTimestamp = (timestamp) => {
     if (!timestamp) return "Loading...";
     const date = new Date(Number(timestamp) / 1e6);
@@ -23,7 +24,6 @@ const parseFlowData = (rawData) => {
         if (typeof rawData === 'object' && rawData !== null) {
             return rawData;
         }
-
         // 嘗試解析 JSON 字符串
         return JSON.parse(rawData);
     } catch (error) {
@@ -32,6 +32,225 @@ const parseFlowData = (rawData) => {
     }
 };
 
+// 移除載入動畫組件
+
+// 按鈕組件，減少重複代碼
+const ToggleButton = ({ isActive, onClick, children, className }) => (
+    <button
+        className={`${className} ${isActive ? "active" : ""}`}
+        onClick={onClick}
+    >
+        {children}
+    </button>
+);
+
+// 表頭組件，簡化表格代碼
+const TableHeader = ({ column, sortConfig, onSort }) => (
+    <th
+        onClick={() => onSort(column.key)}
+        className={
+            sortConfig.key === column.key
+                ? sortConfig.direction === "asc"
+                    ? "sorted-asc"
+                    : "sorted-desc"
+                : ""
+        }
+    >
+        {column.label}
+    </th>
+);
+
+// 頁面標題組件
+const PageHeader = () => (
+    <div className="page-header">
+        <h1 className="page-title">Network Traffic Statistics</h1>
+        <p className="page-subtitle">Monitor and analyze network traffic data</p>
+    </div>
+);
+
+// 控制面板組件
+const ControlPanel = ({
+                          isIPv6, setIsIPv6,
+                          direction, setDirection,
+                          trafficType, setTrafficType,
+                          timeRange, setTimeRange,
+                          searchTerm, setSearchTerm
+                      }) => {
+    return (
+        <div className="traffic-type-container">
+            <div className="search-box">
+                <input
+                    id="search"
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search IP address..."
+                    aria-label="Search by IP address"
+                />
+            </div>
+            <div className="group-container">
+                <ToggleButton
+                    isActive={!isIPv6}
+                    onClick={() => setIsIPv6(false)}
+                    className="traffic-btn-ipv4"
+                >
+                    IPv4
+                </ToggleButton>
+                <ToggleButton
+                    isActive={isIPv6}
+                    onClick={() => setIsIPv6(true)}
+                    className="traffic-btn-ipv6"
+                >
+                    IPv6
+                </ToggleButton>
+            </div>
+            <div className="group-container">
+                {DIRECTIONS.map((dir) => (
+                    <ToggleButton
+                        key={dir}
+                        isActive={direction === dir}
+                        onClick={() => setDirection(dir)}
+                        className="traffic-btn"
+                    >
+                        {dir === "ingress" ? "Ingress" : "Egress"}
+                    </ToggleButton>
+                ))}
+            </div>
+            <div className="group-container">
+                {TRAFFIC_TYPES.map((type) => (
+                    <ToggleButton
+                        key={type}
+                        isActive={trafficType === type}
+                        onClick={() => setTrafficType(type)}
+                        className="traffic-btn"
+                    >
+                        {type === "source" ? "Source" : "Destination"}
+                    </ToggleButton>
+                ))}
+            </div>
+            <div className="group-container">
+                {TIME_RANGES.map((range) => (
+                    <ToggleButton
+                        key={range}
+                        isActive={timeRange === range}
+                        onClick={() => setTimeRange(range)}
+                        className="time-btn"
+                    >
+                        {range}
+                    </ToggleButton>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+// 資料表格組件
+const DataTable = ({ data, sortConfig, handleSort, bootTime }) => {
+    // 表格列定義
+    const columns = [
+        { key: "ip", label: "IP Address" },
+        { key: "bytes", label: "Bytes" },
+        { key: "packets", label: "Packets" },
+        { key: "last_seen", label: "Last Seen (GMT+8)" }
+    ];
+
+    return (
+        <div className="table-container">
+            <table className="data-table">
+                <thead>
+                <tr>
+                    {columns.map((column) => (
+                        <TableHeader
+                            key={column.key}
+                            column={column}
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                        />
+                    ))}
+                </tr>
+                </thead>
+                <tbody>
+                {data.map((row, index) => (
+                    <tr key={index}>
+                        <td>{row.ip}</td>
+                        <td>{row.bytes.toLocaleString()}</td>
+                        <td>{row.packets.toLocaleString()}</td>
+                        <td>
+                            {bootTime
+                                ? formatTimestamp(bootTime + row.last_seen)
+                                : "Loading..."}
+                        </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
+    );
+};
+
+// 空數據狀態組件
+const NoDataState = ({ isSearchFiltered }) => (
+    <div className="no-data">
+        {isSearchFiltered ? (
+            <>
+                <p>No results match your search criteria</p>
+                <p>Try adjusting your search term</p>
+            </>
+        ) : (
+            <>
+                <p>No data found for the selected criteria</p>
+                <p>Try changing the filters or time range</p>
+            </>
+        )}
+    </div>
+);
+
+// 錯誤狀態組件
+const ErrorState = ({ message }) => (
+    <div className="error-message">
+        <p>{message}</p>
+        <button onClick={() => window.location.reload()}>
+            Reload Page
+        </button>
+    </div>
+);
+
+// IP 地址排序輔助函數
+const getIPSortValue = (ip, isIPv6) => {
+    if (isIPv6) {
+        const cleanIPv6 = ip.replace(/\[|\]|:[0-9]+/g, "");
+
+        // 擴展 IPv6 地址
+        const expandIPv6 = (ip) => {
+            const parts = ip.split("::");
+            const left = (parts[0] || "").split(":");
+            const right = (parts[1] || "").split(":");
+            const missingZeros = 8 - (left.length + right.length);
+            const zeros = Array(missingZeros).fill("0");
+            return [...left, ...zeros, ...right].map((part) => part || "0");
+        };
+
+        const expanded = expandIPv6(cleanIPv6);
+        try {
+            // 由於 BigInt 可能不被所有瀏覽器支持，添加錯誤處理
+            const hexString = expanded.reduce((acc, part) => acc + part.padStart(4, "0"), "");
+            return BigInt("0x" + hexString);
+        } catch (error) {
+            console.error("Error converting IPv6 to number:", error);
+            return ip; // 回退到字符串比較
+        }
+    } else {
+        // IPv4 轉換為數字
+        try {
+            return ip.split(".").reduce((acc, octet) => acc * 256 + parseInt(octet, 10), 0);
+        } catch (error) {
+            console.error("Error converting IPv4 to number:", error);
+            return ip; // 回退到字符串比較
+        }
+    }
+};
+
+// 主組件
 const Statistics = () => {
     const { bootTime, getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext);
     const [isIPv6, setIsIPv6] = useState(false);
@@ -42,26 +261,7 @@ const Statistics = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [flowData, setFlowData] = useState({});
-
-    const handleIPv4Click = () => {
-        setIsIPv6(false);
-    };
-
-    const handleIPv6Click = () => {
-        setIsIPv6(true);
-    };
-
-    const handleTrafficTypeChange = (type) => {
-        setTrafficType(type);
-    };
-
-    const handleDirectionChange = (dir) => {
-        setDirection(dir);
-    };
-
-    const handleTimeRangeChange = (range) => {
-        setTimeRange(range);
-    };
+    const [error, setError] = useState(null);
 
     // 提取當前選擇的數據
     const parseCurrentData = useCallback(() => {
@@ -73,48 +273,31 @@ const Statistics = () => {
 
         return Object.entries(data).map(([ip, details]) => ({
             ip,
-            bytes: details.bytes,
-            packets: details.packets,
-            last_seen: details.last_seen,
+            bytes: details.bytes || 0,
+            packets: details.packets || 0,
+            last_seen: details.last_seen || 0,
         }));
     }, [flowData, direction, trafficType, timeRange, isIPv6]);
 
-    // 根據排序配置和搜索詞排序數據
-    const sortedData = useCallback(() => {
+    // 使用 useMemo 優化排序和過濾邏輯
+    const sortedData = useMemo(() => {
         const data = parseCurrentData();
         if (!data) return null;
 
+        // 創建一個數據副本以進行排序
+        const sortedData = [...data];
+
         if (sortConfig.key) {
-            data.sort((a, b) => {
+            sortedData.sort((a, b) => {
                 let valA = a[sortConfig.key];
                 let valB = b[sortConfig.key];
 
                 if (sortConfig.key === "ip") {
-                    const ipToNumber = (ip) => {
-                        return ip.split(".").reduce((acc, octet) => acc * 256 + parseInt(octet, 10), 0);
-                    };
-
-                    const ipv6ToNumber = (ip) => {
-                        const cleanIPv6 = ip.replace(/\[|\]|:[0-9]+/g, "");
-
-                        const expandIPv6 = (ip) => {
-                            const parts = ip.split("::");
-                            const left = (parts[0] || "").split(":");
-                            const right = (parts[1] || "").split(":");
-                            const missingZeros = 8 - (left.length + right.length);
-                            const zeros = Array(missingZeros).fill("0");
-                            return [...left, ...zeros, ...right].map((part) => part || "0");
-                        };
-
-                        const expanded = expandIPv6(cleanIPv6);
-                        const hexString = expanded.reduce((acc, part) => acc + part.padStart(4, "0"), "");
-                        return BigInt("0x" + hexString);
-                    };
-
-                    valA = isIPv6 ? ipv6ToNumber(valA) : ipToNumber(valA);
-                    valB = isIPv6 ? ipv6ToNumber(valB) : ipToNumber(valB);
+                    valA = getIPSortValue(valA, isIPv6);
+                    valB = getIPSortValue(valB, isIPv6);
                 }
 
+                // 使用通用比較邏輯，處理不同類型的值
                 if (valA < valB) {
                     return sortConfig.direction === "asc" ? -1 : 1;
                 }
@@ -125,68 +308,66 @@ const Statistics = () => {
             });
         }
 
-        // Apply search filter directly using searchTerm
+        // 應用搜索過濾器
         if (searchTerm.trim()) {
-            return data.filter((row) => row.ip.toLowerCase().includes(searchTerm.trim().toLowerCase()));
+            return sortedData.filter((row) =>
+                row.ip.toLowerCase().includes(searchTerm.trim().toLowerCase())
+            );
         }
 
-        return data;
+        return sortedData;
     }, [parseCurrentData, sortConfig, searchTerm, isIPv6]);
 
-    const handleSort = (key) => {
-        let direction = "asc";
-        if (sortConfig.key === key && sortConfig.direction === "asc") {
-            direction = "desc";
-        }
-        setSortConfig({ key, direction });
-    };
+    // 檢查是否由於搜索而過濾
+    const isSearchFiltered = useMemo(() => {
+        return searchTerm.trim() !== "" && parseCurrentData() !== null;
+    }, [searchTerm, parseCurrentData]);
 
-    // 訂閱所有所需的數據流
+    // 處理排序
+    const handleSort = useCallback((key) => {
+        setSortConfig(prevConfig => {
+            const direction = prevConfig.key === key && prevConfig.direction === "asc" ? "desc" : "asc";
+            return { key, direction };
+        });
+    }, []);
+
+    // 訂閱數據流
     useEffect(() => {
         if (!getIPv4FlowStream || !getIPv6FlowStream) {
+            setError("WebSocket service unavailable");
             return;
         }
 
-        // 創建所有可能的數據流
-        const streams = [];
+        setError(null);
+
+        // 創建要訂閱的所有數據流配置
         const streamConfigs = [];
-
-        DirectionButtons.forEach(dir => {
-            TrafficTypeButtons.forEach(type => {
-                TimeRanges.forEach(range => {
-                    // IPv4 數據流
-                    streams.push(
-                        getIPv4FlowStream(dir, type, range).pipe(
-                            map(rawData => ({
-                                key: `${dir}_${type}_${range}`,
-                                protocol: "ipv4",
-                                data: parseFlowData(rawData)
-                            })),
-                            catchError(error => {
-                                console.error(`Error in IPv4 stream (${dir}, ${type}, ${range}):`, error);
-                                return [];
-                            })
-                        )
-                    );
+        DIRECTIONS.forEach(dir => {
+            TRAFFIC_TYPES.forEach(type => {
+                TIME_RANGES.forEach(range => {
                     streamConfigs.push({ dir, type, range, protocol: "ipv4" });
-
-                    // IPv6 數據流
-                    streams.push(
-                        getIPv6FlowStream(dir, type, range).pipe(
-                            map(rawData => ({
-                                key: `${dir}_${type}_${range}`,
-                                protocol: "ipv6",
-                                data: parseFlowData(rawData)
-                            })),
-                            catchError(error => {
-                                console.error(`Error in IPv6 stream (${dir}, ${type}, ${range}):`, error);
-                                return [];
-                            })
-                        )
-                    );
                     streamConfigs.push({ dir, type, range, protocol: "ipv6" });
                 });
             });
+        });
+
+        // 創建所有數據流
+        const streams = streamConfigs.map(config => {
+            const { dir, type, range, protocol } = config;
+            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream;
+
+            return getStream(dir, type, range).pipe(
+                map(rawData => ({
+                    key: `${dir}_${type}_${range}`,
+                    protocol,
+                    data: parseFlowData(rawData)
+                })),
+                catchError(error => {
+                    console.error(`Error in ${protocol} stream (${dir}, ${type}, ${range}):`, error);
+                    setError(`Failed to load ${protocol} data for ${dir} ${type} ${range}`);
+                    return of(null); // Return null without interrupting the stream
+                })
+            );
         });
 
         // 組合所有數據流
@@ -194,187 +375,64 @@ const Statistics = () => {
             const newData = {};
 
             results.filter(Boolean).forEach(result => {
-                const { key, protocol, data } = result;
+                if (!result) return;
 
+                const { key, protocol, data } = result;
                 if (!newData[key]) {
                     newData[key] = {};
                 }
-
                 newData[key][protocol] = data;
             });
 
             if (Object.keys(newData).length > 0) {
                 setFlowData(newData);
-                setIsLoading(false);
             }
         });
-
-        // 設置超時處理
-        const timeout = setTimeout(() => {
-            if (isLoading) {
-                console.error("Failed to load data within timeout period");
-            }
-        }, 15000);
 
         // 清理訂閱
         return () => {
             subscription.unsubscribe();
-            clearTimeout(timeout);
         };
-    }, [getIPv4FlowStream, getIPv6FlowStream, isLoading]);
+    }, [getIPv4FlowStream, getIPv6FlowStream]);
 
-    // 檢查當前選擇的數據是否可用
-    useEffect(() => {
-        const currentKey = `${direction}_${trafficType}_${timeRange}`;
-        const protocol = isIPv6 ? "ipv6" : "ipv4";
+    // 不再需要檢查當前選擇的數據是否可用，因為我們已移除載入動畫
 
-        // 如果當前選擇的數據不可用，設置加載狀態
-        if (!flowData[currentKey] || !flowData[currentKey][protocol]) {
-            setIsLoading(true);
-        } else {
-            setIsLoading(false);
-        }
-    }, [flowData, direction, trafficType, timeRange, isIPv6]);
-
-    const data = sortedData();
-
+    // 渲染內容
     return (
         <div className="websocket-page">
-            {isLoading && <LoadingSpinner />}
-            {!isLoading && (
+            <PageHeader />
+
+            {error && (
+                <ErrorState message={error} />
+            )}
+
+            {!error && (
                 <>
-                    <div className="traffic-type-container">
-                        <div className="search-box">
-                            <input
-                                id="search"
-                                type="text"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Enter IP address"
-                            />
-                        </div>
-                        <div className="group-container">
-                            <button
-                                className={`traffic-btn-ipv4 ${!isIPv6 ? "active" : ""}`}
-                                onClick={handleIPv4Click}
-                            >
-                                IPv4
-                            </button>
-                            <button
-                                className={`traffic-btn-ipv6 ${isIPv6 ? "active" : ""}`}
-                                onClick={handleIPv6Click}
-                            >
-                                IPv6
-                            </button>
-                        </div>
-                        <div className="group-container">
-                            {DirectionButtons.map((dir) => (
-                                <button
-                                    key={dir}
-                                    className={`traffic-btn ${direction === dir ? "active" : ""}`}
-                                    onClick={() => handleDirectionChange(dir)}
-                                >
-                                    {dir === "ingress" ? "Ingress" : "Egress"}
-                                </button>
-                            ))}
-                        </div>
-                        <div className="group-container">
-                            {TrafficTypeButtons.map((type) => (
-                                <button
-                                    key={type}
-                                    className={`traffic-btn ${trafficType === type ? "active" : ""}`}
-                                    onClick={() => handleTrafficTypeChange(type)}
-                                >
-                                    {type === "source" ? "Source" : "Destination"}
-                                </button>
-                            ))}
-                        </div>
-                        <div className="group-container">
-                            {TimeRanges.map((range) => (
-                                <button
-                                    key={range}
-                                    className={`time-btn ${timeRange === range ? "active" : ""}`}
-                                    onClick={() => handleTimeRangeChange(range)}
-                                >
-                                    {range}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                    <ControlPanel
+                        isIPv6={isIPv6}
+                        setIsIPv6={setIsIPv6}
+                        direction={direction}
+                        setDirection={setDirection}
+                        trafficType={trafficType}
+                        setTrafficType={setTrafficType}
+                        timeRange={timeRange}
+                        setTimeRange={setTimeRange}
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                    />
+
                     <div className="data-container">
-                        {data === null ? (
-                            <p>No Found Data</p>
+                        {sortedData === null ? (
+                            <NoDataState isSearchFiltered={false} />
+                        ) : sortedData.length === 0 ? (
+                            <NoDataState isSearchFiltered={isSearchFiltered} />
                         ) : (
-                            <div className="table-container">
-                                <table className="data-table">
-                                    <thead>
-                                    <tr>
-                                        <th
-                                            onClick={() => handleSort("ip")}
-                                            className={
-                                                sortConfig.key === "ip"
-                                                    ? sortConfig.direction === "asc"
-                                                        ? "sorted-asc"
-                                                        : "sorted-desc"
-                                                    : ""
-                                            }
-                                        >
-                                            IP address
-                                        </th>
-                                        <th
-                                            onClick={() => handleSort("bytes")}
-                                            className={
-                                                sortConfig.key === "bytes"
-                                                    ? sortConfig.direction === "asc"
-                                                        ? "sorted-asc"
-                                                        : "sorted-desc"
-                                                    : ""
-                                            }
-                                        >
-                                            Bytes
-                                        </th>
-                                        <th
-                                            onClick={() => handleSort("packets")}
-                                            className={
-                                                sortConfig.key === "packets"
-                                                    ? sortConfig.direction === "asc"
-                                                        ? "sorted-asc"
-                                                        : "sorted-desc"
-                                                    : ""
-                                            }
-                                        >
-                                            Packets
-                                        </th>
-                                        <th
-                                            onClick={() => handleSort("last_seen")}
-                                            className={
-                                                sortConfig.key === "last_seen"
-                                                    ? sortConfig.direction === "asc"
-                                                        ? "sorted-asc"
-                                                        : "sorted-desc"
-                                                    : ""
-                                            }
-                                        >
-                                            Last seen (GMT+8)
-                                        </th>
-                                    </tr>
-                                    </thead>
-                                    <tbody>
-                                    {data.map((row, index) => (
-                                        <tr key={index}>
-                                            <td>{row.ip}</td>
-                                            <td>{row.bytes}</td>
-                                            <td>{row.packets}</td>
-                                            <td>
-                                                {bootTime
-                                                    ? formatTimestamp(bootTime + row.last_seen)
-                                                    : "Loading..."}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable
+                                data={sortedData}
+                                sortConfig={sortConfig}
+                                handleSort={handleSort}
+                                bootTime={bootTime}
+                            />
                         )}
                     </div>
                 </>

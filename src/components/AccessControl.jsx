@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useContext } from "react"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
-import { AccessControlContext } from "../providers/AccessControlProvider";
+import React, {useState, useEffect, useContext} from "react"
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faPlus, faTrash} from "@fortawesome/free-solid-svg-icons";
+import {AccessControlContext} from "../providers/AccessControlProvider";
 import LoadingSpinner from "./LoadingSpinner";
-import { putData, deleteData } from "../utils/connectionUtils";
-import { useErrorBoundary } from "react-error-boundary";
-import { urls } from "../AppConfig";
+import {putData, deleteData} from "../utils/connectionUtils";
+import {useErrorBoundary} from "react-error-boundary";
+import {urls} from "../AppConfig";
 import "../styles/ListPage.css";
 
 const AccessControl = () => {
-    const { showBoundary } = useErrorBoundary();
+    const {showBoundary} = useErrorBoundary();
     const {
         data,
         filteredData,
@@ -36,7 +36,7 @@ const AccessControl = () => {
     }, [isIPv6, listType]);
 
     useEffect(() => {
-        const filtered = data.filter(({ ip }) =>
+        const filtered = data.filter(({ip}) =>
             ip.toLowerCase().includes(searchTerm.toLowerCase())
         );
         setFilteredData(filtered);
@@ -78,20 +78,20 @@ const AccessControl = () => {
     };
 
     const handleDeleteClick = (ip, port) => {
-        setItemToDelete({ ip, port });
+        setItemToDelete({ip, port});
         setIsConfirmModalOpen(true);
     };
 
     const handleDeleteConfirm = () => {
         if (!itemToDelete) return;
 
-        const { ip, port } = itemToDelete;
-        const formattedIp = isIPv6 ? `[${ip}]` : ip;  // 將 IPv6 IP 格式化為 [ip] 的形式
+        const {ip, port} = itemToDelete;
+        const formattedIp = isIPv6 ? `[${ip}]` : ip;
         const url = isIPv6 ? urls.access_control.ipv6[listType] : urls.access_control.ipv4[listType];
 
         deleteData(
             url,
-            `${formattedIp}:${port}`,  // 使用格式化過的 IP 和 Port
+            `${formattedIp}:${port}`,
             () => {
                 alert(`Successfully deleted: ${formattedIp}:${port}`);
                 fetchList(isIPv6, listType, showBoundary);
@@ -111,13 +111,13 @@ const AccessControl = () => {
         setItemToDelete(null);
     };
 
-    const flatData = filteredData.flatMap(({ ip, ports }) =>
-        ports.map((port) => ({ ip, port }))
+    const flatData = filteredData.flatMap(({ip, ports}) =>
+        ports.map((port) => ({ip, port}))
     );
 
     return (
         <div className="list-page">
-            {isLoading && <LoadingSpinner />}
+            {isLoading && <LoadingSpinner/>}
             {!isLoading && (
                 <>
                     <div className="control-container">
@@ -159,7 +159,7 @@ const AccessControl = () => {
                                 White
                             </button>
                             <button className="action-btn" onClick={handleAddItemClick}>
-                                <FontAwesomeIcon icon={faPlus} />
+                                <FontAwesomeIcon icon={faPlus}/>
                             </button>
                         </div>
                     </div>
@@ -176,7 +176,7 @@ const AccessControl = () => {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {flatData.map(({ ip, port }, index) => (
+                                {flatData.map(({ip, port}, index) => (
                                     <tr key={`${ip}-${port}-${index}`}>
                                         <td>{ip}</td>
                                         <td>{port}</td>
@@ -185,7 +185,7 @@ const AccessControl = () => {
                                                 className="delete-btn"
                                                 onClick={() => handleDeleteClick(ip, port)}
                                             >
-                                                <FontAwesomeIcon icon={faTrash} />
+                                                <FontAwesomeIcon icon={faTrash}/>
                                             </button>
                                         </td>
                                     </tr>

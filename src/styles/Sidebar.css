@@ -1,31 +1,53 @@
-/* 定义 CSS 变量 */
 :root {
     --sidebar-width: 240px;
     --sidebar-collapsed-width: 95px;
+    --primary-color: #3498db;
+    --primary-dark: #2980b9;
+    --primary-light: #e3f2fd;
+    --accent-color: #4fc3f7;
+    --text-light: #ffffff;
+    --text-dark: #2c3e50;
+    --background-light: #f8fafc;
+    --shadow-color: rgba(52, 152, 219, 0.15);
+    --transition-speed: 0.3s;
 }
 
-/* Layout 整体布局 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', 'Roboto', 'Arial', sans-serif;
+    line-height: 1.6;
+    color: var(--text-dark);
+    background-color: var(--background-light);
+}
+
 .layout {
     display: flex;
     width: 100vw;
     height: 100vh;
-    background-color: #f4f4f9;
-    font-family: "Arial", sans-serif;
+    background-color: var(--background-light);
+    overflow: hidden;
 }
 
-/* 侧边栏样式 */
 .sidebar {
     width: var(--sidebar-width);
     height: 100vh;
-    background-color: #2c3e50;
-    color: #ecf0f1;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    color: var(--text-light);
     display: flex;
     flex-direction: column;
     padding: 20px;
     box-sizing: border-box;
-    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    box-shadow: 3px 0 15px var(--shadow-color);
     flex-shrink: 0;
-    transition: width 0.3s ease;
+    transition: width var(--transition-speed) ease;
+    overflow: hidden;
+    z-index: 100;
+    position: relative;
 }
 
 .sidebar.collapsed {
@@ -33,140 +55,226 @@
     padding: 20px 10px;
 }
 
-/* 侧边栏头部 */
 .sidebar-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 30px;
+    margin-bottom: 40px;
+    position: relative;
+    height: 60px;
+}
+
+.logo-link {
+    text-decoration: none;
+    cursor: pointer;
 }
 
 .logo {
     font-size: 26px;
-    font-weight: bold;
-    color: #ecf0f1;
+    font-weight: 700;
+    color: var(--text-light);
     margin: 0;
-    transition: opacity 0.3s;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    position: relative;
+    top: 5px;
 }
 
-.sidebar.collapsed .logo {
-    display: none;
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    margin-bottom: 30px;
 }
 
 .toggle-button {
-    background: none;
+    background: rgba(255, 255, 255, 0.15);
     border: none;
-    color: #ecf0f1;
-    font-size: 20px;
+    color: var(--text-light);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: all var(--transition-speed);
 }
 
-/* 菜单样式 */
+.toggle-button:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: rotate(180deg);
+}
+
+.sidebar.collapsed .toggle-button {
+    margin: 0 auto;
+    margin-top: 10px;
+}
+
 .menu {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
+    gap: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    padding-right: 8px;
 }
 
 .menu-item {
     text-decoration: none;
-    color: #bdc3c7;
+    color: rgba(255, 255, 255, 0.8);
     padding: 15px;
-    border-radius: 8px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    transition: background 0.3s, color 0.3s, justify-content 0.3s;
+    position: relative;
+    transition: all var(--transition-speed);
     font-size: 16px;
+    font-weight: 500;
+    overflow: hidden;
+}
+
+.menu-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--text-light);
+    border-radius: 4px;
+    transform: scaleY(0);
+    transition: transform var(--transition-speed) ease;
 }
 
 .menu-item:hover {
-    background-color: #34495e;
-    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-light);
     cursor: pointer;
 }
 
-/* 图标样式 */
-.icon {
-    font-size: 24px;
+.menu-item:hover::before {
+    transform: scaleY(1);
+}
+
+.menu-item.active {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: var(--text-light);
+}
+
+.menu-item.active::before {
+    transform: scaleY(1);
+}
+
+.icon-container {
     width: 40px;
-    text-align: center;
-    margin-right: 12px;
-    transition: margin 0.3s, font-size 0.3s;
-}
-
-.sidebar.collapsed .menu-item {
+    height: 40px;
+    display: flex;
+    align-items: center;
     justify-content: center;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    margin-right: 12px;
+    transition: all var(--transition-speed);
 }
 
-.sidebar.collapsed .icon {
-    margin-right: 0;
+.icon {
+    font-size: 22px;
+    transition: all var(--transition-speed);
+}
+
+.sidebar.collapsed .icon-container {
+    margin: 0 auto;
 }
 
 .menu-text {
     white-space: nowrap;
+    font-weight: 500;
+    letter-spacing: 0.2px;
 }
 
-.sidebar.collapsed .menu-text {
-    display: none;
-}
-
-/* 主内容区域 */
 .main-content {
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    background-color: #f4f4f9; /* 添加背景色 */
-    min-height: 100vh; /* 確保最小高度為整個視窗高度 */
+    background-color: var(--background-light);
+    min-height: 100vh;
+    overflow-y: auto;
+    position: relative;
+    transition: margin-left var(--transition-speed) ease;
 }
 
 .content-header {
-    background-color: #ecf0f1;
+    background-color: var(--text-light);
     padding: 20px 30px;
-    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
-    border-bottom: 1px solid #dcdde1;
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.05);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    position: sticky; /* 使header固定在頂部 */
+    position: sticky;
     top: 0;
-    z-index: 1;
-}
-
-.content-header h2 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: bold;
-    color: #2c3e50;
+    z-index: 10;
 }
 
 .content-body {
     flex: 1;
-    background: white;
     padding: 30px;
-    border-radius: 10px;
-    margin: 20px;
     box-sizing: border-box;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    overflow-y: auto;
-    min-height: calc(100vh - 100px); /* 減去header高度和margins */
-    position: relative; /* 添加相對定位 */
+    overflow: auto;
 }
 
-/* 滚动条美化 */
+.content-container {
+    background: var(--text-light);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px var(--shadow-color);
+    padding: 25px;
+    min-height: calc(100vh - 80px);
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        z-index: 1000;
+        transform: translateX(0);
+        transition: transform var(--transition-speed) ease;
+    }
+
+    .sidebar.collapsed {
+        transform: translateX(-100%);
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+}
+
 ::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #34495e;
-    border-radius: 5px;
+    background: rgba(52, 152, 219, 0.3);
+    border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #2c3e50;
+    background: rgba(52, 152, 219, 0.5);
 }
 
 ::-webkit-scrollbar-track {
-    background: #ecf0f1;
+    background: transparent;
 }

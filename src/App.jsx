@@ -1,8 +1,8 @@
 import React from "react";
-import { BrowserRouter as Router } from "react-router-dom";
-import { ErrorBoundary } from "react-error-boundary";
-import { WebSocketProvider } from "./providers/WebSocketProvider";
-import { AccessControlProvider } from "./providers/AccessControlProvider"; // 引入 AccessControlProvider
+import {BrowserRouter as Router} from "react-router-dom";
+import {ErrorBoundary} from "react-error-boundary";
+import {WebSocketProvider} from "./providers/WebSocketProvider";
+import {AccessControlProvider} from "./providers/AccessControlProvider";
 import Sidebar from "./components/Sidebar";
 import ErrorDialog from "./components/ErrorDialog";
 
@@ -13,7 +13,7 @@ const App = () => {
                 <AccessControlProvider>
                     <Router>
                         <div className="app-container">
-                            <Sidebar />
+                            <Sidebar/>
                         </div>
                     </Router>
                 </AccessControlProvider>

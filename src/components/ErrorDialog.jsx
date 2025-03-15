@@ -1,16 +1,16 @@
 import React from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton } from '@mui/material';
+import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton} from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 
-const ErrorDialog = ({ error, resetErrorBoundary }) => {
+const ErrorDialog = ({error, resetErrorBoundary}) => {
     const handleClose = () => {
-        window.location.href = '/'; // 使用原生方式跳转到根路径
+        window.location.href = '/';
     };
 
     return (
         <Dialog
             open={Boolean(error)}
-            onClose={handleClose} // 改为调用 handleClose
+            onClose={handleClose}
             aria-labelledby="error-dialog-title"
             aria-describedby="error-dialog-description"
         >
@@ -18,7 +18,7 @@ const ErrorDialog = ({ error, resetErrorBoundary }) => {
                 OOPS！
                 <IconButton
                     aria-label="Close"
-                    onClick={handleClose} // 改为调用 handleClose
+                    onClick={handleClose}
                     sx={{
                         position: 'absolute',
                         right: 8,
@@ -26,7 +26,7 @@ const ErrorDialog = ({ error, resetErrorBoundary }) => {
                         color: (theme) => theme.palette.grey[500],
                     }}
                 >
-                    <CloseIcon />
+                    <CloseIcon/>
                 </IconButton>
             </DialogTitle>
             <DialogContent dividers>
