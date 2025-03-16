@@ -18,7 +18,6 @@ export const urls = {
     }
 };
 
-
 export const websocketUrl = {
     ipv4FlowStats: (direction, flow_direction, timeType) =>
         `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${flow_direction}/${timeType}`,

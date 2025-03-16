@@ -1,15 +1,52 @@
-import React, {useState, useEffect, useContext} from "react"
-import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faPlus, faTrash} from "@fortawesome/free-solid-svg-icons";
-import {AccessControlContext} from "../providers/AccessControlProvider";
-import LoadingSpinner from "./LoadingSpinner";
-import {putData, deleteData} from "../utils/connectionUtils";
-import {useErrorBoundary} from "react-error-boundary";
-import {urls} from "../AppConfig";
+import React, { useState, useEffect, useContext, useCallback, useMemo } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPlus, faTrash, faSearch, faFilter, faCheck } from "@fortawesome/free-solid-svg-icons";
+import { AccessControlContext } from "../providers/AccessControlProvider";
+import { putData, deleteData } from "../utils/connectionUtils";
+import { useErrorBoundary } from "react-error-boundary";
+import { urls } from "../AppConfig";
 import "../styles/ListPage.css";
 
+// 模態框組件，提高復用性
+const Modal = ({ title, children, onClose, onSubmit, submitLabel = "Submit" }) => (
+    <div className="modal">
+        <div className="modal-content">
+            <h2>{title}</h2>
+            {children}
+            <div className="modal-buttons">
+                <button className="modal-close" onClick={onClose}>
+                    Cancel
+                </button>
+                {onSubmit && (
+                    <button className="modal-submit" onClick={onSubmit}>
+                        {submitLabel}
+                    </button>
+                )}
+            </div>
+        </div>
+    </div>
+);
+
+// 添加通知組件
+const Notification = ({ message, type = "success", onClose }) => {
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (onClose) onClose();
+        }, 3000);
+
+        return () => clearTimeout(timer);
+    }, [onClose]);
+
+    return (
+        <div className={`notification ${type}`}>
+            <span>{message}</span>
+            <button onClick={onClose} className="notification-close">×</button>
+        </div>
+    );
+};
+
 const AccessControl = () => {
-    const {showBoundary} = useErrorBoundary();
+    const { showBoundary } = useErrorBoundary();
     const {
         data,
         filteredData,
@@ -26,30 +63,64 @@ const AccessControl = () => {
     const [newPort, setNewPort] = useState("");
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
+    const [notification, setNotification] = useState(null);
 
-    useEffect(() => {
+    // 使用 useCallback 避免不必要的函數重新創建
+    const handleIPv4Click = useCallback(() => setIsIPv6(false), []);
+    const handleIPv6Click = useCallback(() => setIsIPv6(true), []);
+    const handleListTypeChange = useCallback((type) => setListType(type), []);
+    const handleAddItemClick = useCallback(() => setIsModalOpen(true), []);
+    const handleModalClose = useCallback(() => {
+        setIsModalOpen(false);
+        setNewIp("");
+        setNewPort("");
+    }, []);
+
+    // 添加通知
+    const showNotification = useCallback((message, type = "success") => {
+        setNotification({ message, type });
+    }, []);
+
+    const closeNotification = useCallback(() => {
+        setNotification(null);
+    }, []);
+
+    // 优化数据获取，减少不必要的重复获取
+    const fetchListData = useCallback(() => {
         fetchList(isIPv6, listType, showBoundary);
-        const interval = setInterval(() => {
-            fetchList(isIPv6, listType, showBoundary);
-        }, 10000);
-        return () => clearInterval(interval);
-    }, [isIPv6, listType]);
+    }, [isIPv6, listType, fetchList, showBoundary]);
 
     useEffect(() => {
-        const filtered = data.filter(({ip}) =>
-            ip.toLowerCase().includes(searchTerm.toLowerCase())
+        fetchListData();
+        const interval = setInterval(fetchListData, 10000);
+        return () => clearInterval(interval);
+    }, [fetchListData]);
+
+    // 優化搜索邏輯，只在需要時更新過濾數據
+    useEffect(() => {
+        if (!searchTerm.trim()) {
+            setFilteredData(data);
+            return;
+        }
+
+        const lowerSearchTerm = searchTerm.toLowerCase();
+        const filtered = data.filter(({ ip }) =>
+            ip.toLowerCase().includes(lowerSearchTerm)
         );
         setFilteredData(filtered);
-    }, [searchTerm, data]);
+    }, [searchTerm, data, setFilteredData]);
 
-    const handleIPv4Click = () => setIsIPv6(false);
-    const handleIPv6Click = () => setIsIPv6(true);
-    const handleListTypeChange = (type) => setListType(type);
-    const handleAddItemClick = () => setIsModalOpen(true);
+    // 使用 useMemo 緩存計算結果，避免不必要的重新計算
+    const flatData = useMemo(() =>
+            filteredData.flatMap(({ ip, ports }) =>
+                ports.map((port) => ({ ip, port }))
+            ),
+        [filteredData]);
 
-    const handleAddItemSubmit = () => {
+    // 添加項目的邏輯
+    const handleAddItemSubmit = useCallback(() => {
         if (!newIp.trim() || !newPort.trim()) {
-            alert("Please enter a valid IP and Port.");
+            showNotification("Please enter a valid IP and Port.", "error");
             return;
         }
 
@@ -61,113 +132,148 @@ const AccessControl = () => {
             url,
             `${newIp}:${newPort}`,
             () => {
-                alert(`Successfully added: ${newIp}:${newPort}`);
+                showNotification(`Successfully added: ${newIp}:${newPort}`, "success");
                 setIsModalOpen(false);
                 setNewIp("");
                 setNewPort("");
-                fetchList(isIPv6, listType, showBoundary);
+                fetchListData();
             },
-            (error) => alert(`Failed to add item: ${error.message}`)
+            (error) => showNotification(`Failed to add item: ${error.message}`, "error")
         );
-    };
+    }, [newIp, newPort, isIPv6, listType, fetchListData, showNotification]);
 
-    const handleModalClose = () => {
-        setIsModalOpen(false);
-        setNewIp("");
-        setNewPort("");
-    };
-
-    const handleDeleteClick = (ip, port) => {
-        setItemToDelete({ip, port});
+    // 刪除處理邏輯
+    const handleDeleteClick = useCallback((ip, port) => {
+        setItemToDelete({ ip, port });
         setIsConfirmModalOpen(true);
-    };
+    }, []);
 
-    const handleDeleteConfirm = () => {
+    const handleDeleteCancel = useCallback(() => {
+        setIsConfirmModalOpen(false);
+        setItemToDelete(null);
+    }, []);
+
+    const handleDeleteConfirm = useCallback(() => {
         if (!itemToDelete) return;
 
-        const {ip, port} = itemToDelete;
+        const { ip, port } = itemToDelete;
         const formattedIp = isIPv6 ? `[${ip}]` : ip;
-        const url = isIPv6 ? urls.access_control.ipv6[listType] : urls.access_control.ipv4[listType];
+        const url = isIPv6
+            ? urls.access_control.ipv6[listType]
+            : urls.access_control.ipv4[listType];
 
         deleteData(
             url,
             `${formattedIp}:${port}`,
             () => {
-                alert(`Successfully deleted: ${formattedIp}:${port}`);
-                fetchList(isIPv6, listType, showBoundary);
+                showNotification(`Successfully deleted: ${formattedIp}:${port}`, "success");
+                fetchListData();
                 setIsConfirmModalOpen(false);
                 setItemToDelete(null);
             },
             (error) => {
-                alert(`Failed to delete item: ${error.message}`);
+                showNotification(`Failed to delete item: ${error.message}`, "error");
                 setIsConfirmModalOpen(false);
                 setItemToDelete(null);
             }
         );
-    };
+    }, [itemToDelete, isIPv6, listType, fetchListData, showNotification]);
 
-    const handleDeleteCancel = () => {
-        setIsConfirmModalOpen(false);
-        setItemToDelete(null);
-    };
-
-    const flatData = filteredData.flatMap(({ip, ports}) =>
-        ports.map((port) => ({ip, port}))
-    );
+    // 搜尋處理
+    const handleSearchChange = useCallback((e) => {
+        setSearchTerm(e.target.value);
+    }, []);
 
     return (
         <div className="list-page">
-            {isLoading && <LoadingSpinner/>}
-            {!isLoading && (
+            {notification && (
+                <Notification
+                    message={notification.message}
+                    type={notification.type}
+                    onClose={closeNotification}
+                />
+            )}
+
+            <h1 className="page-title">Access Control Lists</h1>
+
+            {isLoading ? (
+                <div className="loading-state">
+                    <p>Loading data...</p>
+                </div>
+            ) : (
                 <>
                     <div className="control-container">
                         <div className="search">
-                            <input
-                                type="text"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Search..."
-                            />
+                            <div className="search-input-wrapper">
+                                <FontAwesomeIcon icon={faSearch} className="search-icon" />
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={handleSearchChange}
+                                    placeholder="Search IP addresses..."
+                                />
+                            </div>
                         </div>
                         <div className="button-group">
-                            <button
-                                className={`toggle-btn ${!isIPv6 ? "active" : ""}`}
-                                onClick={handleIPv4Click}
-                            >
-                                IPv4
-                            </button>
-                            <button
-                                className={`toggle-btn ${isIPv6 ? "active" : ""}`}
-                                onClick={handleIPv6Click}
-                            >
-                                IPv6
-                            </button>
-                            <button
-                                className={`list-btn ${
-                                    listType === "black_list" ? "active" : ""
-                                }`}
-                                onClick={() => handleListTypeChange("black_list")}
-                            >
-                                Black
-                            </button>
-                            <button
-                                className={`list-btn ${
-                                    listType === "white_list" ? "active" : ""
-                                }`}
-                                onClick={() => handleListTypeChange("white_list")}
-                            >
-                                White
-                            </button>
-                            <button className="action-btn" onClick={handleAddItemClick}>
-                                <FontAwesomeIcon icon={faPlus}/>
+                            <div className="toggle-btn-group">
+                                <button
+                                    className={`toggle-btn ${!isIPv6 ? "active" : ""}`}
+                                    onClick={handleIPv4Click}
+                                >
+                                    IPv4
+                                </button>
+                                <button
+                                    className={`toggle-btn ${isIPv6 ? "active" : ""}`}
+                                    onClick={handleIPv6Click}
+                                >
+                                    IPv6
+                                </button>
+                            </div>
+
+                            <div className="list-btn-group">
+                                <button
+                                    className={`list-btn ${
+                                        listType === "black_list" ? "active" : ""
+                                    }`}
+                                    onClick={() => handleListTypeChange("black_list")}
+                                >
+                                    <FontAwesomeIcon icon={faFilter} className="btn-icon" />
+                                    Black List
+                                </button>
+                                <button
+                                    className={`list-btn ${
+                                        listType === "white_list" ? "active" : ""
+                                    }`}
+                                    onClick={() => handleListTypeChange("white_list")}
+                                >
+                                    <FontAwesomeIcon icon={faCheck} className="btn-icon" />
+                                    White List
+                                </button>
+                            </div>
+
+                            <button className="action-btn add-action-btn" onClick={handleAddItemClick} title="Add new entry">
+                                <FontAwesomeIcon icon={faPlus} />
+                                <span className="action-btn-text">Add</span>
                             </button>
                         </div>
                     </div>
+
                     <div className="table-container">
+                        <div className="table-header">
+                            <h2>{isIPv6 ? "IPv6" : "IPv4"} {listType === "black_list" ? "Blacklist" : "Whitelist"}</h2>
+                            <span className="item-count">{flatData.length} entries</span>
+                        </div>
+
                         {flatData.length === 0 ? (
-                            <p>No data available</p>
+                            <div className="empty-state">
+                                <p>No data available</p>
+                                <button className="add-btn" onClick={handleAddItemClick}>
+                                    <FontAwesomeIcon icon={faPlus} />
+                                    Add your first entry
+                                </button>
+                            </div>
                         ) : (
-                            <table className="blacklist-table">
+                            <table className="data-table">
                                 <thead>
                                 <tr>
                                     <th>IP Address</th>
@@ -176,16 +282,17 @@ const AccessControl = () => {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {flatData.map(({ip, port}, index) => (
+                                {flatData.map(({ ip, port }, index) => (
                                     <tr key={`${ip}-${port}-${index}`}>
-                                        <td>{ip}</td>
-                                        <td>{port}</td>
-                                        <td>
+                                        <td className="ip-cell">{ip}</td>
+                                        <td className="port-cell">{port}</td>
+                                        <td className="action-cell">
                                             <button
                                                 className="delete-btn"
                                                 onClick={() => handleDeleteClick(ip, port)}
+                                                title="Delete entry"
                                             >
-                                                <FontAwesomeIcon icon={faTrash}/>
+                                                <FontAwesomeIcon icon={faTrash} />
                                             </button>
                                         </td>
                                     </tr>
@@ -196,48 +303,58 @@ const AccessControl = () => {
                     </div>
                 </>
             )}
+
+            {/* 使用重構後的模態框組件 */}
             {isModalOpen && (
-                <div className="modal">
-                    <div className="modal-content">
-                        <h2>Add new IP</h2>
+                <Modal
+                    title={`Add new ${isIPv6 ? "IPv6" : "IPv4"} entry`}
+                    onClose={handleModalClose}
+                    onSubmit={handleAddItemSubmit}
+                >
+                    <div className="form-group">
+                        <label htmlFor="ip-input">IP Address</label>
                         <input
+                            id="ip-input"
                             type="text"
                             value={newIp}
                             onChange={(e) => setNewIp(e.target.value)}
-                            placeholder="Enter IP"
+                            placeholder={isIPv6 ? "2001:db8::" : "192.168.1.1"}
                         />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="port-input">Port</label>
                         <input
+                            id="port-input"
                             type="text"
                             value={newPort}
                             onChange={(e) => setNewPort(e.target.value)}
-                            placeholder="Enter Port"
+                            placeholder="80"
                         />
-                        <div className="modal-buttons">
-                            <button className="modal-close" onClick={handleModalClose}>
-                                Cancel
-                            </button>
-                            <button className="modal-submit" onClick={handleAddItemSubmit}>
-                                Submit
-                            </button>
-                        </div>
                     </div>
-                </div>
+                    <div className="form-info">
+                        Adding to {listType === "black_list" ? "blacklist" : "whitelist"}.
+                    </div>
+                </Modal>
             )}
+
             {isConfirmModalOpen && (
-                <div className="modal">
-                    <div className="modal-content">
-                        <h2>Confirm Deletion</h2>
-                        <p>Are you sure you want to delete</p>
-                        <div className="modal-buttons">
-                            <button className="modal-close" onClick={handleDeleteCancel}>
-                                Cancel
-                            </button>
-                            <button className="modal-submit" onClick={handleDeleteConfirm}>
-                                Confirm
-                            </button>
-                        </div>
+                <Modal
+                    title="Confirm Deletion"
+                    onClose={handleDeleteCancel}
+                    onSubmit={handleDeleteConfirm}
+                    submitLabel="Delete"
+                >
+                    <div className="confirm-delete">
+                        <p>Are you sure you want to delete this entry?</p>
+                        {itemToDelete && (
+                            <div className="delete-item-details">
+                                <div><strong>IP:</strong> {itemToDelete.ip}</div>
+                                <div><strong>Port:</strong> {itemToDelete.port}</div>
+                            </div>
+                        )}
+                        <div className="warning">This action cannot be undone.</div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );
