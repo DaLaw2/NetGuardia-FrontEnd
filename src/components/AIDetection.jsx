@@ -105,7 +105,7 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
     const isIPv6Dest = log.destination_ip.includes(':');
 
     // 處理添加到黑名單
-    const handleBlockIP = (ip, port, isSource) => {
+    const handleBlockIP = (ip, port, isSource, blockAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest;
         const formattedIp = isIPv6 ? `[${ip}]` : ip;
         const listType = "black_list";
@@ -113,11 +113,14 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType];
 
+        const portToSend = blockAllPorts ? "0" : port;
+        const displayPort = blockAllPorts ? "*" : port;
+
         putData(
             url,
-            `${formattedIp}:${port}`,
+            `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`已成功添加到黑名單: ${ip}:${port}`, "success");
+                showNotification(`已成功添加到黑名單: ${ip}:${displayPort}`, "success");
             },
             (error) => {
                 showNotification(`添加到黑名單失敗: ${error.message}`, "error");
@@ -126,7 +129,7 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
     };
 
     // 處理添加到白名單
-    const handleAllowIP = (ip, port, isSource) => {
+    const handleAllowIP = (ip, port, isSource, allowAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest;
         const formattedIp = isIPv6 ? `[${ip}]` : ip;
         const listType = "white_list";
@@ -134,11 +137,14 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType];
 
+        const portToSend = allowAllPorts ? "0" : port;
+        const displayPort = allowAllPorts ? "*" : port;
+
         putData(
             url,
-            `${formattedIp}:${port}`,
+            `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`已成功添加到白名單: ${ip}:${port}`, "success");
+                showNotification(`已成功添加到白名單: ${ip}:${displayPort}`, "success");
             },
             (error) => {
                 showNotification(`添加到白名單失敗: ${error.message}`, "error");
@@ -151,16 +157,32 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
         handleBlockIP(log.source_ip, log.source_port, true);
     };
 
+    const handleBlockSourceAllPorts = () => {
+        handleBlockIP(log.source_ip, log.source_port, true, true);
+    };
+
     const handleBlockDestination = () => {
         handleBlockIP(log.destination_ip, log.destination_port, false);
+    };
+
+    const handleBlockDestinationAllPorts = () => {
+        handleBlockIP(log.destination_ip, log.destination_port, false, true);
     };
 
     const handleAllowSource = () => {
         handleAllowIP(log.source_ip, log.source_port, true);
     };
 
+    const handleAllowSourceAllPorts = () => {
+        handleAllowIP(log.source_ip, log.source_port, true, true);
+    };
+
     const handleAllowDestination = () => {
         handleAllowIP(log.destination_ip, log.destination_port, false);
+    };
+
+    const handleAllowDestinationAllPorts = () => {
+        handleAllowIP(log.destination_ip, log.destination_port, false, true);
     };
 
     return (
@@ -224,11 +246,19 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
                             <div className="action-buttons">
                                 <button className="block-source-btn action-btn" onClick={handleBlockSource}>
                                     <FontAwesomeIcon icon={faFilter} />
-                                    Block Source
+                                    Block Port {log.source_port}
+                                </button>
+                                <button className="block-source-btn action-btn" onClick={handleBlockSourceAllPorts}>
+                                    <FontAwesomeIcon icon={faFilter} />
+                                    Block All Ports
                                 </button>
                                 <button className="allow-source-btn action-btn" onClick={handleAllowSource}>
                                     <FontAwesomeIcon icon={faCheck} />
-                                    Allow Source
+                                    Allow Port {log.source_port}
+                                </button>
+                                <button className="allow-source-btn action-btn" onClick={handleAllowSourceAllPorts}>
+                                    <FontAwesomeIcon icon={faCheck} />
+                                    Allow All Ports
                                 </button>
                             </div>
                         </div>
@@ -238,11 +268,19 @@ const AlertDetails = ({ log, onClose, showNotification }) => {
                             <div className="action-buttons">
                                 <button className="block-dest-btn action-btn" onClick={handleBlockDestination}>
                                     <FontAwesomeIcon icon={faFilter} />
-                                    Block Destination
+                                    Block Port {log.destination_port}
+                                </button>
+                                <button className="block-dest-btn action-btn" onClick={handleBlockDestinationAllPorts}>
+                                    <FontAwesomeIcon icon={faFilter} />
+                                    Block All Ports
                                 </button>
                                 <button className="allow-dest-btn action-btn" onClick={handleAllowDestination}>
                                     <FontAwesomeIcon icon={faCheck} />
-                                    Allow Destination
+                                    Allow Port {log.destination_port}
+                                </button>
+                                <button className="allow-dest-btn action-btn" onClick={handleAllowDestinationAllPorts}>
+                                    <FontAwesomeIcon icon={faCheck} />
+                                    Allow All Ports
                                 </button>
                             </div>
                         </div>

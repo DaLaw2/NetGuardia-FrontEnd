@@ -61,6 +61,7 @@ const AccessControl = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newIp, setNewIp] = useState("");
     const [newPort, setNewPort] = useState("");
+    const [blockAllPorts, setBlockAllPorts] = useState(false);
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [notification, setNotification] = useState(null);
@@ -74,6 +75,7 @@ const AccessControl = () => {
         setIsModalOpen(false);
         setNewIp("");
         setNewPort("");
+        setBlockAllPorts(false);
     }, []);
 
     // 添加通知
@@ -119,28 +121,35 @@ const AccessControl = () => {
 
     // 添加項目的邏輯
     const handleAddItemSubmit = useCallback(() => {
-        if (!newIp.trim() || !newPort.trim()) {
-            showNotification("Please enter a valid IP and Port.", "error");
+        if (!newIp.trim()) {
+            showNotification("Please enter a valid IP address.", "error");
             return;
         }
 
+        if (!blockAllPorts && !newPort.trim()) {
+            showNotification("Please enter a valid Port.", "error");
+            return;
+        }
+
+        const portToSend = blockAllPorts ? "0" : newPort;
         const url = isIPv6
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType];
 
         putData(
             url,
-            `${newIp}:${newPort}`,
+            `${newIp}:${portToSend}`,
             () => {
-                showNotification(`Successfully added: ${newIp}:${newPort}`, "success");
+                showNotification(`Successfully added: ${newIp}:${blockAllPorts ? "*" : portToSend}`, "success");
                 setIsModalOpen(false);
                 setNewIp("");
                 setNewPort("");
+                setBlockAllPorts(false);
                 fetchListData();
             },
             (error) => showNotification(`Failed to add item: ${error.message}`, "error")
         );
-    }, [newIp, newPort, isIPv6, listType, fetchListData, showNotification]);
+    }, [newIp, newPort, blockAllPorts, isIPv6, listType, fetchListData, showNotification]);
 
     // 刪除處理邏輯
     const handleDeleteClick = useCallback((ip, port) => {
@@ -166,7 +175,7 @@ const AccessControl = () => {
             url,
             `${formattedIp}:${port}`,
             () => {
-                showNotification(`Successfully deleted: ${formattedIp}:${port}`, "success");
+                showNotification(`Successfully deleted: ${formattedIp}:${port === "0" || port === 0 ? "*" : port}`, "success");
                 fetchListData();
                 setIsConfirmModalOpen(false);
                 setItemToDelete(null);
@@ -182,6 +191,14 @@ const AccessControl = () => {
     // 搜尋處理
     const handleSearchChange = useCallback((e) => {
         setSearchTerm(e.target.value);
+    }, []);
+
+    // 處理全部端口勾選
+    const handleBlockAllPortsChange = useCallback((e) => {
+        setBlockAllPorts(e.target.checked);
+        if (e.target.checked) {
+            setNewPort("");
+        }
     }, []);
 
     return (
@@ -285,7 +302,7 @@ const AccessControl = () => {
                                 {flatData.map(({ ip, port }, index) => (
                                     <tr key={`${ip}-${port}-${index}`}>
                                         <td className="ip-cell">{ip}</td>
-                                        <td className="port-cell">{port}</td>
+                                        <td className="port-cell">{port === "0" || port === 0 ? "*" : port}</td>
                                         <td className="action-cell">
                                             <button
                                                 className="delete-btn"
@@ -304,7 +321,7 @@ const AccessControl = () => {
                 </>
             )}
 
-            {/* 使用重構後的模態框組件 */}
+            {/* 使用重構後的模態框組件，添加了封鎖所有端口的選項 */}
             {isModalOpen && (
                 <Modal
                     title={`Add new ${isIPv6 ? "IPv6" : "IPv4"} entry`}
@@ -322,17 +339,31 @@ const AccessControl = () => {
                         />
                     </div>
                     <div className="form-group">
+                        <div className="checkbox-container">
+                            <input
+                                id="block-all-ports"
+                                type="checkbox"
+                                checked={blockAllPorts}
+                                onChange={handleBlockAllPortsChange}
+                            />
+                            <label htmlFor="block-all-ports">Block all ports</label>
+                        </div>
+                    </div>
+                    <div className="form-group">
                         <label htmlFor="port-input">Port</label>
                         <input
                             id="port-input"
                             type="text"
-                            value={newPort}
+                            value={blockAllPorts ? "" : newPort}
                             onChange={(e) => setNewPort(e.target.value)}
                             placeholder="80"
+                            disabled={blockAllPorts}
                         />
+                        {blockAllPorts && <div className="port-placeholder">All ports (*)</div>}
                     </div>
                     <div className="form-info">
                         Adding to {listType === "black_list" ? "blacklist" : "whitelist"}.
+                        {blockAllPorts && " All ports will be blocked for this IP."}
                     </div>
                 </Modal>
             )}
@@ -349,7 +380,9 @@ const AccessControl = () => {
                         {itemToDelete && (
                             <div className="delete-item-details">
                                 <div><strong>IP:</strong> {itemToDelete.ip}</div>
-                                <div><strong>Port:</strong> {itemToDelete.port}</div>
+                                <div>
+                                    <strong>Port:</strong> {itemToDelete.port === "0" || itemToDelete.port === 0 ? "All ports (*)" : itemToDelete.port}
+                                </div>
                             </div>
                         )}
                         <div className="warning">This action cannot be undone.</div>

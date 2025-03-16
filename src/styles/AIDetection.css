@@ -1,36 +1,4 @@
-/* Responsive Adjustments */
-@media (max-width: 768px) {
-    .security-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .security-container {
-        flex-direction: column;
-    }
-
-    .alerts-panel.with-details {
-        flex: 1;
-        border-right: none;
-        border-bottom: 1px solid #eaedf2;
-        max-height: 300px;
-    }
-
-    .alert-details {
-        flex: 1;
-        border-left: none;
-    }
-
-    .connection-details {
-        flex-direction: column;
-        gap: 16px;
-    }
-
-    .connection-arrow {
-        transform: rotate(90deg);
-        padding: 10px 0;
-    }
-}/* AIDetection.css - Security alert monitoring system styles */
+/* AIDetection.css - Security alert monitoring system styles */
 
 .security-detection {
     font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
@@ -446,17 +414,18 @@
 }
 
 .action-btn {
-    padding: 8px 16px;
+    padding: 8px 12px;
     border-radius: 6px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     cursor: pointer;
     transition: all 0.2s ease;
     min-width: 120px;
     justify-content: center;
+    margin-bottom: 8px;
 }
 
 .block-source-btn,
@@ -565,4 +534,48 @@
 
 .empty-state span {
     font-size: 14px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .security-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .security-container {
+        flex-direction: column;
+    }
+
+    .alerts-panel.with-details {
+        flex: 1;
+        border-right: none;
+        border-bottom: 1px solid #eaedf2;
+        max-height: 300px;
+    }
+
+    .alert-details {
+        flex: 1;
+        border-left: none;
+    }
+
+    .connection-details {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .connection-arrow {
+        transform: rotate(90deg);
+        padding: 10px 0;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .action-btn {
+        width: 100%;
+        min-width: unset;
+    }
 }

@@ -113,7 +113,7 @@ const Dashboard = () => {
             }
         });
 
-        const currentTime = new Date().toLocaleTimeString();
+        const currentTime = new Date().toLocaleTimeString('en-US');
 
         setTrendDataIPv4(prev => ({
             ingressSource: [...prev.ingressSource.slice(-9), {
