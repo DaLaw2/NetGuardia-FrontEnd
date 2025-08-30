@@ -1,0 +1,1427 @@
+// src/pages/index.tsx
+import Head from 'next/head'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useState, useContext, useMemo, useCallback } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { 
+  faShieldAlt,
+  faNetworkWired, 
+  faServer,
+  faChartLine,
+  faExclamationTriangle,
+  faGlobe,
+  faEye,
+  faFireAlt,
+  faRobot,
+  faClock,
+  faArrowUp,
+  faArrowDown,
+  faBolt,
+  faUsers,
+  faDatabase,
+  faLock,
+  faPlay,
+  faMemory,
+  faThermometerHalf,
+  faWifi,
+  faCheckCircle,
+  faExclamationCircle,
+  faTimesCircle,
+  faRefresh,
+  faPause,
+  faDesktop,
+  faWeight,
+  faTachometerAlt,
+  faTimes,
+  faMicrochip,
+  faHdd,
+  faFire,
+  faInfoCircle,
+} from '@fortawesome/free-solid-svg-icons'
+import Layout from '../components/Layout'
+import { WebsocketContext } from '../providers/WebSocketProvider'
+import LoadingSpinner from '../components/LoadingSpinner'
+import Link from 'next/link'
+
+// 介面定義
+interface SystemHealthData {
+  timestamp: number
+  boot_time?: number
+  uptime_seconds?: number
+  system_info: {
+    kernel_version: string,
+    os_name: string,
+    os_version: string,
+    architecture: string,
+    total_processes: number
+  }
+  cpu_details?: {
+    cpu_brand: string
+    core_count: number
+    cpu_usage: number
+    cpu_frequency: number
+    cores: Array<{
+      core_id: number
+      usage_percent: number
+      frequency: number
+    }>
+  }
+  memory_usage: {
+    total: number
+    used: number
+    available: number
+    usage_percent: number
+    swap_total: number
+    swap_used: number
+  }
+  network_stats: {
+    ingress: NetworkInterface
+    egress: NetworkInterface
+    management: NetworkInterface
+  }
+  load_average: {
+    one_minute: number
+    five_minute: number
+    fifteen_minute: number
+  } | null
+  temperature: number
+}
+
+interface NetworkInterface {
+  interface: string
+  bytes_received: number
+  bytes_transmitted: number
+  packets_received: number
+  packets_transmitted: number
+  errors_received: number
+  errors_transmitted: number
+}
+
+interface HealthMetric {
+  name: string
+  value: number | string
+  unit?: string
+  status: 'good' | 'warning' | 'critical' | 'unknown'
+  icon: any
+  color: string
+  bgColor: string
+  description?: string
+}
+
+// 系統詳情模態框介面
+interface SystemDetailModalProps {
+  isOpen: boolean
+  onClose: () => void
+  systemHealth: SystemHealthData | null
+  type: 'cpu' | 'memory' | 'temperature'
+}
+
+// 工具函數
+const formatBytes = (bytes: number): string => {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  if (bytes === 0) return '0 B'
+  
+  const i = Math.floor(Math.log(bytes) / Math.log(1024))
+  const value = bytes / Math.pow(1024, i)
+  
+  return `${value.toFixed(1)} ${units[i]}`
+}
+
+const formatUptimeFromSeconds = (seconds: number): string => {
+  const days = Math.floor(seconds / (24 * 3600))
+  const hours = Math.floor((seconds % (24 * 3600)) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  
+  if (days > 0) {
+    return `${days}天 ${hours}時 ${minutes}分`
+  } else if (hours > 0) {
+    return `${hours}時 ${minutes}分`
+  } else {
+    return `${minutes}分`
+  }
+}
+
+const getStatusFromValue = (value: number, type: 'cpu' | 'memory' | 'temperature' | 'load'): 'good' | 'warning' | 'critical' => {
+  switch (type) {
+    case 'cpu':
+      if (value < 50) return 'good'
+      if (value < 80) return 'warning'
+      return 'critical'
+    case 'memory':
+      if (value < 60) return 'good'
+      if (value < 85) return 'warning'
+      return 'critical'
+    case 'temperature':
+      if (value < 45) return 'good'
+      if (value < 70) return 'warning'
+      return 'critical'
+    case 'load':
+      if (value < 1.0) return 'good'
+      if (value < 2.0) return 'warning'
+      return 'critical'
+    default:
+      return 'good'
+  }
+}
+
+const getStatusColor = (status: 'good' | 'warning' | 'critical' | 'unknown') => {
+  switch (status) {
+    case 'good':
+      return {
+        color: 'text-green-600',
+        bgColor: 'bg-green-100',
+        iconColor: 'text-green-500',
+        dotColor: 'bg-green-500'
+      }
+    case 'warning':
+      return {
+        color: 'text-yellow-600',
+        bgColor: 'bg-yellow-100',
+        iconColor: 'text-yellow-500',
+        dotColor: 'bg-yellow-500'
+      }
+    case 'critical':
+      return {
+        color: 'text-red-600',
+        bgColor: 'bg-red-100',
+        iconColor: 'text-red-500',
+        dotColor: 'bg-red-500'
+      }
+    default:
+      return {
+        color: 'text-gray-600',
+        bgColor: 'bg-gray-100',
+        iconColor: 'text-gray-500',
+        dotColor: 'bg-gray-500'
+      }
+  }
+}
+
+// 系統詳情模態框組件
+const SystemDetailModal: React.FC<SystemDetailModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  systemHealth, 
+  type 
+}) => {
+  if (!isOpen || !systemHealth) return null
+
+  const getModalContent = () => {
+    switch (type) {
+      case 'cpu':
+        return {
+          title: 'CPU 詳細資訊',
+          icon: faMicrochip,
+          color: 'text-blue-600',
+          content: (
+            <div className="space-y-6">
+              {/* CPU 基本資訊 */}
+              <div className="bg-blue-50 rounded-lg p-4">
+                <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
+                  <FontAwesomeIcon icon={faMicrochip} className="mr-2" />
+                  處理器資訊
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <span className="text-gray-600">處理器型號:</span>
+                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_brand}</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">核心數量:</span>
+                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.core_count} 核心</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">基礎頻率:</span>
+                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_frequency} MHz</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">總體使用率:</span>
+                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_usage.toFixed(1)}%</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 各核心使用率 */}
+              {systemHealth.cpu_details?.cores && (
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+                    <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-purple-600" />
+                    各核心使用率
+                  </h4>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {systemHealth.cpu_details.cores.map((core) => {
+                      const usage = core.usage_percent
+                      const status = getStatusFromValue(usage, 'cpu')
+                      const statusColors = getStatusColor(status)
+                      
+                      return (
+                        <div key={core.core_id} className="bg-white rounded-lg p-3 border">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-sm font-medium text-gray-700">
+                              核心 {core.core_id}
+                            </span>
+                            <span className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
+                              {usage.toFixed(1)}%
+                            </span>
+                          </div>
+                          
+                          {/* 進度條 */}
+                          <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                            <div 
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                status === 'good' ? 'bg-green-500' :
+                                status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                              }`}
+                              style={{ width: `${Math.min(usage, 100)}%` }}
+                            ></div>
+                          </div>
+                          
+                          <div className="text-xs text-gray-500 text-center">
+                            {core.frequency} MHz
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 系統負載 */}
+              {systemHealth.load_average ? (
+                <div className="bg-yellow-50 rounded-lg p-4">
+                  <h4 className="font-semibold text-yellow-900 mb-3 flex items-center">
+                    <FontAwesomeIcon icon={faWeight} className="mr-2" />
+                    系統負載平均值
+                  </h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: '1分鐘', value: systemHealth.load_average.one_minute },
+                      { label: '5分鐘', value: systemHealth.load_average.five_minute },
+                      { label: '15分鐘', value: systemHealth.load_average.fifteen_minute }
+                    ].map((load) => {
+                      const status = getStatusFromValue(load.value, 'load')
+                      const statusColors = getStatusColor(status)
+                      
+                      return (
+                        <div key={load.label} className="bg-white rounded-lg p-3 text-center">
+                          <div className="text-sm text-gray-600 mb-1">{load.label}</div>
+                            <div className="text-lg font-bold text-gray-900 mb-2">
+                              {load.value.toFixed(2)}
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                              <div 
+                                className={`h-2 rounded-full transition-all duration-300 ${
+                                  status === 'good' ? 'bg-green-500' :
+                                  status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                                }`}
+                                style={{ width: `${Math.min(load.value, 100)}%` }}
+                              ></div>
+                            </div>
+                            <div className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
+                              {status === 'good' ? '正常' : status === 'warning' ? '警告' : '超載'}
+                            </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-gray-500 py-8">
+                  <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
+                  <p>系統負載資料不可用</p>
+                </div>
+              )}
+            </div>
+          )
+        }
+
+      case 'memory':
+        const memoryUsed = systemHealth.memory_usage.used
+        const memoryTotal = systemHealth.memory_usage.total
+        const memoryAvailable = systemHealth.memory_usage.available
+        const memoryPercent = systemHealth.memory_usage.usage_percent
+        const swapUsed = systemHealth.memory_usage.swap_used
+        const swapTotal = systemHealth.memory_usage.swap_total
+        const swapPercent = swapTotal > 0 ? (swapUsed / swapTotal) * 100 : 0
+
+        return {
+          title: '記憶體詳細資訊',
+          icon: faMemory,
+          color: 'text-green-600',
+          content: (
+            <div className="space-y-6">
+              {/* 實體記憶體 */}
+              <div className="bg-green-50 rounded-lg p-4">
+                <h4 className="font-semibold text-green-900 mb-4 flex items-center">
+                  <FontAwesomeIcon icon={faMemory} className="mr-2" />
+                  實體記憶體 (RAM)
+                </h4>
+                
+                {/* 記憶體使用率圓餅圖式進度條 */}
+                <div className="flex items-center justify-center mb-4">
+                  <div className="relative w-32 h-32">
+                    <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+                      {/* 背景圓環 */}
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        stroke="#e5e7eb"
+                        strokeWidth="8"
+                        fill="none"
+                      />
+                      {/* 進度圓環 */}
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        stroke={memoryPercent < 60 ? "#10b981" : memoryPercent < 85 ? "#f59e0b" : "#ef4444"}
+                        strokeWidth="8"
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeDasharray={`${(memoryPercent / 100) * 283} 283`}
+                        className="transition-all duration-500"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="text-xl font-bold text-gray-900">{memoryPercent.toFixed(1)}%</div>
+                        <div className="text-xs text-gray-500">已使用</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="bg-white rounded-lg p-3">
+                    <div className="text-gray-600">總容量</div>
+                    <div className="font-semibold text-gray-900">{formatBytes(memoryTotal)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-3">
+                    <div className="text-gray-600">已使用</div>
+                    <div className="font-semibold text-gray-600">{formatBytes(memoryUsed)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-3">
+                    <div className="text-gray-600">可用</div>
+                    <div className="font-semibold text-gray-600">{formatBytes(memoryAvailable)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-3">
+                    <div className="text-gray-600">使用率</div>
+                    <div className={`font-semibold ${
+                      memoryPercent < 60 ? 'text-green-600' : 
+                      memoryPercent < 85 ? 'text-yellow-600' : 'text-red-600'
+                    }`}>
+                      {memoryPercent.toFixed(1)}%
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 交換空間 */}
+              {swapTotal > 0 && (
+                <div className="bg-blue-50 rounded-lg p-4">
+                  <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
+                    <FontAwesomeIcon icon={faHdd} className="mr-2" />
+                    交換空間 (Swap)
+                  </h4>
+                  
+                  <div className="mb-3">
+                    <div className="flex justify-between text-sm mb-2">
+                      <span className="text-gray-600">使用情況</span>
+                      <span className="font-medium">{swapPercent.toFixed(1)}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-3">
+                      <div 
+                        className={`h-3 rounded-full transition-all duration-300 ${
+                          swapPercent < 30 ? 'bg-green-500' :
+                          swapPercent < 70 ? 'bg-yellow-500' : 'bg-red-500'
+                        }`}
+                        style={{ width: `${swapPercent}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="bg-white rounded-lg p-3">
+                      <div className="text-gray-600">總計</div>
+                      <div className="font-medium text-gray-900">{formatBytes(swapTotal)}</div>
+                    </div>
+                    <div className="bg-white rounded-lg p-3">
+                      <div className="text-gray-600">已使用</div>
+                      <div className="font-medium text-gray-900">{formatBytes(swapUsed)}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        }
+
+      case 'temperature':
+        const temp = systemHealth.temperature
+        const tempStatus = getStatusFromValue(temp, 'temperature')
+        const tempColors = getStatusColor(tempStatus)
+
+        return {
+          title: '系統溫度詳細資訊',
+          icon: faThermometerHalf,
+          color: 'text-orange-600',
+          content: (
+            <div className="space-y-6">
+              {/* 溫度顯示 */}
+              <div className="bg-orange-50 rounded-lg p-6">
+                <h4 className="font-semibold text-orange-900 mb-4 flex items-center">
+                  <FontAwesomeIcon icon={faThermometerHalf} className="mr-2" />
+                  當前系統溫度
+                </h4>
+                
+                {/* 溫度計顯示 */}
+                <div className="flex items-center justify-center mb-4">
+                  <div className="relative">
+                    {/* 溫度計背景 */}
+                    <div className="w-8 h-48 bg-gray-200 rounded-full relative">
+                      {/* 溫度液體 */}
+                      <div 
+                        className={`absolute bottom-0 w-full rounded-full transition-all duration-500 ${
+                          tempStatus === 'good' ? 'bg-green-500' :
+                          tempStatus === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                        }`}
+                        style={{ height: `${Math.min((temp / 100) * 100, 100)}%` }}
+                      ></div>
+                    </div>
+                    
+                    {/* 溫度刻度 */}
+                    <div className="absolute -right-8 top-0 h-full flex flex-col justify-between text-xs text-gray-500">
+                      <span>100°C</span>
+                      <span>75°C</span>
+                      <span>50°C</span>
+                      <span>25°C</span>
+                      <span>0°C</span>
+                    </div>
+                  </div>
+                  
+                  {/* 當前溫度顯示 */}
+                  <div className="ml-16 text-center">
+                    <div className="text-4xl font-bold text-gray-900 mb-2">
+                      {temp.toFixed(1)}°C
+                    </div>
+                    <div className={`text-sm px-3 py-1 rounded-full ${tempColors.bgColor} ${tempColors.color}`}>
+                      {tempStatus === 'good' ? '正常溫度' : 
+                       tempStatus === 'warning' ? '溫度偏高' : '溫度過高'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 溫度控制建議 */}
+              <div className="bg-blue-50 rounded-lg p-4">
+                <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
+                  <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
+                  溫度管理建議
+                </h4>
+                
+                <div className="text-sm text-gray-700 space-y-2">
+                  {tempStatus === 'good' && (
+                    <div className="flex items-start">
+                      <FontAwesomeIcon icon={faCheckCircle} className="mr-2 mt-0.5 text-green-600" />
+                      <span>系統溫度正常，散熱良好</span>
+                    </div>
+                  )}
+                  
+                  {tempStatus === 'warning' && (
+                    <>
+                      <div className="flex items-start">
+                        <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-yellow-600" />
+                        <span>系統溫度偏高</span>
+                      </div>
+                    </>
+                  )}
+                  
+                  {tempStatus === 'critical' && (
+                    <>
+                      <div className="flex items-start">
+                        <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-red-600" />
+                        <span>系統溫度過高，立即採取行動</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        }
+
+      default:
+        return { title: '', icon: faServer, color: 'text-gray-600', content: <div>無資料</div> }
+    }
+  }
+
+  const modalContent = getModalContent()
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/30 p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* 模態框標題 */}
+          <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
+            <div className="flex items-center justify-between">
+              <h2 className={`text-2xl font-bold flex items-center ${modalContent.color}`}>
+                <FontAwesomeIcon icon={modalContent.icon} className="mr-3" />
+                {modalContent.title}
+              </h2>
+              <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-gray-600 transition-colors p-2"
+              >
+                <FontAwesomeIcon icon={faTimes} className="text-xl" />
+              </button>
+            </div>
+          </div>
+
+          {/* 模態框內容 */}
+          <div className="p-6 overflow-y-auto max-h-[calc(90vh-64px)]">
+            {modalContent.content}
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  )
+}
+
+// 系統健康卡片組件 - 增加點擊功能
+interface HealthCardProps {
+  metric: HealthMetric
+  index: number
+  systemHealth?: SystemHealthData | null
+  onClick?: () => void
+}
+
+const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, onClick }) => {
+  const statusColors = getStatusColor(metric.status)
+  const [showTooltip, setShowTooltip] = useState(false)
+
+  // 計算進度條百分比
+  const getProgressPercentage = (): number => {
+    if (typeof metric.value !== 'number') return 0
+    
+    switch (metric.name) {
+      case 'CPU 使用率':
+      case '記憶體使用率':
+        return metric.value
+      case '系統溫度':
+        // 溫度以100°C為最大值計算百分比
+        return Math.min((metric.value / 100) * 100, 100)
+      default:
+        return 0
+    }
+  }
+
+  // 獲取詳細資訊
+  const getDetailedInfo = (): string => {
+    if (!systemHealth) return ''
+    
+    switch (metric.name) {
+      case 'CPU 使用率':
+        return `處理器負載: ${systemHealth.cpu_details?.cpu_usage.toFixed(1)}%\n狀態: ${metric.status === 'good' ? '正常' : metric.status === 'warning' ? '警告' : '緊急'}`
+      case '記憶體使用率':
+        return `總記憶體: ${formatBytes(systemHealth.memory_usage.total)}\n已使用: ${formatBytes(systemHealth.memory_usage.used)}\n可用記憶體: ${formatBytes(systemHealth.memory_usage.available)}\n使用率: ${systemHealth.memory_usage.usage_percent.toFixed(1)}%`
+      case '系統溫度':
+        return `當前溫度: ${systemHealth.temperature.toFixed(1)}°C\n狀態: ${metric.status === 'good' ? '正常運行' : metric.status === 'warning' ? '溫度偏高' : '溫度過高'}`
+      default:
+        return metric.description || ''
+    }
+  }
+
+  const progressPercentage = getProgressPercentage()
+  const hasProgressBar = metric.name.includes('使用率') || metric.name.includes('溫度')
+  const isClickable = ['CPU 使用率', '記憶體使用率', '系統溫度'].includes(metric.name)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.1 }}
+      className={`bg-white rounded-lg shadow-md p-6 transition-all duration-300 group border-l-4 relative ${
+        isClickable ? 'hover:shadow-lg cursor-pointer hover:scale-105' : 'hover:shadow-lg'
+      }`}
+      style={{ borderLeftColor: statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'green' ? '#10b981' : 
+                                  statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'yellow' ? '#f59e0b' :
+                                  statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'red' ? '#ef4444' : '#6b7280' }}
+      onMouseEnter={() => setShowTooltip(true)}
+      onMouseLeave={() => setShowTooltip(false)}
+      onClick={isClickable ? onClick : undefined}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex-1">
+          <div className="flex items-center space-x-2 mb-1">
+            <p className="text-sm font-medium text-gray-600">
+              {metric.name}
+            </p>
+            <div className={`w-2 h-2 rounded-full ${statusColors.dotColor} ${
+              metric.status === 'good' ? 'animate-pulse' : ''
+            }`}></div>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 mb-1">
+            {typeof metric.value === 'number' ? 
+              metric.value.toFixed(metric.name.includes('使用率') || metric.name.includes('溫度') ? 1 : 0) : 
+              metric.value
+            }
+            {metric.unit && <span className="text-lg text-gray-500 ml-1">{metric.unit}</span>}
+          </p>
+          {metric.description && (
+            <p className="text-xs text-gray-500">{metric.description}</p>
+          )}
+          
+          {/* 進度條 */}
+          {hasProgressBar && (
+            <div className="mt-2 mb-2">
+              <div className="w-3/4 bg-gray-200 rounded-full h-1.5">
+                <div 
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    metric.status === 'good' ? 'bg-green-500' :
+                    metric.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}
+                  style={{ width: `${progressPercentage}%` }}
+                ></div>
+              </div>
+            </div>
+          )}
+          
+          <div className="flex items-center justify-between mt-2">
+            <span className={`text-xs uppercase tracking-wide font-medium ${statusColors.color}`}>
+              {metric.status === 'good' ? '正常' :
+               metric.status === 'warning' ? '警告' :
+               metric.status === 'critical' ? '緊急' : '未知'}
+            </span>
+          </div>
+        </div>
+        <div className={`${statusColors.bgColor} p-3 rounded-lg group-hover:scale-110 transition-transform duration-300`}>
+          <FontAwesomeIcon 
+            icon={metric.icon} 
+            className={`${statusColors.iconColor} text-xl`}
+          />
+        </div>
+      </div>
+
+      {/* 懸停提示框 */}
+      {showTooltip && getDetailedInfo() && !isClickable && (
+        <div className="absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg min-w-max max-w-xs">
+          <div className="whitespace-pre-line">{getDetailedInfo()}</div>
+          {/* 箭頭 */}
+          <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
+// 系統負載詳情組件
+interface LoadAverageProps {
+  loadAverage: SystemHealthData['load_average']
+}
+
+const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
+  if (!loadAverage) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8 }}
+        className="bg-white rounded-lg shadow-md p-6"
+      >
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-yellow-600" />
+          系統負載平均值
+        </h3>
+        <div className="text-center text-gray-500 py-8">
+          <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
+          <p>系統負載資料不可用</p>
+        </div>
+      </motion.div>
+    )
+  }
+
+  const loadMetrics = [
+    { 
+      label: '1分鐘', 
+      value: loadAverage.one_minute, 
+      color: getStatusFromValue(loadAverage.one_minute, 'load') 
+    },
+    { 
+      label: '5分鐘', 
+      value: loadAverage.five_minute, 
+      color: getStatusFromValue(loadAverage.five_minute, 'load') 
+    },
+    { 
+      label: '15分鐘', 
+      value: loadAverage.fifteen_minute, 
+      color: getStatusFromValue(loadAverage.fifteen_minute, 'load') 
+    }
+  ]
+
+  const getLoadDescription = (value: number): string => {
+    if (value < 0.5) return '系統空閒'
+    if (value < 1.0) return '負載正常'
+    if (value < 1.5) return '負載較高'
+    if (value < 2.0) return '負載很高'
+    return '系統超載'
+  }
+
+  const getBarWidth = (value: number): number => {
+    // 以 3.0 為最大值來計算進度條寬度
+    return Math.min((value / 3.0) * 100, 100)
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.8 }}
+      className="bg-white rounded-lg shadow-md p-6"
+    >
+      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+        <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-yellow-600" />
+        系統負載平均值
+      </h3>
+      
+      <div className="space-y-4">
+        {loadMetrics.map((metric, index) => {
+          const statusColors = getStatusColor(metric.color)
+          const barWidth = getBarWidth(metric.value)
+          
+          return (
+            <motion.div
+              key={metric.label}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.9 + index * 0.1 }}
+              className="space-y-2"
+            >
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-gray-700">{metric.label}</span>
+                <div className="flex items-center space-x-2">
+                  <span className="text-lg font-bold text-gray-900">
+                    {metric.value.toFixed(2)}
+                  </span>
+                  <span className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
+                    {getLoadDescription(metric.value)}
+                  </span>
+                </div>
+              </div>
+              
+              {/* 進度條 */}
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <div 
+                  className={`h-3 rounded-full transition-all duration-500 ${
+                    metric.color === 'good' ? 'bg-green-500' :
+                    metric.color === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}
+                  style={{ width: `${barWidth}%` }}
+                ></div>
+              </div>
+              
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>0.0</span>
+                <span>1.0</span>
+                <span>2.0</span>
+                <span>3.0+</span>
+              </div>
+            </motion.div>
+          )
+        })}
+      </div>
+    </motion.div>
+  )
+}
+
+// 網路狀態顯示組件
+interface NetworkStatsProps {
+  networkStats: SystemHealthData['network_stats']
+}
+
+const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
+  const interfaces = [
+    { key: 'ingress', name: '入口網路', icon: faArrowDown, color: 'text-blue-600' },
+    { key: 'egress', name: '出口網路', icon: faArrowUp, color: 'text-green-600' },
+    { key: 'management', name: '管理網路', icon: faDesktop, color: 'text-purple-600' }
+  ]
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.7 }}
+      className="bg-white rounded-lg shadow-md p-6"
+    >
+      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+        <FontAwesomeIcon icon={faWifi} className="mr-2 text-blue-600" />
+        網路介面狀態
+      </h3>
+      
+      <div className="space-y-4">
+        {interfaces.map((iface, index) => {
+          const stats = networkStats[iface.key as keyof typeof networkStats]
+          const hasErrors = stats.errors_received > 0 || stats.errors_transmitted > 0
+          
+          return (
+            <motion.div
+              key={iface.key}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.8 + index * 0.1 }}
+              className="border border-gray-200 rounded-lg p-4"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-2">
+                  <FontAwesomeIcon icon={iface.icon} className={iface.color} />
+                  <span className="font-medium text-gray-900">{iface.name}</span>
+                  <span className="text-sm text-gray-500">({stats.interface})</span>
+                </div>
+                {hasErrors ? (
+                  <FontAwesomeIcon icon={faExclamationTriangle} className="text-yellow-500" />
+                ) : (
+                  <FontAwesomeIcon icon={faCheckCircle} className="text-green-500" />
+                )}
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <div className="text-gray-600">接收</div>
+                  <div className="font-medium">{formatBytes(stats.bytes_received)}</div>
+                  <div className="text-xs text-gray-500">{stats.packets_received.toLocaleString()} 封包</div>
+                </div>
+                <div>
+                  <div className="text-gray-600">傳送</div>
+                  <div className="font-medium">{formatBytes(stats.bytes_transmitted)}</div>
+                  <div className="text-xs text-gray-500">{stats.packets_transmitted.toLocaleString()} 封包</div>
+                </div>
+              </div>
+              
+              {hasErrors && (
+                <div className="mt-2 pt-2 border-t border-gray-200">
+                  <div className="text-sm text-yellow-600">
+                    錯誤: 接收 {stats.errors_received}, 傳送 {stats.errors_transmitted}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          )
+        })}
+      </div>
+    </motion.div>
+  )
+}
+
+// 主要組件
+export default function Home() {
+  const { bootTime, getSystemHealthStream } = useContext(WebsocketContext)
+  const [currentTime, setCurrentTime] = useState(new Date())
+  const [systemHealth, setSystemHealth] = useState<SystemHealthData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [isPaused, setIsPaused] = useState(false)
+  const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
+  
+  // 模態框狀態
+  const [modalState, setModalState] = useState<{
+    isOpen: boolean
+    type: 'cpu' | 'memory' | 'temperature' | null
+  }>({
+    isOpen: false,
+    type: null
+  })
+
+  // 更新當前時間
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date())
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [])
+
+  const processSystemHealthData = useCallback((rawData: any) => {
+    if (isPaused) return
+    
+    try {
+      // 解析 WebSocket 資料
+      const parsedData = typeof rawData === 'object' ? rawData : JSON.parse(rawData)
+      
+      // 驗證必要欄位
+      if (parsedData && typeof parsedData === 'object') {
+        const healthData: SystemHealthData = {
+          timestamp: parsedData.timestamp || Date.now() / 1000,
+          boot_time: parsedData.boot_time,
+          uptime_seconds: parsedData.uptime_seconds,
+          system_info: {
+            kernel_version: parsedData.system_info?.kernel_version || 'Unknown',
+            os_name: parsedData.system_info?.os_name || 'Unknown',
+            os_version: parsedData.system_info?.os_version || 'Unknown',
+            architecture: parsedData.system_info?.architecture || 'Unknown',
+            total_processes: parsedData.system_info?.total_processes || 0
+          },
+          cpu_details: parsedData.cpu_details ? {
+            cpu_brand: parsedData.cpu_details.cpu_brand || 'Unknown',
+            core_count: parsedData.cpu_details.core_count || 0,
+            cpu_usage: parsedData.cpu_details.cpu_usage || 0,
+            cpu_frequency: parsedData.cpu_details.cpu_frequency || 0,
+            cores: parsedData.cpu_details.cores || []
+          } : undefined,
+          memory_usage: {
+            total: parsedData.memory_usage?.total || 0,
+            used: parsedData.memory_usage?.used || 0,
+            available: parsedData.memory_usage?.available || 0,
+            usage_percent: parsedData.memory_usage?.usage_percent || 0,
+            swap_total: parsedData.memory_usage?.swap_total || 0,
+            swap_used: parsedData.memory_usage?.swap_used || 0
+          },
+          network_stats: {
+            ingress: parsedData.network_stats?.ingress || {
+              interface: 'Unknown',
+              bytes_received: 0,
+              bytes_transmitted: 0,
+              packets_received: 0,
+              packets_transmitted: 0,
+              errors_received: 0,
+              errors_transmitted: 0
+            },
+            egress: parsedData.network_stats?.egress || {
+              interface: 'Unknown',
+              bytes_received: 0,
+              bytes_transmitted: 0,
+              packets_received: 0,
+              packets_transmitted: 0,
+              errors_received: 0,
+              errors_transmitted: 0
+            },
+            management: parsedData.network_stats?.management || {
+              interface: 'Unknown',
+              bytes_received: 0,
+              bytes_transmitted: 0,
+              packets_received: 0,
+              packets_transmitted: 0,
+              errors_received: 0,
+              errors_transmitted: 0
+            }
+          },
+          load_average: parsedData.load_average || null,
+          temperature: parsedData.temperature || 0
+        }
+        
+        setSystemHealth(healthData)
+        setLastUpdateTime(new Date())
+      }
+    } catch (error) {
+      console.error("Error processing system health data:", error)
+    }
+  }, [isPaused])
+
+  // WebSocket 訂閱效果
+  useEffect(() => {
+    if (!getSystemHealthStream) {
+      setError('WebSocket 服務不可用')
+      setIsLoading(false)
+      return
+    }
+
+    setError(null)
+    setIsLoading(true)
+
+    const subscription = getSystemHealthStream().subscribe({
+      next: (data: any) => {
+        processSystemHealthData(data)
+        setConnectionStatus('connected')
+        setIsLoading(false)
+      },
+      error: (error: any) => {
+        console.error("System health WebSocket error:", error)
+        setConnectionStatus('error')
+        setError('WebSocket 連接失敗')
+        setIsLoading(false)
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [getSystemHealthStream, processSystemHealthData])
+
+  // 暫停/恢復處理
+  useEffect(() => {
+    if (!isPaused && systemHealth) {
+      // 恢復時更新時間戳
+      setLastUpdateTime(new Date())
+    }
+  }, [isPaused, systemHealth])
+
+  // 連接狀態更新
+  useEffect(() => {
+    if (!getSystemHealthStream) {
+      console.warn("WebSocket streams not available")
+      setConnectionStatus('error')
+      setIsLoading(false)
+      return
+    }
+
+    console.log("Initializing WebSocket connections...")
+    setConnectionStatus('connecting')
+
+    return () => {
+      console.log("Component unmounting - cleaning up WebSocket subscriptions")
+    }
+  }, [getSystemHealthStream])
+  
+  // 計算系統健康指標
+  const healthMetrics = useMemo((): HealthMetric[] => {
+    if (!systemHealth) return []
+
+    const cpuUsage = systemHealth.cpu_details?.cpu_usage || 0
+    const memoryUsage = systemHealth.memory_usage.usage_percent
+    const temperature = systemHealth.temperature
+
+    const metrics: HealthMetric[] = [
+      {
+        name: 'CPU 使用率',
+        value: cpuUsage,
+        unit: '%',
+        status: getStatusFromValue(cpuUsage, 'cpu'),
+        icon: faMicrochip,
+        color: 'bg-blue-500',
+        bgColor: 'bg-blue-50',
+        description: `處理器負載`
+      },
+      {
+        name: '記憶體使用率',
+        value: memoryUsage,
+        unit: '%',
+        status: getStatusFromValue(memoryUsage, 'memory'),
+        icon: faMemory,
+        color: 'bg-green-500',
+        bgColor: 'bg-green-50',
+        description: `已用 ${formatBytes(systemHealth.memory_usage.used)} / ${formatBytes(systemHealth.memory_usage.total)}`
+      },
+      {
+        name: '系統溫度',
+        value: temperature,
+        unit: '°C',
+        status: getStatusFromValue(temperature, 'temperature'),
+        icon: faThermometerHalf,
+        color: 'bg-orange-500',
+        bgColor: 'bg-orange-50',
+        description: '硬體溫度'
+      }
+    ]
+
+    return metrics
+  }, [systemHealth])
+
+  // 處理卡片點擊
+  const handleCardClick = useCallback((metricName: string) => {
+    let type: 'cpu' | 'memory' | 'temperature' | null = null
+    
+    switch (metricName) {
+      case 'CPU 使用率':
+        type = 'cpu'
+        break
+      case '記憶體使用率':
+        type = 'memory'
+        break
+      case '系統溫度':
+        type = 'temperature'
+        break
+      default:
+        return
+    }
+    
+    setModalState({ isOpen: true, type })
+  }, [])
+
+  // 關閉模態框
+  const closeModal = useCallback(() => {
+    setModalState({ isOpen: false, type: null })
+  }, [])
+
+  // 快速導航項目
+  const quickNavigation = [
+    {
+      title: '網路流量監控',
+      description: '即時查看 IPv4/IPv6 流量統計和趨勢分析',
+      icon: faChartLine,
+      color: 'bg-blue-500',
+      href: '/dashboard',
+      badge: '即時'
+    },
+    {
+      title: '統計分析',
+      description: '深度分析網路使用模式和性能指標',
+      icon: faDatabase,
+      color: 'bg-green-500',
+      href: '/statistics',
+      badge: '分析'
+    },
+    {
+      title: '存取控制',
+      description: '管理 IP 白名單、黑名單和防火牆規則',
+      icon: faLock,
+      color: 'bg-red-500',
+      href: '/access-control',
+      badge: '安全'
+    },
+    {
+      title: 'AI 威脅檢測',
+      description: '智能檢測異常行為和潛在網路威脅',
+      icon: faRobot,
+      color: 'bg-purple-500',
+      href: '/ai-detection',
+      badge: 'AI'
+    }
+  ]
+
+  if (isLoading && !systemHealth) {
+    return (
+      <>
+          <Head>
+              <title>Dashboard - NetGuardia</title>
+          </Head>
+          <Layout>
+              <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
+                  <div className="flex flex-col items-center space-y-4">
+                      <LoadingSpinner />
+                  </div>
+              </div>
+          </Layout>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Head>
+        <title>NetGuardia - 網路安全監控系統</title>
+        <meta name="description" content="NetGuardia 網路安全監控系統主頁" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.ico" />
+      </Head>
+
+      <Layout>
+        {/* 系統詳情模態框 */}
+        <SystemDetailModal
+          isOpen={modalState.isOpen}
+          onClose={closeModal}
+          systemHealth={systemHealth}
+          type={modalState.type!}
+        />
+
+        {/* 歡迎標題 */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                歡迎使用 NetGuardia
+              </h1>
+              <p className="text-gray-600">
+                網路安全監控系統 - 保護您的網路環境，提供全面的安全監控
+              </p>
+            </div>
+            
+            {/* 系統狀態控制 */}
+            <div className="flex items-center space-x-4">
+              {/* 系統狀態指示器 */}
+              <div className="bg-white rounded-lg shadow-md px-3 py-1 flex items-center">
+                <div className={`w-3 h-3 rounded-full mr-2 ${
+                  error ? 'bg-red-500' : 
+                  systemHealth ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'
+                }`}></div>
+                <span className="text-sm font-medium text-gray-700">
+                  {error ? '系統錯誤' : systemHealth ? '系統正常' : '連接中'}
+                </span>
+              </div>
+              
+              {/* 暫停/恢復按鈕 */}
+              <button
+                onClick={() => setIsPaused(!isPaused)}
+                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                  isPaused 
+                    ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                    : "bg-orange-100 text-orange-700 hover:bg-orange-200"
+                }`}
+              >
+                <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
+                {isPaused ? "恢復" : "暫停"}
+              </button>
+              
+              {/* 手動更新按鈕 */}
+              <button 
+                  onClick={() => window.location.reload()}
+                  className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
+              >
+                  <FontAwesomeIcon icon={faRefresh} className="text-xs" />
+                  <span>更新</span>
+              </button>
+              
+              {/* 最後更新時間 */}
+              {lastUpdateTime && (
+                <div className="text-xs text-gray-500">
+                    最後更新: {lastUpdateTime.toLocaleTimeString()}
+                </div>
+              )}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* 錯誤狀態 */}
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6"
+          >
+            <div className="flex items-center">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-500 mr-2" />
+              <span className="text-red-700 font-medium">系統狀態載入失敗: {error}</span>
+            </div>
+          </motion.div>
+        )}
+
+        {/* 系統健康狀態卡片 - 可點擊 */}
+        {healthMetrics.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {healthMetrics.map((metric, index) => (
+              <HealthCard 
+                key={metric.name} 
+                metric={metric} 
+                index={index} 
+                systemHealth={systemHealth}
+                onClick={() => handleCardClick(metric.name)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* 系統詳細資訊 */}
+        {systemHealth && (
+          <div className="space-y-8 mb-8">
+            {/* 系統資訊 */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.0 }}
+              className="bg-white rounded-lg shadow-md p-6"
+            >
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <FontAwesomeIcon icon={faServer} className="mr-2 text-blue-600" />
+                系統資訊
+              </h3>
+              
+              <div className="max-h-60 overflow-y-auto pr-2 space-y-4">
+                {/* 基本系統資訊 */}
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">系統資料</span>
+                    <span className="font-medium">{systemHealth.system_info.os_name} {systemHealth.system_info.os_version} ({systemHealth.system_info.architecture}, {systemHealth.system_info.kernel_version})</span>
+                  </div>
+                  {systemHealth.cpu_details && (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">CPU 型號</span>
+                        <span className="font-medium">{systemHealth.cpu_details.cpu_brand}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">CPU 核心</span>
+                        <span className="font-medium">{systemHealth.cpu_details.core_count}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">CPU 頻率</span>
+                        <span className="font-medium">{systemHealth.cpu_details.cpu_frequency} MHz</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">RAM 大小</span>
+                    <span className="font-medium">{formatBytes(systemHealth.memory_usage.total)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">系統時間</span>
+                    <span className="font-medium">{new Date(systemHealth.timestamp * 1000).toLocaleString('zh-TW')}</span>
+                  </div>
+                  {systemHealth.uptime_seconds && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">運行時間</span>
+                      <span className="font-medium">{formatUptimeFromSeconds(systemHealth.uptime_seconds)}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* 網路狀態和系統負載 */}
+        {systemHealth && (
+          <div className="space-y-8 mb-8">
+            {/* 網路狀態 - 占滿整行 */}
+            <NetworkStats networkStats={systemHealth.network_stats} />
+          </div>
+        )}
+
+        {/* 快速導航 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.2 }}
+          className="mb-8"
+        >
+          <h2 className="text-2xl font-bold text-gray-900 mb-6">快速導航</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {quickNavigation.map((item, index) => (
+              <motion.div
+                key={item.title}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.3 + index * 0.1 }}
+                whileHover={{ y: -4 }}
+                className="group"
+              >
+                <Link href={item.href}>
+                  <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border-l-4 border-transparent hover:border-blue-500">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className={`${item.color} p-3 rounded-lg group-hover:scale-110 transition-transform duration-300`}>
+                        <FontAwesomeIcon icon={item.icon} className="text-white text-xl" />
+                      </div>
+                      <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs font-medium rounded-full">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-gray-600 text-sm leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </Layout>
+    </>
+  )
+}
