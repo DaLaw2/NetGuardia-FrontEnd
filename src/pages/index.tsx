@@ -40,6 +40,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import Layout from '../components/Layout'
 import { WebsocketContext } from '../providers/WebSocketProvider'
+import { useTheme } from '../providers/ThemeProvider'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Link from 'next/link'
 
@@ -204,6 +205,9 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
   systemHealth, 
   type 
 }) => {
+  const { actualTheme } = useTheme()
+  const isDark = actualTheme === 'dark'
+  
   if (!isOpen || !systemHealth) return null
 
   const getModalContent = () => {
@@ -216,36 +220,36 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
           content: (
             <div className="space-y-6">
               {/* CPU 基本資訊 */}
-              <div className="bg-blue-50 rounded-lg p-4">
-                <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
-                  <FontAwesomeIcon icon={faMicrochip} className="mr-2" />
+              <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                  <FontAwesomeIcon icon={faMicrochip} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
                   處理器資訊
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className="text-gray-600">處理器型號:</span>
-                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_brand}</div>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>處理器型號:</span>
+                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_brand}</div>
                   </div>
                   <div>
-                    <span className="text-gray-600">核心數量:</span>
-                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.core_count} 核心</div>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>核心數量:</span>
+                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.core_count} 核心</div>
                   </div>
                   <div>
-                    <span className="text-gray-600">基礎頻率:</span>
-                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_frequency} MHz</div>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>基礎頻率:</span>
+                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_frequency} MHz</div>
                   </div>
                   <div>
-                    <span className="text-gray-600">總體使用率:</span>
-                    <div className="font-medium text-gray-900">{systemHealth.cpu_details?.cpu_usage.toFixed(1)}%</div>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>總體使用率:</span>
+                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_usage.toFixed(1)}%</div>
                   </div>
                 </div>
               </div>
 
               {/* 各核心使用率 */}
               {systemHealth.cpu_details?.cores && (
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
-                    <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-purple-600" />
+                <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                  <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                    <FontAwesomeIcon icon={faTachometerAlt} className={`mr-2 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} />
                     各核心使用率
                   </h4>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -255,9 +259,9 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                       const statusColors = getStatusColor(status)
                       
                       return (
-                        <div key={core.core_id} className="bg-white rounded-lg p-3 border">
+                        <div key={core.core_id} className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-sm font-medium text-gray-700">
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                               核心 {core.core_id}
                             </span>
                             <span className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
@@ -266,8 +270,8 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                           </div>
                           
                           {/* 進度條 */}
-                          <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                            <div 
+                          <div className={`w-full rounded-full h-2 mb-2 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
+                            <div
                               className={`h-2 rounded-full transition-all duration-300 ${
                                 status === 'good' ? 'bg-green-500' :
                                 status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
@@ -275,8 +279,8 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                               style={{ width: `${Math.min(usage, 100)}%` }}
                             ></div>
                           </div>
-                          
-                          <div className="text-xs text-gray-500 text-center">
+
+                          <div className={`text-xs text-center ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                             {core.frequency} MHz
                           </div>
                         </div>
@@ -288,9 +292,9 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
 
               {/* 系統負載 */}
               {systemHealth.load_average ? (
-                <div className="bg-yellow-50 rounded-lg p-4">
-                  <h4 className="font-semibold text-yellow-900 mb-3 flex items-center">
-                    <FontAwesomeIcon icon={faWeight} className="mr-2" />
+                <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                  <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                    <FontAwesomeIcon icon={faWeight} className={`mr-2 ${isDark ? 'text-yellow-400' : 'text-yellow-900'}`} />
                     系統負載平均值
                   </h4>
                   <div className="grid grid-cols-3 gap-4">
@@ -303,13 +307,13 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                       const statusColors = getStatusColor(status)
                       
                       return (
-                        <div key={load.label} className="bg-white rounded-lg p-3 text-center">
-                          <div className="text-sm text-gray-600 mb-1">{load.label}</div>
-                            <div className="text-lg font-bold text-gray-900 mb-2">
+                        <div key={load.label} className={`rounded-lg p-3 text-center border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
+                          <div className={`text-sm mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{load.label}</div>
+                            <div className={`text-lg font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                               {load.value.toFixed(2)}
                             </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                              <div 
+                            <div className={`w-full rounded-full h-2 mb-2 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
+                              <div
                                 className={`h-2 rounded-full transition-all duration-300 ${
                                   status === 'good' ? 'bg-green-500' :
                                   status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
@@ -326,9 +330,11 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-gray-500 py-8">
-                  <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
-                  <p>系統負載資料不可用</p>
+                <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                  <div className={`text-center py-8 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
+                    <p>系統負載資料不可用</p>
+                  </div>
                 </div>
               )}
             </div>
@@ -351,9 +357,9 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
           content: (
             <div className="space-y-6">
               {/* 實體記憶體 */}
-              <div className="bg-green-50 rounded-lg p-4">
-                <h4 className="font-semibold text-green-900 mb-4 flex items-center">
-                  <FontAwesomeIcon icon={faMemory} className="mr-2" />
+              <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                <h4 className={`font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                  <FontAwesomeIcon icon={faMemory} className={`mr-2 ${isDark ? ' text-green-400' : ' text-green-900'}`} />
                   實體記憶體 (RAM)
                 </h4>
                 
@@ -366,7 +372,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                         cx="50"
                         cy="50"
                         r="45"
-                        stroke="#e5e7eb"
+                        stroke={isDark ? "#6a7282" : "#e5e7eb"}
                         strokeWidth="8"
                         fill="none"
                       />
@@ -385,28 +391,28 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="text-center">
-                        <div className="text-xl font-bold text-gray-900">{memoryPercent.toFixed(1)}%</div>
-                        <div className="text-xs text-gray-500">已使用</div>
+                        <div className={`text-xl font-bold ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{memoryPercent.toFixed(1)}%</div>
+                        <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>已使用</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="bg-white rounded-lg p-3">
-                    <div className="text-gray-600">總容量</div>
-                    <div className="font-semibold text-gray-900">{formatBytes(memoryTotal)}</div>
+                  <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>總容量</div>
+                    <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(memoryTotal)}</div>
                   </div>
-                  <div className="bg-white rounded-lg p-3">
-                    <div className="text-gray-600">已使用</div>
-                    <div className="font-semibold text-gray-600">{formatBytes(memoryUsed)}</div>
+                  <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>已使用</div>
+                    <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{formatBytes(memoryUsed)}</div>
                   </div>
-                  <div className="bg-white rounded-lg p-3">
-                    <div className="text-gray-600">可用</div>
-                    <div className="font-semibold text-gray-600">{formatBytes(memoryAvailable)}</div>
+                  <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>可用</div>
+                    <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{formatBytes(memoryAvailable)}</div>
                   </div>
-                  <div className="bg-white rounded-lg p-3">
-                    <div className="text-gray-600">使用率</div>
+                  <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>使用率</div>
                     <div className={`font-semibold ${
                       memoryPercent < 60 ? 'text-green-600' : 
                       memoryPercent < 85 ? 'text-yellow-600' : 'text-red-600'
@@ -419,18 +425,18 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
 
               {/* 交換空間 */}
               {swapTotal > 0 && (
-                <div className="bg-blue-50 rounded-lg p-4">
-                  <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
-                    <FontAwesomeIcon icon={faHdd} className="mr-2" />
+                <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                  <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                    <FontAwesomeIcon icon={faHdd} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
                     交換空間 (Swap)
                   </h4>
                   
                   <div className="mb-3">
                     <div className="flex justify-between text-sm mb-2">
-                      <span className="text-gray-600">使用情況</span>
-                      <span className="font-medium">{swapPercent.toFixed(1)}%</span>
+                      <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>使用情況</span>
+                      <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{swapPercent.toFixed(1)}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-3">
+                    <div className={`w-full rounded-full h-3 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
                       <div 
                         className={`h-3 rounded-full transition-all duration-300 ${
                           swapPercent < 30 ? 'bg-green-500' :
@@ -442,13 +448,13 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                   </div>
                   
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="bg-white rounded-lg p-3">
-                      <div className="text-gray-600">總計</div>
-                      <div className="font-medium text-gray-900">{formatBytes(swapTotal)}</div>
+                    <div className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
+                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>總計</div>
+                      <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(swapTotal)}</div>
                     </div>
-                    <div className="bg-white rounded-lg p-3">
-                      <div className="text-gray-600">已使用</div>
-                      <div className="font-medium text-gray-900">{formatBytes(swapUsed)}</div>
+                    <div className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
+                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>已使用</div>
+                      <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(swapUsed)}</div>
                     </div>
                   </div>
                 </div>
@@ -469,9 +475,9 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
           content: (
             <div className="space-y-6">
               {/* 溫度顯示 */}
-              <div className="bg-orange-50 rounded-lg p-6">
-                <h4 className="font-semibold text-orange-900 mb-4 flex items-center">
-                  <FontAwesomeIcon icon={faThermometerHalf} className="mr-2" />
+              <div className={`rounded-lg p-6 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                <h4 className={`font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                  <FontAwesomeIcon icon={faThermometerHalf} className={`mr-2 ${isDark ? 'text-orange-400' : 'text-orange-900'}`} />
                   當前系統溫度
                 </h4>
                 
@@ -479,7 +485,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <div className="flex items-center justify-center mb-4">
                   <div className="relative">
                     {/* 溫度計背景 */}
-                    <div className="w-8 h-48 bg-gray-200 rounded-full relative">
+                    <div className={`w-8 h-48 rounded-full relative ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
                       {/* 溫度液體 */}
                       <div 
                         className={`absolute bottom-0 w-full rounded-full transition-all duration-500 ${
@@ -491,7 +497,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     </div>
                     
                     {/* 溫度刻度 */}
-                    <div className="absolute -right-8 top-0 h-full flex flex-col justify-between text-xs text-gray-500">
+                    <div className={`absolute -right-8 top-0 h-full flex flex-col justify-between text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                       <span>100°C</span>
                       <span>75°C</span>
                       <span>50°C</span>
@@ -502,7 +508,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                   
                   {/* 當前溫度顯示 */}
                   <div className="ml-16 text-center">
-                    <div className="text-4xl font-bold text-gray-900 mb-2">
+                    <div className={`text-4xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                       {temp.toFixed(1)}°C
                     </div>
                     <div className={`text-sm px-3 py-1 rounded-full ${tempColors.bgColor} ${tempColors.color}`}>
@@ -514,13 +520,13 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
               </div>
 
               {/* 溫度控制建議 */}
-              <div className="bg-blue-50 rounded-lg p-4">
-                <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
-                  <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
+              <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
+                <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                  <FontAwesomeIcon icon={faInfoCircle} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
                   溫度管理建議
                 </h4>
-                
-                <div className="text-sm text-gray-700 space-y-2">
+
+                <div className={`text-sm space-y-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                   {tempStatus === 'good' && (
                     <div className="flex items-start">
                       <FontAwesomeIcon icon={faCheckCircle} className="mr-2 mt-0.5 text-green-600" />
@@ -571,11 +577,11 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+          className={`rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden ${isDark ? 'bg-gray-800' : 'bg-white'}`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* 模態框標題 */}
-          <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
+          <div className={`sticky top-0 border-b border-gray-200 px-6 py-4 rounded-t-xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
             <div className="flex items-center justify-between">
               <h2 className={`text-2xl font-bold flex items-center ${modalContent.color}`}>
                 <FontAwesomeIcon icon={modalContent.icon} className="mr-3" />
@@ -609,8 +615,10 @@ interface HealthCardProps {
 }
 
 const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, onClick }) => {
+  const { actualTheme } = useTheme()
   const statusColors = getStatusColor(metric.status)
   const [showTooltip, setShowTooltip] = useState(false)
+  const isDark = actualTheme === 'dark'
 
   // 計算進度條百分比
   const getProgressPercentage = (): number => {
@@ -653,9 +661,9 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
-      className={`bg-white rounded-lg shadow-md p-6 transition-all duration-300 group border-l-4 relative ${
+      className={`rounded-lg shadow-md p-6 transition-all duration-300 group border-l-4 relative ${
         isClickable ? 'hover:shadow-lg cursor-pointer hover:scale-105' : 'hover:shadow-lg'
-      }`}
+      } ${isDark ? 'bg-gray-600' : 'bg-white'}`}
       style={{ borderLeftColor: statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'green' ? '#10b981' : 
                                   statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'yellow' ? '#f59e0b' :
                                   statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'red' ? '#ef4444' : '#6b7280' }}
@@ -666,28 +674,28 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
       <div className="flex items-center justify-between">
         <div className="flex-1">
           <div className="flex items-center space-x-2 mb-1">
-            <p className="text-sm font-medium text-gray-600">
+            <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
               {metric.name}
             </p>
             <div className={`w-2 h-2 rounded-full ${statusColors.dotColor} ${
               metric.status === 'good' ? 'animate-pulse' : ''
             }`}></div>
           </div>
-          <p className="text-2xl font-bold text-gray-900 mb-1">
+          <p className={`text-2xl font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
             {typeof metric.value === 'number' ? 
               metric.value.toFixed(metric.name.includes('使用率') || metric.name.includes('溫度') ? 1 : 0) : 
               metric.value
             }
-            {metric.unit && <span className="text-lg text-gray-500 ml-1">{metric.unit}</span>}
+            {metric.unit && <span className={`text-lg ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{metric.unit}</span>}
           </p>
           {metric.description && (
-            <p className="text-xs text-gray-500">{metric.description}</p>
+            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{metric.description}</p>
           )}
           
           {/* 進度條 */}
           {hasProgressBar && (
             <div className="mt-2 mb-2">
-              <div className="w-3/4 bg-gray-200 rounded-full h-1.5">
+              <div className={`w-3/4 rounded-full h-1.5 ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`}>
                 <div 
                   className={`h-1.5 rounded-full transition-all duration-500 ${
                     metric.status === 'good' ? 'bg-green-500' :
@@ -717,10 +725,14 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
 
       {/* 懸停提示框 */}
       {showTooltip && getDetailedInfo() && !isClickable && (
-        <div className="absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg min-w-max max-w-xs">
+        <div className={`absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 text-xs rounded-lg shadow-lg min-w-max max-w-xs ${
+          isDark ? 'bg-gray-700 text-gray-200' : 'bg-gray-900 text-white'
+        }`}>
           <div className="whitespace-pre-line">{getDetailedInfo()}</div>
           {/* 箭頭 */}
-          <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+          <div className={`absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent ${
+            isDark ? 'border-t-gray-700' : 'border-t-gray-900'
+          }`}></div>
         </div>
       )}
     </motion.div>
@@ -852,6 +864,8 @@ interface NetworkStatsProps {
 }
 
 const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
+  const { actualTheme } = useTheme();
+  const isDark = actualTheme === 'dark';
   const interfaces = [
     { key: 'ingress', name: '入口網路', icon: faArrowDown, color: 'text-blue-600' },
     { key: 'egress', name: '出口網路', icon: faArrowUp, color: 'text-green-600' },
@@ -863,9 +877,9 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.7 }}
-      className="bg-white rounded-lg shadow-md p-6"
+      className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
     >
-      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+      <h3 className={`text-lg font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
         <FontAwesomeIcon icon={faWifi} className="mr-2 text-blue-600" />
         網路介面狀態
       </h3>
@@ -886,8 +900,8 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center space-x-2">
                   <FontAwesomeIcon icon={iface.icon} className={iface.color} />
-                  <span className="font-medium text-gray-900">{iface.name}</span>
-                  <span className="text-sm text-gray-500">({stats.interface})</span>
+                  <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{iface.name}</span>
+                  <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>({stats.interface})</span>
                 </div>
                 {hasErrors ? (
                   <FontAwesomeIcon icon={faExclamationTriangle} className="text-yellow-500" />
@@ -898,14 +912,14 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
               
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <div className="text-gray-600">接收</div>
-                  <div className="font-medium">{formatBytes(stats.bytes_received)}</div>
-                  <div className="text-xs text-gray-500">{stats.packets_received.toLocaleString()} 封包</div>
+                  <div className={isDark ? 'text-white' : 'text-gray-600'}>接收</div>
+                  <div className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(stats.bytes_received)}</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_received.toLocaleString()} 封包</div>
                 </div>
                 <div>
-                  <div className="text-gray-600">傳送</div>
-                  <div className="font-medium">{formatBytes(stats.bytes_transmitted)}</div>
-                  <div className="text-xs text-gray-500">{stats.packets_transmitted.toLocaleString()} 封包</div>
+                  <div className={isDark ? 'text-white' : 'text-gray-600'}>傳送</div>
+                  <div className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(stats.bytes_transmitted)}</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_transmitted.toLocaleString()} 封包</div>
                 </div>
               </div>
               
@@ -926,6 +940,7 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
 
 // 主要組件
 export default function Home() {
+  const { actualTheme } = useTheme()
   const { bootTime, getSystemHealthStream } = useContext(WebsocketContext)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [systemHealth, setSystemHealth] = useState<SystemHealthData | null>(null)
@@ -934,6 +949,8 @@ export default function Home() {
   const [isPaused, setIsPaused] = useState(false)
   const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
+  
+  const isDark = actualTheme === 'dark'
   
   // 模態框狀態
   const [modalState, setModalState] = useState<{
@@ -1158,7 +1175,7 @@ export default function Home() {
   const quickNavigation = [
     {
       title: '網路流量監控',
-      description: '即時查看 IPv4/IPv6 流量統計和趨勢分析',
+      description: '查看 IPv4/IPv6 流量統計和趨勢分析',
       icon: faChartLine,
       color: 'bg-blue-500',
       href: '/dashboard',
@@ -1193,16 +1210,16 @@ export default function Home() {
   if (isLoading && !systemHealth) {
     return (
       <>
-          <Head>
-              <title>Dashboard - NetGuardia</title>
-          </Head>
-          <Layout>
-              <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
-                  <div className="flex flex-col items-center space-y-4">
-                      <LoadingSpinner />
-                  </div>
-              </div>
-          </Layout>
+        <Head>
+            <title>Dashboard - NetGuardia</title>
+        </Head>
+        <Layout>
+            <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
+                <div className="flex flex-col items-center space-y-4">
+                    <LoadingSpinner />
+                </div>
+            </div>
+        </Layout>
       </>
     )
   }
@@ -1233,10 +1250,10 @@ export default function Home() {
         >
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                 歡迎使用 NetGuardia
               </h1>
-              <p className="text-gray-600">
+              <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                 網路安全監控系統 - 保護您的網路環境，提供全面的安全監控
               </p>
             </div>
@@ -1244,12 +1261,14 @@ export default function Home() {
             {/* 系統狀態控制 */}
             <div className="flex items-center space-x-4">
               {/* 系統狀態指示器 */}
-              <div className="bg-white rounded-lg shadow-md px-3 py-1 flex items-center">
+              <div className={`rounded-lg shadow-md px-3 py-1 flex items-center ${
+                isDark ? 'bg-gray-600' : 'bg-white'
+              }`}>
                 <div className={`w-3 h-3 rounded-full mr-2 ${
                   error ? 'bg-red-500' : 
                   systemHealth ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'
                 }`}></div>
-                <span className="text-sm font-medium text-gray-700">
+                <span className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
                   {error ? '系統錯誤' : systemHealth ? '系統正常' : '連接中'}
                 </span>
               </div>
@@ -1278,7 +1297,7 @@ export default function Home() {
               
               {/* 最後更新時間 */}
               {lastUpdateTime && (
-                <div className="text-xs text-gray-500">
+                <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     最後更新: {lastUpdateTime.toLocaleTimeString()}
                 </div>
               )}
@@ -1291,11 +1310,15 @@ export default function Home() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6"
+            className={`border rounded-lg p-4 mb-6 ${
+              isDark 
+                ? 'bg-red-900/20 border-red-800 text-red-300' 
+                : 'bg-red-50 border-red-200 text-red-700'
+            }`}
           >
             <div className="flex items-center">
               <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-500 mr-2" />
-              <span className="text-red-700 font-medium">系統狀態載入失敗: {error}</span>
+              <span className="font-medium">系統狀態載入失敗: {error}</span>
             </div>
           </motion.div>
         )}
@@ -1323,9 +1346,9 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.0 }}
-              className="bg-white rounded-lg shadow-md p-6"
+              className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
             >
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+              <h3 className={`text-lg font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                 <FontAwesomeIcon icon={faServer} className="mr-2 text-blue-600" />
                 系統資訊
               </h3>
@@ -1334,37 +1357,37 @@ export default function Home() {
                 {/* 基本系統資訊 */}
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <span className="text-gray-600">系統資料</span>
-                    <span className="font-medium">{systemHealth.system_info.os_name} {systemHealth.system_info.os_version} ({systemHealth.system_info.architecture}, {systemHealth.system_info.kernel_version})</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>系統</span>
+                    <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.system_info.os_name} {systemHealth.system_info.os_version} ({systemHealth.system_info.architecture}, {systemHealth.system_info.kernel_version})</span>
                   </div>
                   {systemHealth.cpu_details && (
                     <>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">CPU 型號</span>
-                        <span className="font-medium">{systemHealth.cpu_details.cpu_brand}</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 型號</span>
+                        <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.cpu_brand}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">CPU 核心</span>
-                        <span className="font-medium">{systemHealth.cpu_details.core_count}</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 核心</span>
+                        <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.core_count}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">CPU 頻率</span>
-                        <span className="font-medium">{systemHealth.cpu_details.cpu_frequency} MHz</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 頻率</span>
+                        <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.cpu_frequency} MHz</span>
                       </div>
                     </>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-gray-600">RAM 大小</span>
-                    <span className="font-medium">{formatBytes(systemHealth.memory_usage.total)}</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>RAM 大小</span>
+                    <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(systemHealth.memory_usage.total)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">系統時間</span>
-                    <span className="font-medium">{new Date(systemHealth.timestamp * 1000).toLocaleString('zh-TW')}</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>系統時間</span>
+                    <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{new Date(systemHealth.timestamp * 1000).toLocaleString('zh-TW')}</span>
                   </div>
                   {systemHealth.uptime_seconds && (
                     <div className="flex justify-between">
-                      <span className="text-gray-600">運行時間</span>
-                      <span className="font-medium">{formatUptimeFromSeconds(systemHealth.uptime_seconds)}</span>
+                      <span className={isDark ? 'text-white' : 'text-gray-600'}>運行時間</span>
+                      <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatUptimeFromSeconds(systemHealth.uptime_seconds)}</span>
                     </div>
                   )}
                 </div>
@@ -1388,7 +1411,7 @@ export default function Home() {
           transition={{ delay: 1.2 }}
           className="mb-8"
         >
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">快速導航</h2>
+          <h2 className={`text-2xl font-bold mb-6 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>快速導航</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {quickNavigation.map((item, index) => (
               <motion.div
@@ -1400,7 +1423,9 @@ export default function Home() {
                 className="group"
               >
                 <Link href={item.href}>
-                  <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border-l-4 border-transparent hover:border-blue-500">
+                  <div className={`rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border-l-4 border-transparent hover:border-blue-500 ${
+                    isDark ? 'bg-gray-600' : 'bg-white'
+                  }`}>
                     <div className="flex items-start justify-between mb-4">
                       <div className={`${item.color} p-3 rounded-lg group-hover:scale-110 transition-transform duration-300`}>
                         <FontAwesomeIcon icon={item.icon} className="text-white text-xl" />
@@ -1409,10 +1434,12 @@ export default function Home() {
                         {item.badge}
                       </span>
                     </div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
+                    <h3 className={`text-lg font-semibold mb-2 group-hover:text-blue-600 transition-colors ${
+                      isDark ? 'text-gray-300' : 'text-gray-900'
+                    }`}>
                       {item.title}
                     </h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">
+                    <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                       {item.description}
                     </p>
                   </div>

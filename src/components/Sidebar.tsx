@@ -1,4 +1,4 @@
-// src/components/Sidebar.tsx - 使用 Tailwind CSS 版本
+// src/components/Sidebar.tsx - 深色模式版本
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -12,6 +12,8 @@ import {
   faBars,
   faHome
 } from '@fortawesome/free-solid-svg-icons'
+import { useTheme } from '../providers/ThemeProvider'
+import ThemeToggle from './ThemeToggle'
 
 interface MenuItem {
   href: string
@@ -40,11 +42,11 @@ const menuItems: MenuItem[] = [
     icon: faShieldAlt, 
     label: 'Access Control'
   },
-  { 
-    href: '/ai-detection', 
-    icon: faRobot, 
-    label: 'AI Detection'
-  }
+  // { 
+  //   href: '/ai-detection', 
+  //   icon: faRobot, 
+  //   label: 'AI Detection'
+  // }
 ]
 
 interface SidebarProps {
@@ -53,6 +55,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const router = useRouter()
+  const { actualTheme } = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   const toggleSidebar = () => {
@@ -77,18 +80,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
     collapsed: { x: -10, opacity: 0 }
   }
 
+  // 深色模式樣式
+  const isDark = actualTheme === 'dark'
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className={`flex min-h-screen transition-colors duration-300 ${
+      isDark ? 'bg-gray-900' : 'bg-gray-100'
+    }`}>
       {/* Sidebar */}
       <motion.aside
-        className="fixed top-0 left-0 h-screen bg-gradient-to-br from-slate-800 to-slate-700 text-white flex flex-col shadow-lg z-50 overflow-hidden"
+        className={`fixed top-0 left-0 h-screen flex flex-col shadow-xl z-50 overflow-hidden transition-colors duration-300 ${
+          isDark 
+            ? 'bg-gray-600 text-gray-100' 
+            : 'bg-slate-800 text-white'
+        }`}
         initial="expanded"
         animate={isCollapsed ? "collapsed" : "expanded"}
         variants={sidebarVariants}
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
         {/* Sidebar Header */}
-        <div className="flex items-center justify-between p-4 border-b border-white/10 min-h-[70px]">
+        <div className={`flex items-center justify-between p-4 min-h-[70px] border-b transition-colors duration-300 ${
+          isDark ? 'border-gray-700' : 'border-white/10'
+        }`}>
           {!isCollapsed && (
             <Link href="/" className="no-underline text-inherit">
               <motion.h1
@@ -104,7 +118,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
           )}
           <button 
             onClick={toggleSidebar} 
-            className="bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center w-10 h-10 hover:bg-white/10 transition-colors duration-200"
+            className={`bg-transparent border-none cursor-pointer p-2 rounded-md flex items-center justify-center w-10 h-10 transition-colors duration-200 ${
+              isDark 
+                ? 'text-gray-300 hover:bg-gray-700' 
+                : 'text-white hover:bg-white/10'
+            }`}
           >
             <FontAwesomeIcon icon={faBars} />
           </button>
@@ -124,7 +142,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                 }
                 ${isActive(item.href) 
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  : (isDark 
+                      ? 'text-gray-400 hover:bg-gray-700 hover:text-gray-200' 
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    )
                 }
               `}
             >
@@ -145,6 +166,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
             </Link>
           ))}
         </nav>
+
+        {/* Theme Toggle - 放在 Sidebar 底部 */}
+        <div className={`mt-auto border-t transition-colors duration-300 ${
+          isDark ? 'border-gray-700' : 'border-white/10'
+        }`}>
+          <ThemeToggle isCollapsed={isCollapsed} />
+        </div>
       </motion.aside>
       
       {/* Main Content */}

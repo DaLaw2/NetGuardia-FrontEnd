@@ -18,29 +18,27 @@ const nextConfig = {
     //     // localeDetection: true, // 自動偵測語言
     // },
     
-    transpilePackages: [
-        '@fortawesome/react-fontawesome',
-        '@fortawesome/fontawesome-svg-core',
-        '@fortawesome/free-solid-svg-icons',
-        '@fortawesome/free-regular-svg-icons',
-        '@fortawesome/free-brands-svg-icons',
-    ],
+    // transpilePackages: [
+    //     '@fortawesome/react-fontawesome',
+    //     '@fortawesome/fontawesome-svg-core',
+    //     '@fortawesome/free-solid-svg-icons',
+    //     '@fortawesome/free-regular-svg-icons',
+    //     '@fortawesome/free-brands-svg-icons',
+    // ],
 
-    webpack: (config, { isServer }) => {
-        // 修復 FontAwesome 的導入問題
-        config.resolve.fallback = {
-            ...config.resolve.fallback,
-            fs: false,
-        };
+    // webpack: (config, { isServer }) => {
+    //     config.resolve.fallback = {
+    //         ...config.resolve.fallback,
+    //         fs: false,
+    //     };
 
-        // 處理 JSON 導入問題
-        config.module.rules.push({
-            test: /\.json$/,
-            type: 'json'
-        });
+    //     config.module.rules.push({
+    //         test: /\.json$/,
+    //         type: 'json'
+    //     });
 
-        return config;
-    },
+    //     return config;
+    // },
 };
 
 module.exports = nextConfig;
