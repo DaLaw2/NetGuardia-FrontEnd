@@ -227,19 +227,19 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>處理器型號:</span>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Processor model:</span>
                     <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_brand}</div>
                   </div>
                   <div>
-                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>核心數量:</span>
-                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.core_count} 核心</div>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Number of cores:</span>
+                    <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.core_count} cores</div>
                   </div>
                   <div>
-                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>基礎頻率:</span>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Base frequency:</span>
                     <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_frequency} MHz</div>
                   </div>
                   <div>
-                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>總體使用率:</span>
+                    <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Overall usage:</span>
                     <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{systemHealth.cpu_details?.cpu_usage.toFixed(1)}%</div>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                   <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                     <FontAwesomeIcon icon={faTachometerAlt} className={`mr-2 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} />
-                    各核心使用率
+                    Usage per core
                   </h4>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {systemHealth.cpu_details.cores.map((core) => {
@@ -262,7 +262,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                         <div key={core.core_id} className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
                           <div className="flex justify-between items-center mb-2">
                             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                              核心 {core.core_id}
+                              Core {core.core_id}
                             </span>
                             <span className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
                               {usage.toFixed(1)}%
@@ -295,13 +295,13 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                   <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                     <FontAwesomeIcon icon={faWeight} className={`mr-2 ${isDark ? 'text-yellow-400' : 'text-yellow-900'}`} />
-                    系統負載平均值
+                    System load average
                   </h4>
                   <div className="grid grid-cols-3 gap-4">
                     {[
-                      { label: '1分鐘', value: systemHealth.load_average.one_minute },
-                      { label: '5分鐘', value: systemHealth.load_average.five_minute },
-                      { label: '15分鐘', value: systemHealth.load_average.fifteen_minute }
+                      { label: '1 minute', value: systemHealth.load_average.one_minute },
+                      { label: '5 minutes', value: systemHealth.load_average.five_minute },
+                      { label: '15 minutes', value: systemHealth.load_average.fifteen_minute }
                     ].map((load) => {
                       const status = getStatusFromValue(load.value, 'load')
                       const statusColors = getStatusColor(status)
@@ -322,7 +322,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                               ></div>
                             </div>
                             <div className={`text-xs px-2 py-1 rounded-full ${statusColors.bgColor} ${statusColors.color}`}>
-                              {status === 'good' ? '正常' : status === 'warning' ? '警告' : '超載'}
+                              {status === 'good' ? 'Normal' : status === 'warning' ? 'Warning' : 'Overloaded'}
                             </div>
                         </div>
                       )
@@ -333,7 +333,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                   <div className={`text-center py-8 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
-                    <p>系統負載資料不可用</p>
+                    <p>System load data unavailable</p>
                   </div>
                 </div>
               )}
@@ -351,7 +351,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
         const swapPercent = swapTotal > 0 ? (swapUsed / swapTotal) * 100 : 0
 
         return {
-          title: '記憶體詳細資訊',
+          title: 'Memory Details',
           icon: faMemory,
           color: 'text-green-600',
           content: (
@@ -360,7 +360,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
               <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                 <h4 className={`font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                   <FontAwesomeIcon icon={faMemory} className={`mr-2 ${isDark ? ' text-green-400' : ' text-green-900'}`} />
-                  實體記憶體 (RAM)
+                  Physical Memory (RAM)
                 </h4>
                 
                 {/* 記憶體使用率圓餅圖式進度條 */}
@@ -392,7 +392,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="text-center">
                         <div className={`text-xl font-bold ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{memoryPercent.toFixed(1)}%</div>
-                        <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>已使用</div>
+                        <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Used</div>
                       </div>
                     </div>
                   </div>
@@ -400,19 +400,19 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
-                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>總容量</div>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Total Capacity</div>
                     <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(memoryTotal)}</div>
                   </div>
                   <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
-                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>已使用</div>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Used</div>
                     <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{formatBytes(memoryUsed)}</div>
                   </div>
                   <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
-                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>可用</div>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Available</div>
                     <div className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{formatBytes(memoryAvailable)}</div>
                   </div>
                   <div className={`rounded-lg p-3 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
-                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>使用率</div>
+                    <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Usage</div>
                     <div className={`font-semibold ${
                       memoryPercent < 60 ? 'text-green-600' : 
                       memoryPercent < 85 ? 'text-yellow-600' : 'text-red-600'
@@ -428,12 +428,12 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                   <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                     <FontAwesomeIcon icon={faHdd} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
-                    交換空間 (Swap)
+                    Swap (Swap)
                   </h4>
                   
                   <div className="mb-3">
                     <div className="flex justify-between text-sm mb-2">
-                      <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>使用情況</span>
+                      <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Usage</span>
                       <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{swapPercent.toFixed(1)}%</span>
                     </div>
                     <div className={`w-full rounded-full h-3 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
@@ -449,11 +449,11 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                   
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
-                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>總計</div>
+                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Total Capacity</div>
                       <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(swapTotal)}</div>
                     </div>
                     <div className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
-                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>已使用</div>
+                      <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Used</div>
                       <div className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatBytes(swapUsed)}</div>
                     </div>
                   </div>
