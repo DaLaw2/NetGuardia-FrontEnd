@@ -478,7 +478,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
               <div className={`rounded-lg p-6 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                 <h4 className={`font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                   <FontAwesomeIcon icon={faThermometerHalf} className={`mr-2 ${isDark ? 'text-orange-400' : 'text-orange-900'}`} />
-                  當前系統溫度
+                  Current system temperature
                 </h4>
                 
                 {/* 溫度計顯示 */}
@@ -523,14 +523,14 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
               <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                 <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                   <FontAwesomeIcon icon={faInfoCircle} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
-                  溫度管理建議
+                  Temperature Management Suggestions
                 </h4>
 
                 <div className={`text-sm space-y-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                   {tempStatus === 'good' && (
                     <div className="flex items-start">
                       <FontAwesomeIcon icon={faCheckCircle} className="mr-2 mt-0.5 text-green-600" />
-                      <span>系統溫度正常，散熱良好</span>
+                      <span>System temperature is normal and cooling is good</span>
                     </div>
                   )}
                   
@@ -538,7 +538,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     <>
                       <div className="flex items-start">
                         <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-yellow-600" />
-                        <span>系統溫度偏高</span>
+                        <span>System temperature is high</span>
                       </div>
                     </>
                   )}
@@ -547,7 +547,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     <>
                       <div className="flex items-start">
                         <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-red-600" />
-                        <span>系統溫度過高，立即採取行動</span>
+                        <span>System temperature is critical, immediate action is required</span>
                       </div>
                     </>
                   )}
@@ -558,7 +558,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
         }
 
       default:
-        return { title: '', icon: faServer, color: 'text-gray-600', content: <div>無資料</div> }
+        return { title: '', icon: faServer, color: 'text-gray-600', content: <div>No Data</div> }
     }
   }
 
@@ -625,10 +625,10 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
     if (typeof metric.value !== 'number') return 0
     
     switch (metric.name) {
-      case 'CPU 使用率':
-      case '記憶體使用率':
+      case 'CPU usage':
+      case 'Memory usage':
         return metric.value
-      case '系統溫度':
+      case 'System temperature':
         // 溫度以100°C為最大值計算百分比
         return Math.min((metric.value / 100) * 100, 100)
       default:
@@ -641,20 +641,20 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
     if (!systemHealth) return ''
     
     switch (metric.name) {
-      case 'CPU 使用率':
-        return `處理器負載: ${systemHealth.cpu_details?.cpu_usage.toFixed(1)}%\n狀態: ${metric.status === 'good' ? '正常' : metric.status === 'warning' ? '警告' : '緊急'}`
-      case '記憶體使用率':
-        return `總記憶體: ${formatBytes(systemHealth.memory_usage.total)}\n已使用: ${formatBytes(systemHealth.memory_usage.used)}\n可用記憶體: ${formatBytes(systemHealth.memory_usage.available)}\n使用率: ${systemHealth.memory_usage.usage_percent.toFixed(1)}%`
-      case '系統溫度':
-        return `當前溫度: ${systemHealth.temperature.toFixed(1)}°C\n狀態: ${metric.status === 'good' ? '正常運行' : metric.status === 'warning' ? '溫度偏高' : '溫度過高'}`
+      case 'CPU usage':
+        return `Processor Load: ${systemHealth.cpu_details?.cpu_usage.toFixed(1)}%\nStatus: ${metric.status === 'good' ? 'Normal' : metric.status === 'warning' ? 'Warning' : 'Critical'}`
+      case 'Memory usage':
+        return `Total Memory: ${formatBytes(systemHealth.memory_usage.total)}\nUsed: ${formatBytes(systemHealth.memory_usage.used)}\nAvailable Memory: ${formatBytes(systemHealth.memory_usage.available)}\nUsage: ${systemHealth.memory_usage.usage_percent.toFixed(1)}%`
+      case 'System temperature':
+        return `Current Temperature: ${systemHealth.temperature.toFixed(1)}°C\nStatus: ${metric.status === 'good' ? 'Normal' : metric.status === 'warning' ? 'High' : 'Critical'}`
       default:
         return metric.description || ''
     }
   }
 
   const progressPercentage = getProgressPercentage()
-  const hasProgressBar = metric.name.includes('使用率') || metric.name.includes('溫度')
-  const isClickable = ['CPU 使用率', '記憶體使用率', '系統溫度'].includes(metric.name)
+  const hasProgressBar = metric.name.includes('usage') || metric.name.includes('temperature')
+  const isClickable = ['CPU usage', 'Memory usage', 'System temperature'].includes(metric.name)
 
   return (
     <motion.div
@@ -755,11 +755,11 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
       >
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
           <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-yellow-600" />
-          系統負載平均值
+          System Load Average
         </h3>
         <div className="text-center text-gray-500 py-8">
           <FontAwesomeIcon icon={faExclamationCircle} className="text-4xl mb-2" />
-          <p>系統負載資料不可用</p>
+          <p>System load data is not available</p>
         </div>
       </motion.div>
     )
@@ -767,28 +767,28 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
 
   const loadMetrics = [
     { 
-      label: '1分鐘', 
+      label: '1 minute', 
       value: loadAverage.one_minute, 
       color: getStatusFromValue(loadAverage.one_minute, 'load') 
     },
     { 
-      label: '5分鐘', 
+      label: '5 minutes', 
       value: loadAverage.five_minute, 
       color: getStatusFromValue(loadAverage.five_minute, 'load') 
     },
     { 
-      label: '15分鐘', 
+      label: '15 minutes', 
       value: loadAverage.fifteen_minute, 
       color: getStatusFromValue(loadAverage.fifteen_minute, 'load') 
     }
   ]
 
   const getLoadDescription = (value: number): string => {
-    if (value < 0.5) return '系統空閒'
-    if (value < 1.0) return '負載正常'
-    if (value < 1.5) return '負載較高'
-    if (value < 2.0) return '負載很高'
-    return '系統超載'
+    if (value < 0.5) return 'System Idle'
+    if (value < 1.0) return 'Load Normal'
+    if (value < 1.5) return 'Load High'
+    if (value < 2.0) return 'Load Very High'
+    return 'System Overloaded'
   }
 
   const getBarWidth = (value: number): number => {
@@ -805,7 +805,7 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
     >
       <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
         <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-yellow-600" />
-        系統負載平均值
+        System Load Average
       </h3>
       
       <div className="space-y-4">
@@ -867,9 +867,9 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
   const { actualTheme } = useTheme();
   const isDark = actualTheme === 'dark';
   const interfaces = [
-    { key: 'ingress', name: '入口網路', icon: faArrowDown, color: 'text-blue-600' },
-    { key: 'egress', name: '出口網路', icon: faArrowUp, color: 'text-green-600' },
-    { key: 'management', name: '管理網路', icon: faDesktop, color: 'text-purple-600' }
+    { key: 'ingress', name: 'Ingress Network', icon: faArrowDown, color: 'text-blue-600' },
+    { key: 'egress', name: 'Egress Network', icon: faArrowUp, color: 'text-green-600' },
+    { key: 'management', name: 'Management Network', icon: faDesktop, color: 'text-purple-600' }
   ]
 
   return (
@@ -881,7 +881,7 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
     >
       <h3 className={`text-lg font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
         <FontAwesomeIcon icon={faWifi} className="mr-2 text-blue-600" />
-        網路介面狀態
+        Network Interface Status
       </h3>
       
       <div className="space-y-4">
@@ -912,21 +912,21 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
               
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <div className={isDark ? 'text-white' : 'text-gray-600'}>接收</div>
+                  <div className={isDark ? 'text-white' : 'text-gray-600'}>Received</div>
                   <div className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(stats.bytes_received)}</div>
-                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_received.toLocaleString()} 封包</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_received.toLocaleString()} packets</div>
                 </div>
                 <div>
-                  <div className={isDark ? 'text-white' : 'text-gray-600'}>傳送</div>
+                  <div className={isDark ? 'text-white' : 'text-gray-600'}>Transmitted</div>
                   <div className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(stats.bytes_transmitted)}</div>
-                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_transmitted.toLocaleString()} 封包</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_transmitted.toLocaleString()} packets</div>
                 </div>
               </div>
               
               {hasErrors && (
                 <div className="mt-2 pt-2 border-t border-gray-200">
                   <div className="text-sm text-yellow-600">
-                    錯誤: 接收 {stats.errors_received}, 傳送 {stats.errors_transmitted}
+                    Errors: Received {stats.errors_received}, Transmitted {stats.errors_transmitted}
                   </div>
                 </div>
               )}
@@ -1049,7 +1049,7 @@ export default function Home() {
   // WebSocket 訂閱效果
   useEffect(() => {
     if (!getSystemHealthStream) {
-      setError('WebSocket 服務不可用')
+      setError('WebSocket service unavailable')
       setIsLoading(false)
       return
     }
@@ -1066,7 +1066,7 @@ export default function Home() {
       error: (error: any) => {
         console.error("System health WebSocket error:", error)
         setConnectionStatus('error')
-        setError('WebSocket 連接失敗')
+        setError('WebSocket connection failed')
         setIsLoading(false)
       }
     })
@@ -1111,34 +1111,34 @@ export default function Home() {
 
     const metrics: HealthMetric[] = [
       {
-        name: 'CPU 使用率',
+        name: 'CPU Usage',
         value: cpuUsage,
         unit: '%',
         status: getStatusFromValue(cpuUsage, 'cpu'),
         icon: faMicrochip,
         color: 'bg-blue-500',
         bgColor: 'bg-blue-50',
-        description: `處理器負載`
+        description: `Processor Load`
       },
       {
-        name: '記憶體使用率',
+        name: 'Memory Usage',
         value: memoryUsage,
         unit: '%',
         status: getStatusFromValue(memoryUsage, 'memory'),
         icon: faMemory,
         color: 'bg-green-500',
         bgColor: 'bg-green-50',
-        description: `已用 ${formatBytes(systemHealth.memory_usage.used)} / ${formatBytes(systemHealth.memory_usage.total)}`
+        description: `Used ${formatBytes(systemHealth.memory_usage.used)} / ${formatBytes(systemHealth.memory_usage.total)}`
       },
       {
-        name: '系統溫度',
+        name: 'System Temperature',
         value: temperature,
         unit: '°C',
         status: getStatusFromValue(temperature, 'temperature'),
         icon: faThermometerHalf,
         color: 'bg-orange-500',
         bgColor: 'bg-orange-50',
-        description: '硬體溫度'
+        description: 'Hardware Temperature'
       }
     ]
 
@@ -1150,13 +1150,13 @@ export default function Home() {
     let type: 'cpu' | 'memory' | 'temperature' | null = null
     
     switch (metricName) {
-      case 'CPU 使用率':
+      case 'CPU Usage':
         type = 'cpu'
         break
-      case '記憶體使用率':
+      case 'Memory Usage':
         type = 'memory'
         break
-      case '系統溫度':
+      case 'System Temperature':
         type = 'temperature'
         break
       default:
@@ -1174,37 +1174,37 @@ export default function Home() {
   // 快速導航項目
   const quickNavigation = [
     {
-      title: '網路流量監控',
-      description: '查看 IPv4/IPv6 流量統計和趨勢分析',
+      title: 'Network Traffic Monitoring',
+      description: 'View IPv4/IPv6 traffic statistics and trend analysis',
       icon: faChartLine,
       color: 'bg-blue-500',
       href: '/dashboard',
-      badge: '即時'
+      badge: 'Real-time'
     },
     {
-      title: '統計分析',
-      description: '深度分析網路使用模式和性能指標',
+      title: 'Statistics Analysis',
+      description: 'In-depth analysis of network usage patterns and performance metrics',
       icon: faDatabase,
       color: 'bg-green-500',
       href: '/statistics',
-      badge: '分析'
+      badge: 'Analysis'
     },
     {
-      title: '存取控制',
-      description: '管理 IP 白名單、黑名單和防火牆規則',
+      title: 'Access Control',
+      description: 'Manage IP whitelists, blacklists, and firewall rules',
       icon: faLock,
       color: 'bg-red-500',
       href: '/access-control',
-      badge: '安全'
+      badge: 'Security'
     },
-    {
-      title: 'AI 威脅檢測',
-      description: '智能檢測異常行為和潛在網路威脅',
-      icon: faRobot,
-      color: 'bg-purple-500',
-      href: '/ai-detection',
-      badge: 'AI'
-    }
+    // {
+    //   title: 'AI Threat Detection',
+    //   description: 'Intelligent detection of abnormal behavior and potential network threats',
+    //   icon: faRobot,
+    //   color: 'bg-purple-500',
+    //   href: '/ai-detection',
+    //   badge: 'AI'
+    // }
   ]
 
   if (isLoading && !systemHealth) {
@@ -1227,8 +1227,8 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>NetGuardia - 網路安全監控系統</title>
-        <meta name="description" content="NetGuardia 網路安全監控系統主頁" />
+        <title>NetGuardia - Network Security Monitoring System</title>
+        <meta name="description" content="NetGuardia - Network Security Monitoring System" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -1251,10 +1251,10 @@ export default function Home() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                歡迎使用 NetGuardia
+                Welcome to NetGuardia
               </h1>
               <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                網路安全監控系統 - 保護您的網路環境，提供全面的安全監控
+                Network Security Monitoring System - Protecting your network environment with comprehensive security monitoring
               </p>
             </div>
             
@@ -1269,7 +1269,7 @@ export default function Home() {
                   systemHealth ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'
                 }`}></div>
                 <span className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                  {error ? '系統錯誤' : systemHealth ? '系統正常' : '連接中'}
+                  {error ? 'System Error' : systemHealth ? 'System Normal' : 'Connecting'}
                 </span>
               </div>
               
@@ -1283,7 +1283,7 @@ export default function Home() {
                 }`}
               >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                {isPaused ? "恢復" : "暫停"}
+                {isPaused ? "Resume" : "Pause"}
               </button>
               
               {/* 手動更新按鈕 */}
@@ -1292,13 +1292,13 @@ export default function Home() {
                   className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
               >
                   <FontAwesomeIcon icon={faRefresh} className="text-xs" />
-                  <span>更新</span>
+                  <span>Update</span>
               </button>
               
               {/* 最後更新時間 */}
               {lastUpdateTime && (
                 <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                    最後更新: {lastUpdateTime.toLocaleTimeString()}
+                    Last Updated: {lastUpdateTime.toLocaleTimeString()}
                 </div>
               )}
             </div>
@@ -1318,7 +1318,7 @@ export default function Home() {
           >
             <div className="flex items-center">
               <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-500 mr-2" />
-              <span className="font-medium">系統狀態載入失敗: {error}</span>
+              <span className="font-medium">System status loading failed: {error}</span>
             </div>
           </motion.div>
         )}
@@ -1350,43 +1350,43 @@ export default function Home() {
             >
               <h3 className={`text-lg font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                 <FontAwesomeIcon icon={faServer} className="mr-2 text-blue-600" />
-                系統資訊
+                System Information
               </h3>
               
               <div className="max-h-60 overflow-y-auto pr-2 space-y-4">
                 {/* 基本系統資訊 */}
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <span className={isDark ? 'text-white' : 'text-gray-600'}>系統</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>System</span>
                     <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.system_info.os_name} {systemHealth.system_info.os_version} ({systemHealth.system_info.architecture}, {systemHealth.system_info.kernel_version})</span>
                   </div>
                   {systemHealth.cpu_details && (
                     <>
                       <div className="flex justify-between">
-                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 型號</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU Model</span>
                         <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.cpu_brand}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 核心</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU Cores</span>
                         <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.core_count}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU 頻率</span>
+                        <span className={isDark ? 'text-white' : 'text-gray-600'}>CPU Frequency</span>
                         <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{systemHealth.cpu_details.cpu_frequency} MHz</span>
                       </div>
                     </>
                   )}
                   <div className="flex justify-between">
-                    <span className={isDark ? 'text-white' : 'text-gray-600'}>RAM 大小</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>RAM Size</span>
                     <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatBytes(systemHealth.memory_usage.total)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className={isDark ? 'text-white' : 'text-gray-600'}>系統時間</span>
+                    <span className={isDark ? 'text-white' : 'text-gray-600'}>System Time</span>
                     <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{new Date(systemHealth.timestamp * 1000).toLocaleString('zh-TW')}</span>
                   </div>
                   {systemHealth.uptime_seconds && (
                     <div className="flex justify-between">
-                      <span className={isDark ? 'text-white' : 'text-gray-600'}>運行時間</span>
+                      <span className={isDark ? 'text-white' : 'text-gray-600'}>Uptime</span>
                       <span className={`font-medium ${isDark ? 'text-white' : 'text-gray-600'}`}>{formatUptimeFromSeconds(systemHealth.uptime_seconds)}</span>
                     </div>
                   )}
@@ -1411,7 +1411,7 @@ export default function Home() {
           transition={{ delay: 1.2 }}
           className="mb-8"
         >
-          <h2 className={`text-2xl font-bold mb-6 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>快速導航</h2>
+          <h2 className={`text-2xl font-bold mb-6 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Quick Navigation</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {quickNavigation.map((item, index) => (
               <motion.div

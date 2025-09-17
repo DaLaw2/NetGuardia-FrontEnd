@@ -1,7 +1,7 @@
 let httpProtocol = "http";
 let websocketProtocol = "ws";
 const hostname = "140.130.34.65";
-const port = 59182;
+const port = 2048;
 export const host = `${hostname}:${port}`;
 export const siteUrl = `${httpProtocol}://${host}`
 
