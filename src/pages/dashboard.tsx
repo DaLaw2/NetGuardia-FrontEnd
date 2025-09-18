@@ -24,13 +24,13 @@ import echarts from 'echarts'
 
 // 更新频率選項 (毫秒)
 const UPDATE_INTERVALS = [
-    { label: "即時", value: 0 },
-    { label: "0.5秒", value: 500 },
-    { label: "1秒", value: 1000 },
-    { label: "2秒", value: 2000 },
-    { label: "3秒", value: 3000 },
-    { label: "5秒", value: 5000 },
-    { label: "10秒", value: 10000 }
+    { label: "immediate", value: 0 },
+    { label: "0.5s", value: 500 },
+    { label: "1s", value: 1000 },
+    { label: "2s", value: 2000 },
+    { label: "3s", value: 3000 },
+    { label: "5s", value: 5000 },
+    { label: "10s", value: 10000 }
 ];
 
 // 智能格式化位元組大小（返回数值和单位）
@@ -158,7 +158,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="text-xs" />
-                <span>{isPaused ? "恢復" : "暫停"}</span>
+                <span>{isPaused ? "resume" : "pause"}</span>
             </button>
             
             {/* 連接狀態和最後更新時間 */}
@@ -174,15 +174,15 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                         connectionStatus === 'connected' && isPaused ? 'text-yellow-600' :
                         connectionStatus === 'connecting' ? 'text-yellow-600' : 'text-red-600'
                     }`}>
-                        {isPaused ? '已暫停' :
-                         connectionStatus === 'connected' ? `每 ${updateInterval === 0 ? '即時' : updateInterval/1000 + 's'} 更新` : 
-                         connectionStatus === 'connecting' ? '連線中...' : '連線失敗'}
+                        {isPaused ? 'paused' :
+                         connectionStatus === 'connected' ? `Update every ${updateInterval === 0 ? 'immediate' : updateInterval/1000 + 's'}` : 
+                         connectionStatus === 'connecting' ? 'connecting...' : 'connection failed'}
                     </span>
                 </div>
                 
                 {lastUpdateTime && !isPaused && (
                     <div className="text-xs text-gray-500">
-                        最後更新: {lastUpdateTime.toLocaleTimeString()}
+                        Last update: {lastUpdateTime.toLocaleTimeString()}
                     </div>
                 )}
             </div>
@@ -272,7 +272,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             animationDelayUpdate: 0, // 無延迟更新
                         
             title: {
-                text: title + (isPaused ? ' (已暫停)' : ''),
+                text: title + (isPaused ? ' (paused)' : ''),
                 left: 'center',
                 textStyle: {
                     fontSize: 16,
@@ -293,21 +293,21 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                     color: '#fff'
                 },
                 formatter: function(params: any) {
-                    let result = `時間: ${params[0].name}<br/>`
+                    let result = `Time: ${params[0].name}<br/>`
                     let totalTraffic = 0
                     params.forEach((param: any) => {
                         const value = typeof param.value === 'number' ? param.value : 0
                         result += `${param.seriesName}: ${value.toFixed(2)} ${unit}<br/>`
                         totalTraffic += value
                     })
-                    result += `<b>總流量: ${totalTraffic.toFixed(2)} ${unit}</b>`
+                    result += `<b>Total traffic: ${totalTraffic.toFixed(2)} ${unit}</b>`
                     return result
                 }
             },
             legend: {
                 data: [
-                    `${type.toUpperCase()} 來源流量`,
-                    `${type.toUpperCase()} 目標流量`
+                    `${type.toUpperCase()} Ingress Traffic`,
+                    `${type.toUpperCase()} Egress Traffic`
                 ],
                 top: 30,
                 textStyle: {
@@ -360,7 +360,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             },
             series: [
                 {
-                    name: `${type.toUpperCase()} 來源流量`,
+                    name: `${type.toUpperCase()} Ingress Traffic`,
                     type: 'line',
                     stack: 'Total',
                     smooth: false,
@@ -381,7 +381,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                     animation: false
                 },
                 {
-                    name: `${type.toUpperCase()} 目標流量`,
+                    name: `${type.toUpperCase()} Egress Traffic`,
                     type: 'line',
                     stack: 'Total',
                     smooth: false,
@@ -728,7 +728,7 @@ const Dashboard: React.FC = () => {
     // 統計卡片資料
     const statsCards = [
         {
-            title: 'IPv4 來源流量',
+            title: 'IPv4 Ingress Traffic',
             value: formatBytes(trafficData.ipv4.ingressSource),
             icon: faGlobe,
             color: 'from-blue-500 to-blue-600',
@@ -736,7 +736,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-blue-50'
         },
         {
-            title: 'IPv4 目標流量',
+            title: 'IPv4 Egress Traffic',
             value: formatBytes(trafficData.ipv4.egressSource),
             icon: faNetworkWired,
             color: 'from-red-500 to-red-600',
@@ -744,7 +744,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-red-50'
         },
         {
-            title: 'IPv6 來源流量',
+            title: 'IPv6 Ingress Traffic',
             value: formatBytes(trafficData.ipv6.ingressSource),
             icon: faGlobe,
             color: 'from-green-500 to-green-600',
@@ -752,7 +752,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-green-50'
         },
         {
-            title: 'IPv6 目標流量',
+            title: 'IPv6 Egress Traffic',
             value: formatBytes(trafficData.ipv6.egressSource),
             icon: faNetworkWired,
             color: 'from-yellow-500 to-yellow-600',
@@ -790,13 +790,13 @@ const Dashboard: React.FC = () => {
                             <div className="text-red-500 text-6xl mb-4">
                                 <FontAwesomeIcon icon={faServer} />
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-2">連線錯誤</h2>
-                            <p className="text-gray-600 mb-4">無法建立 WebSocket 連線，請檢查網路狀態</p>
-                            <button 
-                                onClick={() => window.location.reload()} 
+                            <h2 className="text-2xl font-bold text-gray-800 mb-2">Connection Error</h2>
+                            <p className="text-gray-600 mb-4">Unable to establish WebSocket connection. Please check your network status.</p>
+                            <button
+                                onClick={() => window.location.reload()}
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                             >
-                                重新載入
+                                Reload
                             </button>
                         </div>
                     </div>
@@ -809,7 +809,7 @@ const Dashboard: React.FC = () => {
         <>
             <Head>
                 <title>Dashboard - NetGuardia</title>
-                <meta name="description" content="NetGuardia 網路流量監控儀表板" />
+                <meta name="description" content="NetGuardia Network Traffic Monitoring Dashboard" />
             </Head>
 
             <Layout>
@@ -822,10 +822,10 @@ const Dashboard: React.FC = () => {
                     <div className="flex items-center justify-between">
                         <div>
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                                網路流量監控
+                                Network Traffic Monitoring
                             </h1>
                             <p className="text-gray-600">
-                                即時監控 IPv4 和 IPv6 網路流量狀態
+                                Real-time monitoring of IPv4 and IPv6 network traffic status
                             </p>
                         </div>
                         
@@ -834,15 +834,15 @@ const Dashboard: React.FC = () => {
                             {/* API 時間範圍控制 */}
                             <div className="flex items-center space-x-2">
                                 <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                                <label className="text-sm text-gray-600">時間範圍:</label>
+                                <label className="text-sm text-gray-600">Time Range:</label>
                                 <select 
                                     value={apiTimeRange}
                                     onChange={(e) => setApiTimeRange(e.target.value)}
                                     className="text-sm border border-gray-300 rounded px-3 py-1 bg-white focus:outline-none focus:border-blue-500"
                                 >
-                                    <option value="1min">1 分鐘</option>
-                                    <option value="10min">10 分鐘</option>
-                                    <option value="1hour">1 小時</option>
+                                    <option value="1min">1 Minute</option>
+                                    <option value="10min">10 Minutes</option>
+                                    <option value="1hour">1 Hour</option>
                                 </select>
                             </div>
                             
@@ -882,7 +882,7 @@ const Dashboard: React.FC = () => {
                                     {isPaused && (
                                         <p className="text-xs text-yellow-600 mt-1 flex items-center space-x-1">
                                             <FontAwesomeIcon icon={faPause} className="text-xs" />
-                                            <span>已暫停</span>
+                                            <span>Paused</span>
                                         </p>
                                     )}
                                 </div>
@@ -910,17 +910,17 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-blue-600 mr-2" />
-                            <h2 className="text-xl font-semibold text-gray-900">IPv4 網路使用趨勢</h2>
+                            <h2 className="text-xl font-semibold text-gray-900">IPv4 Network Usage Trends</h2>
                             {isPaused && (
                                 <div className="ml-auto flex items-center space-x-1 text-yellow-600">
                                     <FontAwesomeIcon icon={faPause} className="text-sm" />
-                                    <span className="text-sm">已暫停</span>
+                                    <span className="text-sm">Paused</span>
                                 </div>
                             )}
                         </div>
                         <EChartsComponent 
                             data={trendDataIPv4} 
-                            title="IPv4 網路流量趨勢" 
+                            title="IPv4 Network Traffic Trends" 
                             type="ipv4"
                             isPaused={isPaused}
                         />
@@ -937,17 +937,17 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-green-600 mr-2" />
-                            <h2 className="text-xl font-semibold text-gray-900">IPv6 網路使用趨勢</h2>
+                            <h2 className="text-xl font-semibold text-gray-900">IPv6 Network Usage Trends</h2>
                             {isPaused && (
                                 <div className="ml-auto flex items-center space-x-1 text-yellow-600">
                                     <FontAwesomeIcon icon={faPause} className="text-sm" />
-                                    <span className="text-sm">已暫停</span>
+                                    <span className="text-sm">Paused</span>
                                 </div>
                             )}
                         </div>
                         <EChartsComponent 
                             data={trendDataIPv6} 
-                            title="IPv6 網路流量趨勢" 
+                            title="IPv6 Network Traffic Trends" 
                             type="ipv6"
                             isPaused={isPaused}
                         />

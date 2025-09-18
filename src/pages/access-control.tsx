@@ -133,7 +133,7 @@ const Modal: React.FC<ModalProps> = ({
                         onClick={onClose}
                         className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
                     >
-                        取消
+                        Cancel
                     </button>
                     {onSubmit && (
                         <button
@@ -343,17 +343,17 @@ const AccessControl: React.FC = () => {
     // 添加項目
     const handleAddItemSubmit = useCallback(async () => {
         if (!newIp.trim()) {
-            showNotification('請輸入有效的 IP 地址', 'error')
+            showNotification('Please enter a valid IP address', 'error')
             return
         }
 
         if (!validateIP(newIp.trim(), isIPv6)) {
-            showNotification(`請輸入有效的 ${isIPv6 ? 'IPv6' : 'IPv4'} 地址`, 'error')
+            showNotification(`Please enter a valid ${isIPv6 ? 'IPv6' : 'IPv4'} address`, 'error')
             return
         }
 
         if (!blockAllPorts && !validatePort(newPort)) {
-            showNotification('請輸入有效的端口號 (1-65535)', 'error')
+            showNotification('Please enter a valid port number (1-65535)', 'error')
             return
         }
 
@@ -371,7 +371,7 @@ const AccessControl: React.FC = () => {
                     `${newIp.trim()}:${portToSend}`,
                     () => {
                         showNotification(
-                            `成功添加: ${newIp.trim()}:${blockAllPorts ? '*' : portToSend}`, 
+                            `Successfully added: ${newIp.trim()}:${blockAllPorts ? '*' : portToSend}`,
                             'success'
                         )
                         setIsModalOpen(false)
@@ -383,7 +383,7 @@ const AccessControl: React.FC = () => {
                         resolve()
                     },
                     (error) => {
-                        showNotification(`添加失敗: ${error.message}`, 'error')
+                        showNotification(`Failed to add: ${error.message}`, 'error')
                         reject(error)
                     }
                 )
@@ -424,7 +424,7 @@ const AccessControl: React.FC = () => {
                     `${formattedIp}:${port}`,
                     () => {
                         showNotification(
-                            `成功刪除: ${formattedIp}:${port === "0" || port === 0 ? "*" : port}`, 
+                            `Successfully deleted: ${formattedIp}:${port === "0" || port === 0 ? "*" : port}`, 
                             'success'
                         )
                         // 更新当前資料
@@ -434,7 +434,7 @@ const AccessControl: React.FC = () => {
                         resolve()
                     },
                     (error) => {
-                        showNotification(`刪除失敗: ${error.message}`, 'error')
+                        showNotification(`Failed to delete: ${error.message}`, 'error')
                         setIsConfirmModalOpen(false)
                         setItemToDelete(null)
                         reject(error)
@@ -467,8 +467,8 @@ const AccessControl: React.FC = () => {
     return (
         <>
             <Head>
-                <title>存取控制 - NetGuardia</title>
-                <meta name="description" content="NetGuardia 存取控制管理 - IP 白名單與黑名單" />
+                <title>Access Control - NetGuardia</title>
+                <meta name="description" content="NetGuardia Access Control Management - IP Whitelist and Blacklist" />
             </Head>
 
             <Layout>
@@ -493,10 +493,10 @@ const AccessControl: React.FC = () => {
                         <div>
                             <h1 className="text-3xl font-bold text-gray-900 mb-2 flex items-center">
                                 <FontAwesomeIcon icon={faShieldAlt} className="mr-3 text-blue-600" />
-                                存取控制管理
+                                Access Control Management
                             </h1>
                             <p className="text-gray-600">
-                                管理 IPv4 和 IPv6 網路存取白名單與黑名單
+                                Manage IPv4 and IPv6 network access whitelists and blacklists
                             </p>
                         </div>
                     </div>
@@ -505,25 +505,25 @@ const AccessControl: React.FC = () => {
                 {/* 統計卡片 */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                     <StatsCard
-                        title="唯一 IP 數"
+                        title="Unique IPs"
                         value={stats.uniqueIPs}
                         icon={faGlobe}
                         color="bg-blue-500"
                     />
                     <StatsCard
-                        title="總規則數"
+                        title="Total Rules"
                         value={stats.totalEntries}
                         icon={faNetworkWired}
                         color="bg-green-500"
                     />
                     <StatsCard
-                        title="全端口規則"
+                        title="All Ports Rules"
                         value={stats.allPortsEntries}
                         icon={faFilter}
                         color="bg-purple-500"
                     />
                     <StatsCard
-                        title="特定端口規則"
+                        title="Specific Port Rules"
                         value={stats.specificPortEntries}
                         icon={faCheck}
                         color="bg-orange-500"
@@ -548,7 +548,7 @@ const AccessControl: React.FC = () => {
                                     type="text"
                                     value={searchTerm}
                                     onChange={handleSearchChange}
-                                    placeholder="搜索 IP 地址..."
+                                    placeholder="Search IP address..."
                                     className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                                 />
                             </div>
@@ -575,21 +575,21 @@ const AccessControl: React.FC = () => {
 
                         {/* 列表類型選擇 */}
                         <div className="flex items-center space-x-2">
-                            <span className="text-sm font-medium text-gray-600">列表類型:</span>
+                            <span className="text-sm font-medium text-gray-600">List Type:</span>
                             <div className="flex space-x-1">
                                 <ToggleButton
                                     isActive={listType === "black_list"}
                                     onClick={() => handleListTypeChange("black_list")}
                                 >
                                     <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                    黑名單
+                                    Blacklist
                                 </ToggleButton>
                                 <ToggleButton
                                     isActive={listType === "white_list"}
                                     onClick={() => handleListTypeChange("white_list")}
                                 >
                                     <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                    白名單
+                                    Whitelist
                                 </ToggleButton>
                             </div>
                         </div>
@@ -602,7 +602,7 @@ const AccessControl: React.FC = () => {
                                 title="更新資料"
                             >
                                 <FontAwesomeIcon icon={faRefresh} />
-                                <span>更新</span>
+                                <span>Update</span>
                             </button>
                             
                             <button 
@@ -610,7 +610,7 @@ const AccessControl: React.FC = () => {
                                 onClick={handleAddItemClick}
                             >
                                 <FontAwesomeIcon icon={faPlus} />
-                                <span>添加規則</span>
+                                <span>Add Rule</span>
                             </button>
                         </div>
                     </div>
@@ -633,7 +633,7 @@ const AccessControl: React.FC = () => {
                                 )}
                             </h2>
                             <span className="text-sm text-gray-500">
-                                {flatData.length} 條規則
+                                {flatData.length} Rules
                             </span>
                         </div>
                     </div>
@@ -654,7 +654,7 @@ const AccessControl: React.FC = () => {
                                     onClick={handleAddItemClick}
                                 >
                                     <FontAwesomeIcon icon={faPlus} className="mr-2" />
-                                    添加規則
+                                    Add Rule
                                 </button>
                             )}
                         </div>
@@ -664,13 +664,13 @@ const AccessControl: React.FC = () => {
                                 <thead className="bg-gray-50">
                                     <tr>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            IP 地址
+                                            IP Address
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            端口
+                                            Port
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            操作
+                                            Action
                                         </th>
                                     </tr>
                                 </thead>
@@ -689,14 +689,14 @@ const AccessControl: React.FC = () => {
                                                         ? 'bg-red-100 text-red-800' 
                                                         : 'bg-blue-100 text-blue-800'
                                                 }`}>
-                                                    {port === "0" || port === 0 ? "所有端口 (*)" : port}
+                                                    {port === "0" || port === 0 ? "All ports (*)" : port}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                 <button
                                                     className="text-red-600 hover:text-red-800 transition-colors"
                                                     onClick={() => handleDeleteClick(ip, port)}
-                                                    title="刪除規則"
+                                                    title="Delete Rule"
                                                 >
                                                     <FontAwesomeIcon icon={faTrash} />
                                                 </button>
@@ -712,10 +712,10 @@ const AccessControl: React.FC = () => {
                 {/* 添加規則模態框 */}
                 {isModalOpen && (
                     <Modal
-                        title={`添加 ${isIPv6 ? 'IPv6' : 'IPv4'} ${listType === 'black_list' ? '黑名單' : '白名單'}規則`}
+                        title={`Add ${isIPv6 ? 'IPv6' : 'IPv4'} ${listType === 'black_list' ? 'Blacklist' : 'Whitelist'} Rule`}
                         onClose={handleModalClose}
                         onSubmit={handleAddItemSubmit}
-                        submitLabel="添加"
+                        submitLabel="Add"
                         submitDisabled={isSubmitting}
                     >
                         <div className="space-y-4">
@@ -742,14 +742,14 @@ const AccessControl: React.FC = () => {
                                         className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                                     />
                                     <label htmlFor="block-all-ports" className="text-sm font-medium text-gray-700">
-                                        阻擋所有端口
+                                        Block All Ports
                                     </label>
                                 </div>
                             </div>
                             
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    端口
+                                    Port
                                 </label>
                                 <input
                                     type="text"
@@ -763,7 +763,7 @@ const AccessControl: React.FC = () => {
                                 />
                                 {blockAllPorts && (
                                     <p className="mt-1 text-sm text-gray-500">
-                                        將阻擋此 IP 的所有端口
+                                        Block all ports for this IP
                                     </p>
                                 )}
                             </div>
@@ -773,12 +773,12 @@ const AccessControl: React.FC = () => {
                                     <FontAwesomeIcon icon={faInfoCircle} className="text-blue-400 mt-0.5 mr-2" />
                                     <div className="text-sm text-blue-700">
                                         <p className="font-medium mb-1">
-                                            將添加到 {listType === 'black_list' ? '黑名單' : '白名單'}
+                                            Add to {listType === 'black_list' ? 'Blacklist' : 'Whitelist'}
                                         </p>
                                         <p>
                                             {listType === 'black_list' 
-                                                ? '黑名單中的 IP 將被拒絕存取'
-                                                : '只有白名單中的 IP 可以存取'
+                                                ? 'IP addresses in the Blacklist will be denied access'
+                                                : 'Only IP addresses in the Whitelist can access'
                                             }
                                             {blockAllPorts && '，所有端口都將受到影響'}
                                         </p>
@@ -792,42 +792,42 @@ const AccessControl: React.FC = () => {
                 {/* 確認刪除模態框 */}
                 {isConfirmModalOpen && (
                     <Modal
-                        title="確認刪除"
+                        title="Confirm Deletion"
                         onClose={handleDeleteCancel}
                         onSubmit={handleDeleteConfirm}
-                        submitLabel="刪除"
+                        submitLabel="Delete"
                         submitDisabled={isSubmitting}
                     >
                         <div className="space-y-4">
                             <div className="flex items-center text-yellow-600 mb-4">
                                 <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2" />
-                                <span className="font-medium">警告</span>
+                                <span className="font-medium">Warning</span>
                             </div>
                             
                             <p className="text-gray-700">
-                                您確定要刪除此規則嗎？
+                                Are you sure you want to delete this rule?
                             </p>
                             
                             {itemToDelete && (
                                 <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                                     <div className="space-y-2">
                                         <div className="flex justify-between">
-                                            <span className="font-medium text-gray-700">IP 地址:</span>
+                                            <span className="font-medium text-gray-700">IP Address:</span>
                                             <span className="text-gray-900">{itemToDelete.ip}</span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span className="font-medium text-gray-700">端口:</span>
+                                            <span className="font-medium text-gray-700">Port:</span>
                                             <span className="text-gray-900">
                                                 {itemToDelete.port === "0" || itemToDelete.port === 0 
-                                                    ? "所有端口 (*)" 
+                                                    ? "All Ports (*)" 
                                                     : itemToDelete.port
                                                 }
                                             </span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span className="font-medium text-gray-700">列表類型:</span>
+                                            <span className="font-medium text-gray-700">List Type:</span>
                                             <span className="text-gray-900">
-                                                {listType === 'black_list' ? '黑名單' : '白名單'}
+                                                {listType === 'black_list' ? 'Blacklist' : 'Whitelist'}
                                             </span>
                                         </div>
                                     </div>
@@ -838,7 +838,7 @@ const AccessControl: React.FC = () => {
                                 <div className="flex items-start">
                                     <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-400 mt-0.5 mr-2" />
                                     <p className="text-sm text-red-700">
-                                        此操作無法撤銷。刪除後，此規則將立即失效。
+                                        This action cannot be undone. Once deleted, this rule will take effect immediately.
                                     </p>
                                 </div>
                             </div>

@@ -31,11 +31,11 @@ const TIME_RANGES = ["1min", "10min", "1hour"];
 
 // 更新频率选項 (毫秒)
 const UPDATE_INTERVALS = [
-    { label: "即時", value: 0 },
-    { label: "1秒", value: 1000 },
-    { label: "3秒", value: 3000 },
-    { label: "5秒", value: 5000 },
-    { label: "10秒", value: 10000 }
+    { label: "immediate", value: 0 },
+    { label: "1s", value: 1000 },
+    { label: "3s", value: 3000 },
+    { label: "5s", value: 5000 },
+    { label: "10s", value: 10000 }
 ];
 
 // 格式化時間戳
@@ -176,7 +176,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
             {/* 更新频率 */}
             <div className="flex items-center space-x-2">
                 <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                <span className="text-sm font-medium text-gray-600">更新頻率:</span>
+                <span className="text-sm font-medium text-gray-600">Update Interval:</span>
                 <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
@@ -200,7 +200,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                {isPaused ? "恢复" : "暂停"}
+                {isPaused ? "resume" : "pause"}
             </button>
             
             {/* 更新資料按钮 */}
@@ -209,13 +209,13 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
             >
                 <FontAwesomeIcon icon={faRefresh} className="text-xs" />
-                <span>更新</span>
+                <span>Update</span>
             </button>
             
             {/* 最后更新时间 */}
             {lastUpdateTime && (
                 <div className="text-xs text-gray-500 ml-auto">
-                    最後更新: {lastUpdateTime.toLocaleTimeString()}
+                    Last Update: {lastUpdateTime.toLocaleTimeString()}
                 </div>
             )}
         </div>
@@ -284,9 +284,9 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                     </div>
                 </div>
 
-                {/* IP 版本選擇 */}
+                {/* IP Version Selection */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">IP 版本:</span>
+                    <span className="text-sm font-medium text-gray-600">IP Version:</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={!isIPv6}
@@ -305,7 +305,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量方向 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">方向:</span>
+                    <span className="text-sm font-medium text-gray-600">Direction:</span>
                     <div className="flex space-x-1">
                         {DIRECTIONS.map((dir) => (
                             <ToggleButton
@@ -313,7 +313,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                                 isActive={direction === dir}
                                 onClick={() => setDirection(dir)}
                             >
-                                {dir === "ingress" ? "入站" : "出站"}
+                                {dir === "ingress" ? "Ingress" : "Egress"}
                             </ToggleButton>
                         ))}
                     </div>
@@ -321,7 +321,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量類型 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">類型:</span>
+                    <span className="text-sm font-medium text-gray-600">Traffic Type:</span>
                     <div className="flex space-x-1">
                         {TRAFFIC_TYPES.map((type) => (
                             <ToggleButton
@@ -329,7 +329,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                                 isActive={trafficType === type}
                                 onClick={() => setTrafficType(type)}
                             >
-                                {type === "source" ? "來源" : "目標"}
+                                {type === "source" ? "Source" : "Destination"}
                             </ToggleButton>
                         ))}
                     </div>
@@ -337,7 +337,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 時間範圍 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">時間:</span>
+                    <span className="text-sm font-medium text-gray-600">Time:</span>
                     <div className="flex space-x-1">
                         {TIME_RANGES.map((range) => (
                             <ToggleButton
@@ -366,10 +366,10 @@ interface DataTableProps {
 
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
     const columns = [
-        { key: "ip", label: "IP 地址" },
-        { key: "bytes", label: "位元組數" },
-        { key: "packets", label: "封包數" },
-        { key: "last_seen", label: "最後見到時間 (GMT+8)" }
+        { key: "ip", label: "IP Address" },
+        { key: "bytes", label: "Bytes" },
+        { key: "packets", label: "Packets" },
+        { key: "last_seen", label: "Last Seen (GMT+8)" }
     ];
 
     return (
@@ -425,7 +425,7 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
             {data.length > 0 && (
                 <div className="bg-gray-50 px-4 py-2 border-t border-gray-200">
                     <div className="flex justify-between items-center text-sm text-gray-600">
-                        <span>顯示 {data.length} 條記錄</span>
+                        <span>Showing {data.length} records</span>
                     </div>
                 </div>
             )}
@@ -447,13 +447,13 @@ const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => (
         <FontAwesomeIcon icon={faInfoCircle} className="text-6xl text-gray-300 mb-4" />
         {isSearchFiltered ? (
             <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">沒有找到匹配的結果</h3>
-                <p className="text-gray-500">請嘗試調整搜索條件</p>
+                <h3 className="text-xl font-semibold text-gray-700 mb-2">No matching results found</h3>
+                <p className="text-gray-500">Please try adjusting your search criteria</p>
             </>
         ) : (
             <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">沒有找到資料</h3>
-                <p className="text-gray-500">請嘗試更改篩選條件或時間範圍</p>
+                <h3 className="text-xl font-semibold text-gray-700 mb-2">No data found</h3>
+                <p className="text-gray-500">Please try adjusting your filters or time range</p>
             </>
         )}
     </motion.div>
@@ -486,19 +486,19 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 
     const stats = [
         {
-            title: '總流量',
+            title: 'Total Traffic',
             value: formatBytes(totalBytes),
             icon: faNetworkWired,
             color: 'bg-blue-500'
         },
         {
-            title: '總封包數',
+            title: 'Total Packets',
             value: totalPackets.toLocaleString(),
             icon: faChartBar,
             color: 'bg-green-500'
         },
         {
-            title: '唯一 IP 數',
+            title: 'Unique IPs',
             value: uniqueIPs.toLocaleString(),
             icon: faGlobe,
             color: 'bg-purple-500'
@@ -686,7 +686,7 @@ const Statistics: React.FC = () => {
     // WebSocket 資料订阅
     useEffect(() => {
         if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            setError("WebSocket 服務不可用");
+            setError("WebSocket service unavailable");
             setIsLoading(false);
             return;
         }
@@ -731,7 +731,7 @@ const Statistics: React.FC = () => {
             },
             error: (error) => {
                 console.error("WebSocket subscription error:", error);
-                setError("WebSocket 連接錯誤");
+                setError("WebSocket connection error");
                 setIsLoading(false);
             }
         });
@@ -800,13 +800,13 @@ const Statistics: React.FC = () => {
                     <div className="flex items-center justify-center min-h-[60vh]">
                         <div className="text-center">
                             <div className="text-red-500 text-6xl mb-4">⚠️</div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-2">載入錯誤</h2>
+                            <h2 className="text-2xl font-bold text-gray-800 mb-2">Loading Error</h2>
                             <p className="text-gray-600 mb-4">{error}</p>
                             <button 
                                 onClick={() => window.location.reload()} 
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                             >
-                                重新載入
+                                Reload
                             </button>
                         </div>
                     </div>
@@ -819,7 +819,7 @@ const Statistics: React.FC = () => {
         <>
             <Head>
                 <title>Statistics - NetGuardia</title>
-                <meta name="description" content="NetGuardia 網路流量統計分析" />
+                <meta name="description" content="NetGuardia Network Traffic Statistics" />
             </Head>
 
             <Layout>
@@ -832,10 +832,10 @@ const Statistics: React.FC = () => {
                     <div className="flex items-center justify-between">
                         <div>
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                                網路流量統計
+                                Network Traffic Statistics
                             </h1>
                             <p className="text-gray-600">
-                                分析和監控網路流量資料，查看詳細的連接統計
+                                Analyze and monitor network traffic data, view detailed connection statistics
                             </p>
                         </div>
                     </div>
