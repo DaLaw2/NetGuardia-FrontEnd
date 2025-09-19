@@ -23,6 +23,15 @@ import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { combineLatest, of } from 'rxjs';
 import { map, catchError, throttleTime, distinctUntilChanged } from 'rxjs/operators';
+import { 
+    ToggleButtonProps, 
+    TableHeaderProps, 
+    UpdateControlProps, 
+    ControlPanelProps, 
+    DataTableProps, 
+    NoDataStateProps, 
+    StatsOverviewProps 
+} from '../types/StatisticsTypes';
 
 // 常量定義
 const TRAFFIC_TYPES = ["source", "destination"];
@@ -106,14 +115,6 @@ const getIPSortValue = (ip: string, isIPv6: boolean): any => {
     }
 };
 
-// 切換按鈕組件
-interface ToggleButtonProps {
-    isActive: boolean;
-    onClick: () => void;
-    children: React.ReactNode;
-    className?: string;
-}
-
 const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => (
     <button
         className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${className} ${
@@ -126,13 +127,6 @@ const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children
         {children}
     </button>
 );
-
-// 表格標題組件
-interface TableHeaderProps {
-    column: { key: string; label: string };
-    sortConfig: { key: string | null; direction: string };
-    onSort: (key: string) => void;
-}
 
 const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort }) => (
     <th
@@ -154,15 +148,6 @@ const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort })
         </div>
     </th>
 );
-
-// 更新控制面板组件
-interface UpdateControlProps {
-    updateInterval: number;
-    setUpdateInterval: (value: number) => void;
-    isPaused: boolean;
-    setIsPaused: (value: boolean) => void;
-    lastUpdateTime: Date | null;
-}
 
 const UpdateControl: React.FC<UpdateControlProps> = ({ 
     updateInterval, 
@@ -221,25 +206,6 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
         </div>
     );
 };
-
-// 控制面板組件
-interface ControlPanelProps {
-    isIPv6: boolean;
-    setIsIPv6: (value: boolean) => void;
-    direction: string;
-    setDirection: (value: string) => void;
-    trafficType: string;
-    setTrafficType: (value: string) => void;
-    timeRange: string;
-    setTimeRange: (value: string) => void;
-    searchTerm: string;
-    setSearchTerm: (value: string) => void;
-    updateInterval: number;
-    setUpdateInterval: (value: number) => void;
-    isPaused: boolean;
-    setIsPaused: (value: boolean) => void;
-    lastUpdateTime: Date | null;
-}
 
 const ControlPanel: React.FC<ControlPanelProps> = ({
     isIPv6, setIsIPv6,
@@ -355,15 +321,6 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     );
 };
 
-// 資料表格組件
-interface DataTableProps {
-    data: any[];
-    sortConfig: { key: string | null; direction: string };
-    handleSort: (key: string) => void;
-    bootTime: number | null;
-    isUpdating: boolean;
-}
-
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
     const columns = [
         { key: "ip", label: "IP Address" },
@@ -433,11 +390,6 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
     );
 };
 
-// 空資料狀態組件
-interface NoDataStateProps {
-    isSearchFiltered: boolean;
-}
-
 const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => (
     <motion.div 
         initial={{ opacity: 0 }}
@@ -458,14 +410,6 @@ const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => (
         )}
     </motion.div>
 );
-
-// 統計信息組件
-interface StatsOverviewProps {
-    data: any[];
-    isIPv6: boolean;
-    direction: string;
-    trafficType: string;
-}
 
 const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, trafficType }) => {
     const totalBytes = data.reduce((sum, item) => sum + item.bytes, 0);

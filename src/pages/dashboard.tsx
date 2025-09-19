@@ -21,6 +21,13 @@ import { map, catchError } from 'rxjs/operators'
 import { of } from 'rxjs'
 import ReactEcharts from 'echarts-for-react'
 import echarts from 'echarts'
+import { 
+    TrendData, 
+    TrendDataPoint, 
+    TrafficData, 
+    UpdateControlProps, 
+    EChartsComponentProps 
+} from '../types/DashboardTypes'
 
 // 更新频率選項 (毫秒)
 const UPDATE_INTERVALS = [
@@ -85,40 +92,6 @@ const parseFlowData = (rawData: any): any => {
         console.error("Error parsing flow data:", error)
         return {}
     }
-}
-
-// 趨勢資料點類型
-interface TrendDataPoint {
-    time: string
-    value: number
-}
-
-// 趨勢資料結構
-interface TrendData {
-    ingressSource: TrendDataPoint[]
-    egressSource: TrendDataPoint[]
-}
-
-// 流量資料結構
-interface TrafficData {
-    ipv4: {
-        ingressSource: number
-        egressSource: number
-    }
-    ipv6: {
-        ingressSource: number
-        egressSource: number
-    }
-}
-
-// 更新控制面板组件
-interface UpdateControlProps {
-    updateInterval: number;
-    setUpdateInterval: (value: number) => void;
-    isPaused: boolean;
-    setIsPaused: (value: boolean) => void;
-    lastUpdateTime: Date | null;
-    connectionStatus: string;
 }
 
 const UpdateControl: React.FC<UpdateControlProps> = ({ 
@@ -189,14 +162,6 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
         </div>
     );
 };
-
-// ECharts 組件 - 改用 ReactEcharts
-interface EChartsComponentProps {
-    data: TrendData
-    title: string
-    type: 'ipv4' | 'ipv6'
-    isPaused: boolean
-}
 
 const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, isPaused }) => {
     const chartRef = useRef<ReactEcharts>(null)

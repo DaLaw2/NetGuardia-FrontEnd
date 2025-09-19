@@ -43,79 +43,14 @@ import { WebsocketContext } from '../providers/WebSocketProvider'
 import { useTheme } from '../providers/ThemeProvider'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Link from 'next/link'
-
-// 介面定義
-interface SystemHealthData {
-  timestamp: number
-  boot_time?: number
-  uptime_seconds?: number
-  system_info: {
-    kernel_version: string,
-    os_name: string,
-    os_version: string,
-    architecture: string,
-    total_processes: number
-  }
-  cpu_details?: {
-    cpu_brand: string
-    core_count: number
-    cpu_usage: number
-    cpu_frequency: number
-    cores: Array<{
-      core_id: number
-      usage_percent: number
-      frequency: number
-    }>
-  }
-  memory_usage: {
-    total: number
-    used: number
-    available: number
-    usage_percent: number
-    swap_total: number
-    swap_used: number
-  }
-  network_stats: {
-    ingress: NetworkInterface
-    egress: NetworkInterface
-    management: NetworkInterface
-  }
-  load_average: {
-    one_minute: number
-    five_minute: number
-    fifteen_minute: number
-  } | null
-  temperature: number
-}
-
-interface NetworkInterface {
-  interface: string
-  bytes_received: number
-  bytes_transmitted: number
-  packets_received: number
-  packets_transmitted: number
-  errors_received: number
-  errors_transmitted: number
-}
-
-interface HealthMetric {
-  name: string
-  value: number | string
-  unit?: string
-  status: 'good' | 'warning' | 'critical' | 'unknown'
-  icon: any
-  color: string
-  bgColor: string
-  description?: string
-}
-
-// 系統詳情模態框介面
-interface SystemDetailModalProps {
-  isOpen: boolean
-  onClose: () => void
-  systemHealth: SystemHealthData | null
-  type: 'cpu' | 'memory' | 'temperature'
-}
+import { 
+  SystemHealthData,
+  HealthMetric,
+  SystemDetailModalProps,
+  HealthCardProps,
+  LoadAverageProps,
+  NetworkStatsProps
+} from '../types/HomeTypes'
 
 // 工具函數
 const formatBytes = (bytes: number): string => {
@@ -606,14 +541,6 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
   )
 }
 
-// 系統健康卡片組件 - 增加點擊功能
-interface HealthCardProps {
-  metric: HealthMetric
-  index: number
-  systemHealth?: SystemHealthData | null
-  onClick?: () => void
-}
-
 const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, onClick }) => {
   const { actualTheme } = useTheme()
   const statusColors = getStatusColor(metric.status)
@@ -739,11 +666,6 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
   )
 }
 
-// 系統負載詳情組件
-interface LoadAverageProps {
-  loadAverage: SystemHealthData['load_average']
-}
-
 const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
   if (!loadAverage) {
     return (
@@ -856,11 +778,6 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
       </div>
     </motion.div>
   )
-}
-
-// 網路狀態顯示組件
-interface NetworkStatsProps {
-  networkStats: SystemHealthData['network_stats']
 }
 
 const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {

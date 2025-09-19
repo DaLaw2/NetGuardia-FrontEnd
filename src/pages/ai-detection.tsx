@@ -25,45 +25,14 @@ import { putData } from '../utils/connectionUtils'
 import { urls } from '../config'
 import Layout from '../components/Layout'
 import LoadingSpinner from '../components/LoadingSpinner'
-
-// 介面定義
-interface AlertLog {
-    timestamp: string
-    message: string
-    source_ip: string
-    source_port: string
-    destination_ip: string
-    destination_port: string
-    classification: string
-    priority: string
-    protocol: string
-    signature_id: string
-}
-
-interface PriorityInfo {
-    color: string
-    bgColor: string
-    icon: any
-    label: string
-}
-
-interface NotificationProps {
-    message: string
-    type: 'success' | 'error' | 'warning' | 'info'
-    onClose: () => void
-}
-
-interface AlertDetailsProps {
-    log: AlertLog
-    onClose: () => void
-    showNotification: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void
-}
-
-interface AlertItemProps {
-    log: AlertLog
-    index: number
-    onClick: (index: number) => void
-}
+import {
+    AlertLog,
+    PriorityInfo,
+    NotificationProps,
+    AlertDetailsProps,
+    AlertItemProps,
+    FilterButtonProps
+} from '../types/AIDetectionTypes'
 
 // 建立基本的空日誌項
 const createEmptyLogEntry = (): AlertLog => ({
@@ -476,16 +445,6 @@ const AlertItem: React.FC<AlertItemProps> = ({ log, index, onClick }) => {
             </div>
         </motion.div>
     )
-}
-
-// 過濾按鈕組件
-interface FilterButtonProps {
-    isActive: boolean
-    onClick: () => void
-    children: React.ReactNode
-    className?: string
-    activeClassName?: string
-    activeHoverClassName?: string
 }
 
 const FilterButton: React.FC<FilterButtonProps> = ({ 

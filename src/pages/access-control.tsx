@@ -23,7 +23,6 @@ import { urls } from '../config'
 import Layout from '../components/Layout'
 import LoadingSpinner from '../components/LoadingSpinner'
 
-// 接口定義
 interface AccessControlItem {
     ip: string
     ports: (string | number)[]
