@@ -26,9 +26,17 @@ interface ToggleButtonProps {
     className?: string
 }
 
+interface StatsCardProps {
+    title: string
+    value: number
+    icon: any
+    color: string
+}
+
 export type {
     AccessControlItem,
     NotificationProps,
     ModalProps,
-    ToggleButtonProps
+    ToggleButtonProps,
+    StatsCardProps
 }
