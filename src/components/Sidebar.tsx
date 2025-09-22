@@ -1,4 +1,4 @@
-// src/components/Sidebar.tsx - 深色模式版本
+// src/components/Sidebar.tsx
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -22,9 +22,9 @@ interface MenuItem {
 }
 
 const menuItems: MenuItem[] = [
-  { 
-    href: '/', 
-    icon: faHome, 
+  {
+    href: '/',
+    icon: faHome,
     label: 'Home'
   },
   { 

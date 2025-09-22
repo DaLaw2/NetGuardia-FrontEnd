@@ -28,6 +28,7 @@ import {
     UpdateControlProps, 
     EChartsComponentProps 
 } from '../types/DashboardTypes'
+import {useTheme} from "../providers/ThemeProvider";
 
 // 更新频率選項 (毫秒)
 const UPDATE_INTERVALS = [
@@ -102,12 +103,15 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
     lastUpdateTime,
     connectionStatus
 }) => {
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+
     return (
         <div className="flex items-center space-x-4">
             {/* 更新頻率控制 */}
             <div className="flex items-center space-x-2">
-                <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                <label className="text-sm text-gray-600">更新間隔:</label>
+                <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Update interval:</label>
                 <select 
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
@@ -154,7 +158,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 </div>
                 
                 {lastUpdateTime && !isPaused && (
-                    <div className="text-xs text-gray-500">
+                    <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                         Last update: {lastUpdateTime.toLocaleTimeString()}
                     </div>
                 )}
@@ -165,7 +169,10 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
 
 const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, isPaused }) => {
     const chartRef = useRef<ReactEcharts>(null)
-    
+    const { actualTheme } = useTheme()
+
+    const isDark = actualTheme === 'dark'
+
     // 获取图表配置
     const getOption = useCallback(() => {
         if (!data.ingressSource.length || !data.egressSource.length) {
@@ -174,10 +181,10 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
 
         // 验证資料完整性
         const validateData = (dataArray: TrendDataPoint[]) => {
-            return dataArray.every(point => 
-                point && 
-                typeof point.value === 'number' && 
-                !isNaN(point.value) && 
+            return dataArray.every(point =>
+                point &&
+                typeof point.value === 'number' &&
+                !isNaN(point.value) &&
                 point.time
             )
         }
@@ -187,55 +194,32 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             return {}
         }
 
-        const colors = type === 'ipv4' 
+        // 基本面積圖顏色配置
+        const colors = type === 'ipv4'
             ? ['#3B82F6', '#EF4444'] // 藍色和紅色
             : ['#10B981', '#F59E0B'] // 綠色和黃色
 
         // 确保时间轴資料一致性，并根据資料动态调整单位
         const timeLabels = data.ingressSource.map(point => point.time)
-        
+
         // 合并所有資料来确定最佳单位
         const allData = [...data.ingressSource, ...data.egressSource]
         const {unit, divisor} = getBestChartUnit(allData)
-        
-        // 根据最佳单位转换資料
-        const ingressValues = data.ingressSource.map(point => 
-            typeof point.value === 'number' && !isNaN(point.value) ? 
-            Math.max(0, point.value / divisor) : 0
-        )
-        const egressValues = data.egressSource.map(point => 
-            typeof point.value === 'number' && !isNaN(point.value) ? 
-            Math.max(0, point.value / divisor) : 0
-        )
 
-        // 创建线性渐变函数，支持不同的ECharts版本
-        const createLinearGradient = (color: string, opacity1: string, opacity2: string) => {
-            // 尝试使用echarts.graphic.LinearGradient，如果失败则使用fallback
-            try {
-                if (echarts && echarts.graphic && echarts.graphic.LinearGradient) {
-                    return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                        { offset: 0, color: color + opacity1 },
-                        { offset: 1, color: color + opacity2 }
-                    ])
-                }
-            } catch (error) {
-                console.warn('Failed to create LinearGradient, using fallback color')
-            }
-            
-            // Fallback to solid color with opacity
-            return color + '80' // 50% opacity
-        }
+        // 根据最佳单位转换資料
+        const ingressValues = data.ingressSource.map(point =>
+            typeof point.value === 'number' && !isNaN(point.value) ?
+                Math.max(0, point.value / divisor) : 0
+        )
+        const egressValues = data.egressSource.map(point =>
+            typeof point.value === 'number' && !isNaN(point.value) ?
+                Math.max(0, point.value / divisor) : 0
+        )
 
         return {
-            // 关键修复：专门针对滑动窗口資料的动画配置
-            animation: true,
-            animationDuration: 0, // 入場動畫關閉
-            animationEasing: 'linear' as const,
-            animationDurationUpdate: 200, // 更新動畫極短
-            animationEasingUpdate: 'linear' as const,
-            animationDelay: 0,
-            animationDelayUpdate: 0, // 無延迟更新
-                        
+            // 關閉所有動畫
+            animation: false,
+
             title: {
                 text: title + (isPaused ? ' (paused)' : ''),
                 left: 'center',
@@ -327,43 +311,91 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                 {
                     name: `${type.toUpperCase()} Ingress Traffic`,
                     type: 'line',
-                    stack: 'Total',
-                    smooth: false,
-                    symbol: 'none',
+                    smooth: true, // 平滑曲線
+                    smoothMonotone: 'x', // 單調平滑，避免數據異常波動
+                    symbol: 'circle',
+                    symbolSize: 4,
+                    showSymbol: true, // 顯示數據點
+                    itemStyle: {
+                        color: colors[0] // 數據點顏色
+                    },
                     lineStyle: {
-                        width: 0
+                        width: 2.5, // 稍微加粗線條
+                        color: colors[0],
+                        cap: 'round', // 圓形線帽
+                        join: 'round' // 圓形連接
                     },
                     areaStyle: {
-                        color: createLinearGradient(colors[0], 'CC', '88')
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: colors[0] + '80' // 50% 透明度
+                            }, {
+                                offset: 1, color: colors[0] + '20' // 12% 透明度
+                            }]
+                        }
                     },
-                    data: ingressValues.map((value, index) => ({
-                        name: `point_${index}`,
-                        value: value
-                    })),
+                    data: ingressValues,
                     emphasis: {
-                        focus: 'series'
+                        focus: 'series',
+                        lineStyle: {
+                            width: 3 // hover時線條加粗
+                        },
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: colors[0] + '80' // hover時數據點發光效果
+                        }
                     },
+                    // 關閉動畫
                     animation: false
                 },
                 {
                     name: `${type.toUpperCase()} Egress Traffic`,
                     type: 'line',
-                    stack: 'Total',
-                    smooth: false,
-                    symbol: 'none',
+                    smooth: true, // 平滑曲線
+                    smoothMonotone: 'x', // 單調平滑，避免數據異常波動
+                    symbol: 'circle',
+                    symbolSize: 4,
+                    showSymbol: true, // 顯示數據點
+                    itemStyle: {
+                        color: colors[1] // 數據點顏色
+                    },
                     lineStyle: {
-                        width: 0
+                        width: 2.5, // 稍微加粗線條
+                        color: colors[1],
+                        cap: 'round', // 圓形線帽
+                        join: 'round' // 圓形連接
                     },
                     areaStyle: {
-                        color: createLinearGradient(colors[1], 'CC', '88')
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: colors[1] + '80' // 50% 透明度
+                            }, {
+                                offset: 1, color: colors[1] + '20' // 12% 透明度
+                            }]
+                        }
                     },
-                    data: egressValues.map((value, index) => ({
-                        name: `point_${index}`,
-                        value: value
-                    })),
+                    data: egressValues,
                     emphasis: {
-                        focus: 'series'
+                        focus: 'series',
+                        lineStyle: {
+                            width: 3 // hover時線條加粗
+                        },
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: colors[1] + '80' // hover時數據點發光效果
+                        }
                     },
+                    // 關閉動畫
                     animation: false
                 }
             ]
@@ -390,13 +422,14 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             onChartReady={onChartReady}
             onEvents={onEvents}
             notMerge={false}
-            lazyUpdate={false}
+            lazyUpdate={true}
             theme="default"
         />
     )
 }
 
 const Dashboard: React.FC = () => {
+    const { actualTheme } = useTheme()
     const { getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext)
     const [isLoading, setIsLoading] = useState(true)
     const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
@@ -415,6 +448,8 @@ const Dashboard: React.FC = () => {
     const lastUpdateRef = useRef<number>(0)
     const updateIntervalRef = useRef<number>(updateInterval)
     const isPausedRef = useRef<boolean>(isPaused)
+
+    const isDark = actualTheme === 'dark'
 
     // 同步 refs 与 state
     useEffect(() => {
@@ -786,10 +821,10 @@ const Dashboard: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                            <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                 Network Traffic Monitoring
                             </h1>
-                            <p className="text-gray-600">
+                            <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Real-time monitoring of IPv4 and IPv6 network traffic status
                             </p>
                         </div>
@@ -798,8 +833,8 @@ const Dashboard: React.FC = () => {
                         <div className="flex items-center space-x-6">
                             {/* API 時間範圍控制 */}
                             <div className="flex items-center space-x-2">
-                                <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                                <label className="text-sm text-gray-600">Time Range:</label>
+                                <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                                <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Time Range:</label>
                                 <select 
                                     value={apiTimeRange}
                                     onChange={(e) => setApiTimeRange(e.target.value)}
@@ -832,16 +867,16 @@ const Dashboard: React.FC = () => {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            className={`bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 ${
+                            className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 ${
                                 isPaused ? 'opacity-75' : ''
                             }`}
                         >
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 mb-1">
+                                    <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                                         {card.title}
                                     </p>
-                                    <p className="text-2xl font-bold text-gray-900">
+                                    <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                         {card.value}
                                     </p>
                                     {isPaused && (
@@ -869,13 +904,13 @@ const Dashboard: React.FC = () => {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.5 }}
-                        className={`bg-white rounded-lg shadow-md p-6 ${
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 ${
                             isPaused ? 'opacity-75' : ''
                         }`}
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-blue-600 mr-2" />
-                            <h2 className="text-xl font-semibold text-gray-900">IPv4 Network Usage Trends</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv4 Network Usage Trends</h2>
                             {isPaused && (
                                 <div className="ml-auto flex items-center space-x-1 text-yellow-600">
                                     <FontAwesomeIcon icon={faPause} className="text-sm" />
@@ -896,13 +931,13 @@ const Dashboard: React.FC = () => {
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.6 }}
-                        className={`bg-white rounded-lg shadow-md p-6 ${
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 ${
                             isPaused ? 'opacity-75' : ''
                         }`}
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-green-600 mr-2" />
-                            <h2 className="text-xl font-semibold text-gray-900">IPv6 Network Usage Trends</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv6 Network Usage Trends</h2>
                             {isPaused && (
                                 <div className="ml-auto flex items-center space-x-1 text-yellow-600">
                                     <FontAwesomeIcon icon={faPause} className="text-sm" />
