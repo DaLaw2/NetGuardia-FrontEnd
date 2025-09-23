@@ -1,7 +1,7 @@
-// src/components/Sidebar.tsx
+// src/components/Sidebar.tsx - 使用現代化 Hash Routing
+'use client'
+
 import React, { useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { motion } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { 
@@ -13,10 +13,12 @@ import {
   faHome
 } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '../providers/ThemeProvider'
+import { useHash } from '../hooks/useHash'
 import ThemeToggle from './ThemeToggle'
 
 interface MenuItem {
   href: string
+  hash: string
   icon: any
   label: string
 }
@@ -24,26 +26,31 @@ interface MenuItem {
 const menuItems: MenuItem[] = [
   {
     href: '/',
+    hash: '',
     icon: faHome,
     label: 'Home'
   },
   { 
-    href: '/dashboard', 
+    href: '/dashboard',
+    hash: '#dashboard',
     icon: faTachometerAlt, 
     label: 'Dashboard'
   },
   { 
-    href: '/statistics', 
+    href: '/statistics',
+    hash: '#statistics',
     icon: faChartBar, 
     label: 'Statistics'
   },
   { 
-    href: '/access-control', 
+    href: '/access-control',
+    hash: '#access-control',
     icon: faShieldAlt, 
     label: 'Access Control'
   },
   // { 
-  //   href: '/ai-detection', 
+  //   href: '/ai-detection',
+  //   hash: '#ai-detection',
   //   icon: faRobot, 
   //   label: 'AI Detection'
   // }
@@ -54,8 +61,8 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
-  const router = useRouter()
   const { actualTheme } = useTheme()
+  const { hash, navigate, isClient } = useHash()
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   const toggleSidebar = () => {
@@ -63,11 +70,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   }
 
   // 檢查當前路徑是否為活動狀態
-  const isActive = (href: string) => {
-    if (href === '/') {
-      return router.pathname === '/'
+  const isActive = (item: MenuItem) => {
+    if (!isClient) return false
+    
+    if (item.hash === '') {
+      return hash === '' || hash === '#'
     }
-    return router.pathname.startsWith(href)
+    return hash === item.hash
+  }
+
+  const handleNavigation = (item: MenuItem) => {
+    navigate(item.hash || '#')
   }
 
   const sidebarVariants = {
@@ -104,7 +117,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
           isDark ? 'border-gray-700' : 'border-white/10'
         }`}>
           {!isCollapsed && (
-            <Link href="/" className="no-underline text-inherit">
+            <button 
+              onClick={() => navigate('#')}
+              className="no-underline text-inherit bg-transparent border-none cursor-pointer"
+            >
               <motion.h1
                 className="text-2xl font-bold text-blue-400 m-0 whitespace-nowrap"
                 initial={{ opacity: 0 }}
@@ -114,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
               >
                 NetGuardia
               </motion.h1>
-            </Link>
+            </button>
           )}
           <button 
             onClick={toggleSidebar} 
@@ -131,16 +147,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
         {/* Navigation Menu */}
         <nav className="flex-1 py-4 flex flex-col gap-2">
           {menuItems.map((item) => (
-            <Link 
-              key={item.href} 
-              href={item.href} 
+            <button 
+              key={item.hash || 'home'} 
+              onClick={() => handleNavigation(item)}
               className={`
                 flex items-center no-underline transition-all duration-200 relative mx-2 rounded-lg
                 ${isCollapsed 
                   ? 'px-2 py-2 justify-center h-12 w-12' 
                   : 'px-4 py-3'
                 }
-                ${isActive(item.href) 
+                ${isActive(item) 
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
                   : (isDark 
                       ? 'text-gray-400 hover:bg-gray-700 hover:text-gray-200' 
@@ -163,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                   {item.label}
                 </motion.span>
               )}
-            </Link>
+            </button>
           ))}
         </nav>
 

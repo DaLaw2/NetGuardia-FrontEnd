@@ -11,6 +11,7 @@ const nextConfig = {
             },
         ],
     },
+    // trailingSlash: true, 
     // 國際化配置
     // i18n: {
     //     locales: ['tw', 'cn', 'ja', 'en'], // 支援的語言
