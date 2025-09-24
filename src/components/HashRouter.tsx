@@ -19,11 +19,12 @@ interface Route {
 }
 
 const routes: Route[] = [
-  { hash: '', component: HomePage, exact: true },
-  { hash: '#dashboard', component: DashboardPage },
-  { hash: '#statistics', component: StatisticsPage },
-  { hash: '#access-control', component: AccessControlPage },
-  { hash: '#ai-detection', component: AIDetectionPage },
+  { hash: '', component: HomePage, exact: true }, // 根路徑
+  { hash: '#/', component: HomePage, exact: true }, // #/ 也指向首頁
+  { hash: '#/dashboard', component: DashboardPage },
+  { hash: '#/statistics', component: StatisticsPage },
+  { hash: '#/access-control', component: AccessControlPage },
+  { hash: '#/ai-detection', component: AIDetectionPage },
 ]
 
 interface HashRouterProps {
@@ -41,13 +42,17 @@ export const HashRouter: React.FC<HashRouterProps> = ({
   useEffect(() => {
     if (!isClient) return
 
+    console.log('Current hash:', currentHash) // 調試用
+
     // 尋找匹配的路由
     const matchedRoute = routes.find(route => {
       if (route.exact) {
-        return currentHash === route.hash
+        // 精確匹配：空字符串或 #/ 都指向首頁
+        return currentHash === route.hash || 
+               (route.hash === '' && (currentHash === '' || currentHash === '#' || currentHash === '#/')) ||
+               (route.hash === '#/' && (currentHash === '' || currentHash === '#' || currentHash === '#/'))
       }
-      return currentHash === route.hash || 
-             (route.hash === '' && (currentHash === '' || currentHash === '#'))
+      return currentHash === route.hash
     })
 
     if (matchedRoute) {

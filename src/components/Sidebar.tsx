@@ -1,6 +1,3 @@
-// src/components/Sidebar.tsx - 使用現代化 Hash Routing
-'use client'
-
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -26,31 +23,31 @@ interface MenuItem {
 const menuItems: MenuItem[] = [
   {
     href: '/',
-    hash: '',
+    hash: '#/', // 修正為 #/ 格式
     icon: faHome,
     label: 'Home'
   },
   { 
     href: '/dashboard',
-    hash: '#dashboard',
+    hash: '#/dashboard', // 修正為 #/ 格式
     icon: faTachometerAlt, 
     label: 'Dashboard'
   },
   { 
     href: '/statistics',
-    hash: '#statistics',
+    hash: '#/statistics', // 修正為 #/ 格式
     icon: faChartBar, 
     label: 'Statistics'
   },
   { 
     href: '/access-control',
-    hash: '#access-control',
+    hash: '#/access-control', // 修正為 #/ 格式
     icon: faShieldAlt, 
     label: 'Access Control'
   },
   // { 
   //   href: '/ai-detection',
-  //   hash: '#ai-detection',
+  //   hash: '#/ai-detection', // 修正為 #/ 格式
   //   icon: faRobot, 
   //   label: 'AI Detection'
   // }
@@ -73,14 +70,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const isActive = (item: MenuItem) => {
     if (!isClient) return false
     
-    if (item.hash === '') {
-      return hash === '' || hash === '#'
+    // 首頁的特殊處理
+    if (item.hash === '#/') {
+      return hash === '' || hash === '#' || hash === '#/'
     }
     return hash === item.hash
   }
 
   const handleNavigation = (item: MenuItem) => {
-    navigate(item.hash || '#')
+    navigate(item.hash)
   }
 
   const sidebarVariants = {
@@ -118,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
         }`}>
           {!isCollapsed && (
             <button 
-              onClick={() => navigate('#')}
+              onClick={() => navigate('#/')} // 修正為 #/ 格式
               className="no-underline text-inherit bg-transparent border-none cursor-pointer"
             >
               <motion.h1

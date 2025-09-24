@@ -45,14 +45,26 @@ export function useHash() {
     }
   }, [isClient])
 
-  // 導航到指定 hash
+  // 導航到指定 hash，支援 #/XXX 格式
   const setHashRoute = (newHash: string) => {
     if (!isClient) return
     
-    const cleanHash = newHash.startsWith('#') ? newHash : `#${newHash}`
-    const newUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}${cleanHash}`
+    let cleanHash = newHash
     
-    // 使用 router.replace 避免新增歷史記錄
+    // 處理不同格式的 hash
+    if (!newHash) {
+      cleanHash = '#/'
+    } else if (newHash === '#') {
+      cleanHash = '#/'
+    } else if (!newHash.startsWith('#')) {
+      cleanHash = `#${newHash}`
+    }
+    
+    // 確保 #/XXX 格式
+    if (cleanHash === '#' || cleanHash === '') {
+      cleanHash = '#/'
+    }
+    
     window.location.hash = cleanHash
     setHash(cleanHash)
   }
@@ -66,14 +78,19 @@ export function useHash() {
     router.replace(newPath, { scroll: false })
   }
 
-  // 導航到指定路徑（支援 hash）
+  // 導航到指定路徑（支援 #/XXX 格式）
   const navigate = (path: string) => {
     if (!isClient) return
     
     if (path.startsWith('#')) {
       setHashRoute(path)
     } else {
-      router.push(path)
+      // 如果是相對路徑，轉換為 #/XXX 格式
+      if (path.startsWith('/')) {
+        setHashRoute(`#${path}`)
+      } else {
+        router.push(path)
+      }
     }
   }
 
