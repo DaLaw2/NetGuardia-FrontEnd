@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true, // 啟用 React 嚴格模式
+    trailingSlash: true, // URL 後面加斜線
     output: 'export',
     images: {
         remotePatterns: [
@@ -11,7 +12,6 @@ const nextConfig = {
             },
         ],
     },
-    // trailingSlash: true, 
     // 國際化配置
     // i18n: {
     //     locales: ['tw', 'cn', 'ja', 'en'], // 支援的語言

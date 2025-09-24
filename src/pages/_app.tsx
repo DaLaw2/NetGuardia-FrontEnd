@@ -1,12 +1,10 @@
+// src/pages/_app.tsx - 深色模式版本
 import type { AppProps } from 'next/app'
 import { ErrorBoundary } from 'react-error-boundary'
-import { WebSocketProvider } from '../providers/WebSocketProvider'
 import { ThemeProvider } from '../providers/ThemeProvider'
+import { WebSocketProvider } from '../providers/WebSocketProvider'
 import { AccessControlProvider } from '../providers/AccessControlProvider'
-import { HashRouterProvider } from '../providers/HashRouterProvider'
-import { HashRouter } from '../components/HashRouter'
 import ErrorDialog from '../components/ErrorDialog'
-import Layout from '../components/Layout'
 import '../styles/globals.css'
 
 export default function App({ Component, pageProps }: AppProps) {
@@ -15,9 +13,7 @@ export default function App({ Component, pageProps }: AppProps) {
       <ThemeProvider>
         <WebSocketProvider>
           <AccessControlProvider>
-            <HashRouterProvider>
-              <HashRouter />
-            </HashRouterProvider>
+            <Component {...pageProps} />
           </AccessControlProvider>
         </WebSocketProvider>
       </ThemeProvider>
