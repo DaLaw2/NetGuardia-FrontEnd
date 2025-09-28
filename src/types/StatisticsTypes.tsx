@@ -1,18 +1,18 @@
 // statistics types
-interface ToggleButtonProps {
+export interface ToggleButtonProps {
     isActive: boolean;
     onClick: () => void;
     children: React.ReactNode;
     className?: string;
 }
 
-interface TableHeaderProps {
+export interface TableHeaderProps {
     column: { key: string; label: string };
     sortConfig: { key: string | null; direction: string };
     onSort: (key: string) => void;
 }
 
-interface UpdateControlProps {
+export interface UpdateControlProps {
     updateInterval: number;
     setUpdateInterval: (value: number) => void;
     isPaused: boolean;
@@ -20,7 +20,7 @@ interface UpdateControlProps {
     lastUpdateTime: Date | null;
 }
 
-interface ControlPanelProps {
+export interface ControlPanelProps {
     isIPv6: boolean;
     setIsIPv6: (value: boolean) => void;
     direction: string;
@@ -38,7 +38,7 @@ interface ControlPanelProps {
     lastUpdateTime: Date | null;
 }
 
-interface DataTableProps {
+export interface DataTableProps {
     data: any[];
     sortConfig: { key: string | null; direction: string };
     handleSort: (key: string) => void;
@@ -46,23 +46,13 @@ interface DataTableProps {
     isUpdating: boolean;
 }
 
-interface NoDataStateProps {
+export interface NoDataStateProps {
     isSearchFiltered: boolean;
 }
 
-interface StatsOverviewProps {
+export interface StatsOverviewProps {
     data: any[];
     isIPv6: boolean;
     direction: string;
     trafficType: string;
-}
-
-export type {
-    ToggleButtonProps,
-    TableHeaderProps,
-    UpdateControlProps,
-    ControlPanelProps,
-    DataTableProps,
-    NoDataStateProps,
-    StatsOverviewProps
 }

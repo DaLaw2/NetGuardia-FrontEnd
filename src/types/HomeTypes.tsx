@@ -1,5 +1,5 @@
 // index types
-interface SystemHealthData {
+export interface SystemHealthData {
   timestamp: number
   boot_time?: number
   uptime_seconds?: number
@@ -42,7 +42,7 @@ interface SystemHealthData {
   temperature: number
 }
 
-interface NetworkInterface {
+export interface NetworkInterface {
   interface: string
   bytes_received: number
   bytes_transmitted: number
@@ -52,7 +52,7 @@ interface NetworkInterface {
   errors_transmitted: number
 }
 
-interface HealthMetric {
+export interface HealthMetric {
   name: string
   value: number | string
   unit?: string
@@ -63,33 +63,24 @@ interface HealthMetric {
   description?: string
 }
 
-interface SystemDetailModalProps {
+export interface SystemDetailModalProps {
   isOpen: boolean
   onClose: () => void
   systemHealth: SystemHealthData | null
   type: 'cpu' | 'memory' | 'temperature'
 }
 
-interface HealthCardProps {
+export interface HealthCardProps {
   metric: HealthMetric
   index: number
   systemHealth?: SystemHealthData | null
   onClick?: () => void
 }
 
-interface LoadAverageProps {
+export interface LoadAverageProps {
   loadAverage: SystemHealthData['load_average']
 }
 
-interface NetworkStatsProps {
+export interface NetworkStatsProps {
   networkStats: SystemHealthData['network_stats']
 }
-
-export type {
-  SystemHealthData,
-  HealthMetric,
-  SystemDetailModalProps,
-  HealthCardProps,
-  LoadAverageProps,
-  NetworkStatsProps
-}   

@@ -1,16 +1,16 @@
 // access control types
-interface AccessControlItem {
+export interface AccessControlItem {
     ip: string
     ports: (string | number)[]
 }
 
-interface NotificationProps {
+export interface NotificationProps {
     message: string
     type: 'success' | 'error' | 'warning' | 'info'
     onClose: () => void
 }
 
-interface ModalProps {
+export interface ModalProps {
     title: string
     children: React.ReactNode
     onClose: () => void
@@ -19,24 +19,16 @@ interface ModalProps {
     submitDisabled?: boolean
 }
 
-interface ToggleButtonProps {
+export interface ToggleButtonProps {
     isActive: boolean
     onClick: () => void
     children: React.ReactNode
     className?: string
 }
 
-interface StatsCardProps {
+export interface StatsCardProps {
     title: string
     value: number
     icon: any
     color: string
-}
-
-export type {
-    AccessControlItem,
-    NotificationProps,
-    ModalProps,
-    ToggleButtonProps,
-    StatsCardProps
 }

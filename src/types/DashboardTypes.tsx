@@ -1,15 +1,15 @@
 // dashboard types
-interface TrendDataPoint {
+export interface TrendDataPoint {
     time: string
     value: number
 }
 
-interface TrendData {
+export interface TrendData {
     ingressSource: TrendDataPoint[]
     egressSource: TrendDataPoint[]
 }
 
-interface TrafficData {
+export interface TrafficData {
     ipv4: {
         ingressSource: number
         egressSource: number
@@ -20,7 +20,7 @@ interface TrafficData {
     }
 }
 
-interface UpdateControlProps {
+export interface UpdateControlProps {
     updateInterval: number;
     setUpdateInterval: (value: number) => void;
     isPaused: boolean;
@@ -29,11 +29,9 @@ interface UpdateControlProps {
     connectionStatus: string;
 }
 
-interface EChartsComponentProps {
+export interface EChartsComponentProps {
     data: TrendData
     title: string
     type: 'ipv4' | 'ipv6'
     isPaused: boolean
 }
-
-export type { TrendDataPoint, TrendData, TrafficData, UpdateControlProps, EChartsComponentProps }
