@@ -287,7 +287,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             },
             yAxis: {
                 type: 'value',
-                name: `流量 (${unit})`,
+                name: `Traffic (${unit})`,
                 nameTextStyle: {
                     color: '#6B7280'
                 },

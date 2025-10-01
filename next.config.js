@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true, // 啟用 React 嚴格模式
-    trailingSlash: true, // URL 後面加斜線
+    trailingSlash: false, // URL 後面加斜線
     output: 'export',
     images: {
         remotePatterns: [

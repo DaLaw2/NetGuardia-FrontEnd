@@ -581,7 +581,7 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
 
   const progressPercentage = getProgressPercentage()
   const hasProgressBar = metric.name.includes('usage') || metric.name.includes('temperature')
-  const isClickable = ['CPU usage', 'Memory usage', 'System temperature'].includes(metric.name)
+  const isClickable = ['CPU Usage', 'Memory Usage', 'System Temperature'].includes(metric.name)
 
   return (
     <motion.div
