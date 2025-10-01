@@ -25,7 +25,7 @@ export const websocketUrl = {
     ipv6FlowStats: (direction: string, flow_direction: string, timeType: string) =>
         `${websocketProtocol}://${host}/ebpf/statistics/websocket/ipv6/${direction}/${flow_direction}/${timeType}`,
 
-    systemHealth: `${websocketProtocol}://${host}/health/websocket/system_health`,
+    systemHealth: `${websocketProtocol}://${host}/ebpf/health/websocket`,
     aiAlert: `${websocketProtocol}://${host}/ai/websocket/alert`
 } as const;
 
