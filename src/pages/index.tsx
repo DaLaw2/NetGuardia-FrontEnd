@@ -3,9 +3,9 @@ import Head from 'next/head'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect, useState, useContext, useMemo, useCallback } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
+import {
   faShieldAlt,
-  faNetworkWired, 
+  faNetworkWired,
   faServer,
   faChartLine,
   faExclamationTriangle,
@@ -43,7 +43,7 @@ import { WebsocketContext } from '../providers/WebSocketProvider'
 import { useTheme } from '../providers/ThemeProvider'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Link from 'next/link'
-import { 
+import {
   SystemHealthData,
   HealthMetric,
   SystemDetailModalProps,
@@ -56,10 +56,10 @@ import {
 const formatBytes = (bytes: number): string => {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   if (bytes === 0) return '0 B'
-  
+
   const i = Math.floor(Math.log(bytes) / Math.log(1024))
   const value = bytes / Math.pow(1024, i)
-  
+
   return `${value.toFixed(1)} ${units[i]}`
 }
 
@@ -67,7 +67,7 @@ const formatUptimeFromSeconds = (seconds: number): string => {
   const days = Math.floor(seconds / (24 * 3600))
   const hours = Math.floor((seconds % (24 * 3600)) / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
-  
+
   if (days > 0) {
     return `${days}天 ${hours}時 ${minutes}分`
   } else if (hours > 0) {
@@ -134,22 +134,22 @@ const getStatusColor = (status: 'good' | 'warning' | 'critical' | 'unknown') => 
 }
 
 // 系統詳情模態框組件
-const SystemDetailModal: React.FC<SystemDetailModalProps> = ({ 
-  isOpen, 
-  onClose, 
-  systemHealth, 
-  type 
+const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
+  isOpen,
+  onClose,
+  systemHealth,
+  type
 }) => {
   const { actualTheme } = useTheme()
   const isDark = actualTheme === 'dark'
-  
+
   if (!isOpen || !systemHealth) return null
 
   const getModalContent = () => {
     switch (type) {
       case 'cpu':
         return {
-          title: 'CPU 詳細資訊',
+          title: 'CPU Details',
           icon: faMicrochip,
           color: 'text-blue-600',
           content: (
@@ -192,7 +192,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                       const usage = core.usage_percent
                       const status = getStatusFromValue(usage, 'cpu')
                       const statusColors = getStatusColor(status)
-                      
+
                       return (
                         <div key={core.core_id} className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
                           <div className="flex justify-between items-center mb-2">
@@ -203,7 +203,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                               {usage.toFixed(1)}%
                             </span>
                           </div>
-                          
+
                           {/* 進度條 */}
                           <div className={`w-full rounded-full h-2 mb-2 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
                             <div
@@ -240,7 +240,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     ].map((load) => {
                       const status = getStatusFromValue(load.value, 'load')
                       const statusColors = getStatusColor(status)
-                      
+
                       return (
                         <div key={load.label} className={`rounded-lg p-3 text-center border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
                           <div className={`text-sm mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{load.label}</div>
@@ -297,7 +297,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                   <FontAwesomeIcon icon={faMemory} className={`mr-2 ${isDark ? ' text-green-400' : ' text-green-900'}`} />
                   Physical Memory (RAM)
                 </h4>
-                
+
                 {/* 記憶體使用率圓餅圖式進度條 */}
                 <div className="flex items-center justify-center mb-4">
                   <div className="relative w-32 h-32">
@@ -365,14 +365,14 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                     <FontAwesomeIcon icon={faHdd} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
                     Swap (Swap)
                   </h4>
-                  
+
                   <div className="mb-3">
                     <div className="flex justify-between text-sm mb-2">
                       <span className={isDark ? 'text-gray-300' : 'text-gray-600'}>Usage</span>
                       <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{swapPercent.toFixed(1)}%</span>
                     </div>
                     <div className={`w-full rounded-full h-3 ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
-                      <div 
+                      <div
                         className={`h-3 rounded-full transition-all duration-300 ${
                           swapPercent < 30 ? 'bg-green-500' :
                           swapPercent < 70 ? 'bg-yellow-500' : 'bg-red-500'
@@ -381,7 +381,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                       ></div>
                     </div>
                   </div>
-                  
+
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className={`rounded-lg p-3 border border-gray-200 ${isDark ? 'bg-gray-700' : 'bg-white'}`}>
                       <div className={isDark ? 'text-gray-300' : 'text-gray-600'}>Total Capacity</div>
@@ -402,9 +402,10 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
         const temp = systemHealth.temperature
         const tempStatus = getStatusFromValue(temp, 'temperature')
         const tempColors = getStatusColor(tempStatus)
+        const tempPercent = Math.min((temp / 100) * 100, 100)
 
         return {
-          title: '系統溫度詳細資訊',
+          title: 'Temperature details',
           icon: faThermometerHalf,
           color: 'text-orange-600',
           content: (
@@ -414,84 +415,95 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                 <h4 className={`font-semibold mb-4 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                   <FontAwesomeIcon icon={faThermometerHalf} className={`mr-2 ${isDark ? 'text-orange-400' : 'text-orange-900'}`} />
                   Current system temperature
-                </h4>
-                
-                {/* 溫度計顯示 */}
-                <div className="flex items-center justify-center mb-4">
-                  <div className="relative">
-                    {/* 溫度計背景 */}
-                    <div className={`w-8 h-48 rounded-full relative ${isDark ? 'bg-gray-500' : 'bg-gray-200'}`}>
-                      {/* 溫度液體 */}
-                      <div 
-                        className={`absolute bottom-0 w-full rounded-full transition-all duration-500 ${
-                          tempStatus === 'good' ? 'bg-green-500' :
-                          tempStatus === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
-                        }`}
-                        style={{ height: `${Math.min((temp / 100) * 100, 100)}%` }}
+                  </h4>
+
+                  {/* 溫度數值顯示 */}
+                  <div className="text-center mb-6">
+                      <div className={`text-5xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                        {temp.toFixed(1)}<span className="text-3xl">°C</span>
+                      </div>
+                      <div className={`inline-flex items-center space-x-2 text-sm px-4 py-2 rounded-full ${tempColors.bgColor} ${tempColors.color}`}>
+                        <FontAwesomeIcon icon={
+                            tempStatus === 'good' ? faCheckCircle :
+                                tempStatus === 'warning' ? faExclamationTriangle : faFire
+                        } />
+                        <span className="font-medium">
+                          {tempStatus === 'good' ? 'Normal溫度' :
+                              tempStatus === 'warning' ? '溫度偏高' : '溫度過高'}
+                        </span>
+                      </div>
+                  </div>
+
+                  {/* 漸層溫度條 */}
+                  <div className="relative mb-6">
+                    {/* 溫度條容器 */}
+                    <div className={`relative h-8 rounded-full overflow-hidden ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`}>
+                      {/* 漸層背景 */}
+                      <div
+                        className="absolute inset-0 opacity-30"
+                        style={{
+                            background: 'linear-gradient(to right, #3b82f6 0%, #10b981 20%, #84cc16 40%, #fbbf24 60%, #f97316 80%, #ef4444 100%)'
+                        }}
+                      ></div>
+
+                      {/* 當前溫度進度 */}
+                      <div
+                        className="absolute inset-y-0 left-0 transition-all duration-500 rounded-full"
+                        style={{
+                            width: `${tempPercent}%`,
+                            background: tempStatus === 'good'
+                                ? 'linear-gradient(to right, #3b82f6, #10b981)'
+                                : tempStatus === 'warning'
+                                    ? 'linear-gradient(to right, #10b981, #fbbf24, #f97316)'
+                                    : 'linear-gradient(to right, #fbbf24, #f97316, #ef4444)',
+                            boxShadow: '0 0 15px rgba(0,0,0,0.2)'
+                        }}
                       ></div>
                     </div>
-                    
+
                     {/* 溫度刻度 */}
-                    <div className={`absolute -right-8 top-0 h-full flex flex-col justify-between text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                      <span>100°C</span>
-                      <span>75°C</span>
-                      <span>50°C</span>
-                      <span>25°C</span>
-                      <span>0°C</span>
+                    <div className="flex justify-between mt-2 px-1">
+                      {[0, 25, 45, 70, 100].map((value) => (
+                      <div key={value} className="flex flex-col items-center">
+                        <div className={`w-0.5 h-2 ${isDark ? 'bg-gray-500' : 'bg-gray-400'}`}></div>
+                        <span className={`text-xs mt-1 ${
+                            isDark ? 'text-gray-400' : 'text-gray-600'
+                        }`}>
+                          {value}°
+                        </span>
+                      </div>
+                      ))}
                     </div>
-                  </div>
-                  
-                  {/* 當前溫度顯示 */}
-                  <div className="ml-16 text-center">
-                    <div className={`text-4xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
-                      {temp.toFixed(1)}°C
-                    </div>
-                    <div className={`text-sm px-3 py-1 rounded-full ${tempColors.bgColor} ${tempColors.color}`}>
-                      {tempStatus === 'good' ? '正常溫度' : 
-                       tempStatus === 'warning' ? '溫度偏高' : '溫度過高'}
-                    </div>
-                  </div>
                 </div>
               </div>
 
               {/* 溫度控制建議 */}
-              <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
-                <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
-                  <FontAwesomeIcon icon={faInfoCircle} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
-                  Temperature Management Suggestions
-                </h4>
-
-                <div className={`text-sm space-y-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                  {tempStatus === 'good' && (
-                    <div className="flex items-start">
-                      <FontAwesomeIcon icon={faCheckCircle} className="mr-2 mt-0.5 text-green-600" />
-                      <span>System temperature is normal and cooling is good</span>
-                    </div>
-                  )}
-                  
-                  {tempStatus === 'warning' && (
-                    <>
-                      <div className="flex items-start">
-                        <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-yellow-600" />
-                        <span>System temperature is high</span>
-                      </div>
-                    </>
-                  )}
-                  
-                  {tempStatus === 'critical' && (
-                    <>
-                      <div className="flex items-start">
-                        <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2 mt-0.5 text-red-600" />
-                        <span>System temperature is critical, immediate action is required</span>
-                      </div>
-                    </>
-                  )}
+              <div className="grid grid-cols-3 gap-3 text-center text-sm">
+                <div className={`p-3 rounded-lg ${isDark ? 'bg-slate-600' : 'bg-white'}`}>
+                  <div className="flex items-center justify-center mb-2">
+                    <div className="w-8 h-2 rounded-full bg-gradient-to-r from-blue-500 to-green-500"></div>
+                  </div>
+                  <div className={`font-bold mb-1 ${isDark ? 'text-green-400' : 'text-green-600'}`}>Normal</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>0-45°C</div>
+                </div>
+                <div className={`p-3 rounded-lg ${isDark ? 'bg-slate-600' : 'bg-white'}`}>
+                  <div className="flex items-center justify-center mb-2">
+                    <div className="w-8 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500"></div>
+                  </div>
+                  <div className={`font-bold mb-1 ${isDark ? 'text-yellow-400' : 'text-yellow-600'}`}>Warn</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>45-70°C</div>
+                </div>
+                <div className={`p-3 rounded-lg ${isDark ? 'bg-slate-600' : 'bg-white'}`}>
+                  <div className="flex items-center justify-center mb-2">
+                    <div className="w-8 h-2 rounded-full bg-gradient-to-r from-orange-500 to-red-500"></div>
+                  </div>
+                  <div className={`font-bold mb-1 ${isDark ? 'text-red-400' : 'text-red-600'}`}>Danger</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>70-100°C</div>
                 </div>
               </div>
             </div>
           )
         }
-
       default:
         return { title: '', icon: faServer, color: 'text-gray-600', content: <div>No Data</div> }
     }
@@ -550,7 +562,7 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
   // 計算進度條百分比
   const getProgressPercentage = (): number => {
     if (typeof metric.value !== 'number') return 0
-    
+
     switch (metric.name) {
       case 'CPU usage':
       case 'Memory usage':
@@ -566,7 +578,7 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
   // 獲取詳細資訊
   const getDetailedInfo = (): string => {
     if (!systemHealth) return ''
-    
+
     switch (metric.name) {
       case 'CPU usage':
         return `Processor Load: ${systemHealth.cpu_details?.cpu_usage.toFixed(1)}%\nStatus: ${metric.status === 'good' ? 'Normal' : metric.status === 'warning' ? 'Warning' : 'Critical'}`
@@ -591,7 +603,7 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
       className={`rounded-lg shadow-md p-6 transition-all duration-300 group border-l-4 relative ${
         isClickable ? 'hover:shadow-lg cursor-pointer hover:scale-105' : 'hover:shadow-lg'
       } ${isDark ? 'bg-gray-600' : 'bg-white'}`}
-      style={{ borderLeftColor: statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'green' ? '#10b981' : 
+      style={{ borderLeftColor: statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'green' ? '#10b981' :
                                   statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'yellow' ? '#f59e0b' :
                                   statusColors.dotColor.replace('bg-', '').replace('-500', '') === 'red' ? '#ef4444' : '#6b7280' }}
       onMouseEnter={() => setShowTooltip(true)}
@@ -609,8 +621,8 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
             }`}></div>
           </div>
           <p className={`text-2xl font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
-            {typeof metric.value === 'number' ? 
-              metric.value.toFixed(metric.name.includes('使用率') || metric.name.includes('溫度') ? 1 : 0) : 
+            {typeof metric.value === 'number' ?
+              metric.value.toFixed(metric.name.includes('Usage') || metric.name.includes('Temperature') ? 1 : 0) :
               metric.value
             }
             {metric.unit && <span className={`text-lg ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{metric.unit}</span>}
@@ -618,12 +630,12 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
           {metric.description && (
             <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{metric.description}</p>
           )}
-          
+
           {/* 進度條 */}
           {hasProgressBar && (
             <div className="mt-2 mb-2">
               <div className={`w-3/4 rounded-full h-1.5 ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                <div 
+                <div
                   className={`h-1.5 rounded-full transition-all duration-500 ${
                     metric.status === 'good' ? 'bg-green-500' :
                     metric.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
@@ -633,18 +645,18 @@ const HealthCard: React.FC<HealthCardProps> = ({ metric, index, systemHealth, on
               </div>
             </div>
           )}
-          
+
           <div className="flex items-center justify-between mt-2">
             <span className={`text-xs uppercase tracking-wide font-medium ${statusColors.color}`}>
-              {metric.status === 'good' ? '正常' :
-               metric.status === 'warning' ? '警告' :
-               metric.status === 'critical' ? '緊急' : '未知'}
+              {metric.status === 'good' ? 'Normal' :
+               metric.status === 'warning' ? 'Warn' :
+               metric.status === 'critical' ? 'Urgent' : 'Unknown'}
             </span>
           </div>
         </div>
         <div className={`${statusColors.bgColor} p-3 rounded-lg group-hover:scale-110 transition-transform duration-300`}>
-          <FontAwesomeIcon 
-            icon={metric.icon} 
+          <FontAwesomeIcon
+            icon={metric.icon}
             className={`${statusColors.iconColor} text-xl`}
           />
         </div>
@@ -688,20 +700,20 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
   }
 
   const loadMetrics = [
-    { 
-      label: '1 minute', 
-      value: loadAverage.one_minute, 
-      color: getStatusFromValue(loadAverage.one_minute, 'load') 
+    {
+      label: '1 minute',
+      value: loadAverage.one_minute,
+      color: getStatusFromValue(loadAverage.one_minute, 'load')
     },
-    { 
-      label: '5 minutes', 
-      value: loadAverage.five_minute, 
-      color: getStatusFromValue(loadAverage.five_minute, 'load') 
+    {
+      label: '5 minutes',
+      value: loadAverage.five_minute,
+      color: getStatusFromValue(loadAverage.five_minute, 'load')
     },
-    { 
-      label: '15 minutes', 
-      value: loadAverage.fifteen_minute, 
-      color: getStatusFromValue(loadAverage.fifteen_minute, 'load') 
+    {
+      label: '15 minutes',
+      value: loadAverage.fifteen_minute,
+      color: getStatusFromValue(loadAverage.fifteen_minute, 'load')
     }
   ]
 
@@ -729,12 +741,12 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
         <FontAwesomeIcon icon={faTachometerAlt} className="mr-2 text-yellow-600" />
         System Load Average
       </h3>
-      
+
       <div className="space-y-4">
         {loadMetrics.map((metric, index) => {
           const statusColors = getStatusColor(metric.color)
           const barWidth = getBarWidth(metric.value)
-          
+
           return (
             <motion.div
               key={metric.label}
@@ -754,10 +766,10 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
                   </span>
                 </div>
               </div>
-              
+
               {/* 進度條 */}
               <div className="w-full bg-gray-200 rounded-full h-3">
-                <div 
+                <div
                   className={`h-3 rounded-full transition-all duration-500 ${
                     metric.color === 'good' ? 'bg-green-500' :
                     metric.color === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
@@ -765,7 +777,7 @@ const LoadAverageDetails: React.FC<LoadAverageProps> = ({ loadAverage }) => {
                   style={{ width: `${barWidth}%` }}
                 ></div>
               </div>
-              
+
               <div className="flex justify-between text-xs text-gray-500">
                 <span>0.0</span>
                 <span>1.0</span>
@@ -800,12 +812,12 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
         <FontAwesomeIcon icon={faWifi} className="mr-2 text-blue-600" />
         Network Interface Status
       </h3>
-      
+
       <div className="space-y-4">
         {interfaces.map((iface, index) => {
           const stats = networkStats[iface.key as keyof typeof networkStats]
           const hasErrors = stats.errors_received > 0 || stats.errors_transmitted > 0
-          
+
           return (
             <motion.div
               key={iface.key}
@@ -826,7 +838,7 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
                   <FontAwesomeIcon icon={faCheckCircle} className="text-green-500" />
                 )}
               </div>
-              
+
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <div className={isDark ? 'text-white' : 'text-gray-600'}>Received</div>
@@ -839,7 +851,7 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({ networkStats }) => {
                   <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{stats.packets_transmitted.toLocaleString()} packets</div>
                 </div>
               </div>
-              
+
               {hasErrors && (
                 <div className="mt-2 pt-2 border-t border-gray-200">
                   <div className="text-sm text-yellow-600">
@@ -866,9 +878,9 @@ export default function Home() {
   const [isPaused, setIsPaused] = useState(false)
   const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
-  
+
   const isDark = actualTheme === 'dark'
-  
+
   // 模態框狀態
   const [modalState, setModalState] = useState<{
     isOpen: boolean
@@ -889,11 +901,11 @@ export default function Home() {
 
   const processSystemHealthData = useCallback((rawData: any) => {
     if (isPaused) return
-    
+
     try {
       // 解析 WebSocket 資料
       const parsedData = typeof rawData === 'object' ? rawData : JSON.parse(rawData)
-      
+
       // 驗證必要欄位
       if (parsedData && typeof parsedData === 'object') {
         const healthData: SystemHealthData = {
@@ -954,7 +966,7 @@ export default function Home() {
           load_average: parsedData.load_average || null,
           temperature: parsedData.temperature || 0
         }
-        
+
         setSystemHealth(healthData)
         setLastUpdateTime(new Date())
       }
@@ -1017,7 +1029,7 @@ export default function Home() {
       console.log("Component unmounting - cleaning up WebSocket subscriptions")
     }
   }, [getSystemHealthStream])
-  
+
   // 計算系統健康指標
   const healthMetrics = useMemo((): HealthMetric[] => {
     if (!systemHealth) return []
@@ -1065,7 +1077,7 @@ export default function Home() {
   // 處理卡片點擊
   const handleCardClick = useCallback((metricName: string) => {
     let type: 'cpu' | 'memory' | 'temperature' | null = null
-    
+
     switch (metricName) {
       case 'CPU Usage':
         type = 'cpu'
@@ -1079,7 +1091,7 @@ export default function Home() {
       default:
         return
     }
-    
+
     setModalState({ isOpen: true, type })
   }, [])
 
@@ -1174,7 +1186,7 @@ export default function Home() {
                 Network Security Monitoring System - Protecting your network environment with comprehensive security monitoring
               </p>
             </div>
-            
+
             {/* 系統狀態控制 */}
             <div className="flex items-center space-x-4">
               {/* 系統狀態指示器 */}
@@ -1189,7 +1201,7 @@ export default function Home() {
                   {error ? 'System Error' : systemHealth ? 'System Normal' : 'Connecting'}
                 </span>
               </div>
-              
+
               {/* 暫停/恢復按鈕 */}
               <button
                 onClick={() => setIsPaused(!isPaused)}
@@ -1202,16 +1214,16 @@ export default function Home() {
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
                 {isPaused ? "Resume" : "Pause"}
               </button>
-              
+
               {/* 手動更新按鈕 */}
-              <button 
+              <button
                   onClick={() => window.location.reload()}
                   className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
               >
                   <FontAwesomeIcon icon={faRefresh} className="text-xs" />
                   <span>Update</span>
               </button>
-              
+
               {/* 最後更新時間 */}
               {lastUpdateTime && (
                 <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -1244,10 +1256,10 @@ export default function Home() {
         {healthMetrics.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {healthMetrics.map((metric, index) => (
-              <HealthCard 
-                key={metric.name} 
-                metric={metric} 
-                index={index} 
+              <HealthCard
+                key={metric.name}
+                metric={metric}
+                index={index}
                 systemHealth={systemHealth}
                 onClick={() => handleCardClick(metric.name)}
               />
@@ -1269,7 +1281,7 @@ export default function Home() {
                 <FontAwesomeIcon icon={faServer} className="mr-2 text-blue-600" />
                 System Information
               </h3>
-              
+
               <div className="max-h-60 overflow-y-auto pr-2 space-y-4">
                 {/* 基本系統資訊 */}
                 <div className="space-y-3">
