@@ -332,7 +332,11 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
 
     const formatGeoLocation = (geo: any) => {
         if (!geo) {
-            return <span className="text-gray-400 text-xs">-</span>;
+            return (
+                <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
+                    Unknown
+                </span>
+            );
         }
 
         return (
@@ -343,7 +347,9 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
                     </span>
                 )}
                 {!geo.country_code && (
-                    <span className="text-gray-400 text-xs">-</span>
+                    <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
+                        Unknown
+                    </span>
                 )}
             </div>
         );
