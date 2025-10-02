@@ -324,13 +324,33 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
     const columns = [
         { key: "ip", label: "IP Address" },
+        { key: "geo", label: "Location" },
         { key: "bytes", label: "Bytes" },
         { key: "packets", label: "Packets" },
         { key: "last_seen", label: "Last Seen (GMT+8)" }
     ];
 
+    const formatGeoLocation = (geo: any) => {
+        if (!geo) {
+            return <span className="text-gray-400 text-xs">-</span>;
+        }
+
+        return (
+            <div className="flex items-center space-x-2">
+                {geo.country_code && (
+                    <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
+                        {geo.country_code}
+                    </span>
+                )}
+                {!geo.country_code && (
+                    <span className="text-gray-400 text-xs">-</span>
+                )}
+            </div>
+        );
+    };
+
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="bg-white rounded-lg shadow-md overflow-hidden"
@@ -340,44 +360,47 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
                 <table className="min-w-full divide-y divide-gray-200">
                     {/* 固定表头 */}
                     <thead className="bg-gray-50 sticky top-0 z-10">
-                        <tr>
-                            {columns.map((column) => (
-                                <TableHeader
-                                    key={column.key}
-                                    column={column}
-                                    sortConfig={sortConfig}
-                                    onSort={handleSort}
-                                />
-                            ))}
-                        </tr>
+                    <tr>
+                        {columns.map((column) => (
+                            <TableHeader
+                                key={column.key}
+                                column={column}
+                                sortConfig={sortConfig}
+                                onSort={handleSort}
+                            />
+                        ))}
+                    </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                        {data.map((row, index) => (
-                            <motion.tr 
-                                key={`${row.ip}-${index}`}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: Math.min(index * 0.01, 0.5) }}
-                                className="hover:bg-gray-50 transition-colors"
-                            >
-                                <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                                    {row.ip}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                    {formatBytes(row.bytes)}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                    {row.packets.toLocaleString()}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                                    {formatTimestamp(row.last_seen, bootTime)}
-                                </td>
-                            </motion.tr>
-                        ))}
+                    {data.map((row, index) => (
+                        <motion.tr
+                            key={`${row.ip}-${index}`}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: Math.min(index * 0.01, 0.5) }}
+                            className="hover:bg-gray-50 transition-colors"
+                        >
+                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                                {row.ip}
+                            </td>
+                            <td className="px-4 py-3 text-sm">
+                                {formatGeoLocation(row.geo)}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                                {formatBytes(row.bytes)}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                                {row.packets.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                                {formatTimestamp(row.last_seen, bootTime)}
+                            </td>
+                        </motion.tr>
+                    ))}
                     </tbody>
                 </table>
             </div>
-            
+
             {/* 資料条数显示 */}
             {data.length > 0 && (
                 <div className="bg-gray-50 px-4 py-2 border-t border-gray-200">
@@ -530,6 +553,7 @@ const Statistics: React.FC = () => {
         return Object.entries(data).map(([ip, details]: [string, any]) => ({
             ip,
             bytes: details.bytes || 0,
+            geo: details.geo || null,
             packets: details.packets || 0,
             last_seen: details.last_seen || 0,
         }));
