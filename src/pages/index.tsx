@@ -69,11 +69,11 @@ const formatUptimeFromSeconds = (seconds: number): string => {
   const minutes = Math.floor((seconds % 3600) / 60)
 
   if (days > 0) {
-    return `${days}天 ${hours}時 ${minutes}分`
+    return `${days} days ${hours} hours ${minutes} minutes`
   } else if (hours > 0) {
-    return `${hours}時 ${minutes}分`
+    return `${hours} hours ${minutes} minutes`
   } else {
-    return `${minutes}分`
+    return `${minutes} minutes`
   }
 }
 
