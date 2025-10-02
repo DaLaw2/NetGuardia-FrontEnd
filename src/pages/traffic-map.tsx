@@ -23,13 +23,21 @@ import { useTheme } from '../providers/ThemeProvider';
 import { WebsocketContext } from '../providers/WebSocketProvider';
 import { combineLatest, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-import { MapPoint, MapConfig } from "../types/TrafficMapTypes";
+import {
+    MapPoint,
+    MapConfig,
+    GeoLocation,
+    FlowDetails,
+    FlowDataRecord,
+    ProtocolData,
+    FlowDataState
+} from "../types/TrafficMapTypes";
 
 const INITIAL_MAP_CONFIG: MapConfig = {
     center: [0, 20],
-    zoom: 1,
-    minZoom: 1,
-    maxZoom: 18,
+    zoom: 0,
+    minZoom: 0,
+    maxZoom: 5,
     scrollZoom: true,
     boxZoom: false,
     doubleClickZoom: false,
@@ -251,6 +259,19 @@ const MapComponent: React.FC<{
                 pitchWithRotate: INITIAL_MAP_CONFIG.pitchWithRotate,
                 renderWorldCopies: INITIAL_MAP_CONFIG.renderWorldCopies
             });
+
+            map.current.on('load', () => {
+                if (!map.current) return;
+
+                const style = map.current.getStyle();
+                if (style && style.layers) {
+                    style.layers.forEach((layer: any) => {
+                        if (layer.type === 'symbol') {
+                            map.current.setLayoutProperty(layer.id, 'visibility', 'none');
+                        }
+                    });
+                }
+            });
         };
 
         initMap().catch(error => {
@@ -295,7 +316,9 @@ const MapComponent: React.FC<{
                         },
                         properties: {
                             ip: point.ip,
-                            country: point.country,
+                            regions: point.regions,
+                            code: point.code,
+                            city: point.city,
                             bytes: point.bytes,
                             packets: point.packets,
                             type: point.type,
@@ -358,7 +381,9 @@ const MapComponent: React.FC<{
                     const popupContent = `
                         <div style="padding: 8px; font-family: sans-serif;">
                             <strong style="font-size: 14px; color: #1f2937;">${props.ip}</strong><br/>
-                            <span style="color: #6b7280; font-size: 12px;">Location: ${props.country}</span><br/>
+                            <span style="color: #6b7280; font-size: 12px;">Regions: ${props.regions}</span><br/>
+                            <span style="color: #6b7280; font-size: 12px;">Code: ${props.code}</span><br/>
+                            <span style="color: #6b7280; font-size: 12px;">City: ${props.city}</span><br/>
                             <span style="color: #6b7280; font-size: 12px;">Traffic: ${props.traffic}</span><br/>
                             <span style="color: #6b7280; font-size: 12px;">Packets: ${props.packets.toLocaleString()}</span><br/>
                             <span style="color: #6b7280; font-size: 12px;">Type: ${props.type}</span>
@@ -454,7 +479,7 @@ const TrafficMap: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     const [mapPoints, setMapPoints] = useState<MapPoint[]>([]);
-    const [flowData, setFlowData] = useState<any>({});
+    const [flowData, setFlowData] = useState<FlowDataState>({});
 
     const latestDataRef = useRef<any>({});
     const isPausedRef = useRef<boolean>(isPaused);
@@ -463,7 +488,7 @@ const TrafficMap: React.FC = () => {
         isPausedRef.current = isPaused;
     }, [isPaused]);
 
-    const parseFlowData = useCallback((rawData: any): any => {
+    const parseFlowData = useCallback((rawData: any): FlowDataRecord => {
         try {
             if (typeof rawData === 'object' && rawData !== null) {
                 return rawData;
@@ -566,7 +591,7 @@ const TrafficMap: React.FC = () => {
     useEffect(() => {
         const key = `${direction}_${trafficType}_${timeRange}`;
         const protocol = isIPv6 ? "ipv6" : "ipv4";
-        const data = flowData[key]?.[protocol];
+        const data: FlowDataRecord | undefined = flowData[key]?.[protocol];
 
         if (!data) {
             setMapPoints([]);
@@ -576,7 +601,7 @@ const TrafficMap: React.FC = () => {
         const points: MapPoint[] = [];
         const seenLocations: Record<string, MapPoint> = {};
 
-        Object.entries(data).forEach(([ipPort, details]: [string, any]) => {
+        Object.entries(data).forEach(([ipPort, details]: [string, FlowDetails]) => {
             if (!details.geo ||
                 details.geo.latitude === null ||
                 details.geo.longitude === null) {
@@ -608,7 +633,9 @@ const TrafficMap: React.FC = () => {
                     longitude: details.geo.longitude,
                     bytes: details.bytes || 0,
                     packets: details.packets || 0,
-                    country: details.geo.city || details.geo.country || details.geo.country_code || 'Unknown',
+                    regions: details.geo.country || 'Unknown',
+                    city: details.geo.city || 'Unknown',
+                    code: details.geo.country_code || 'Unknown',
                     type: trafficType as 'source' | 'destination'
                 };
                 seenLocations[locationKey] = newPoint;
@@ -636,7 +663,7 @@ const TrafficMap: React.FC = () => {
             ips.forEach(ip => uniqueIPs.add(ip));
         });
 
-        const uniqueRegions = new Set(mapPoints.map(point => point.country)).size;
+        const uniqueRegions = new Set(mapPoints.map(point => point.regions)).size;
 
         return {
             totalBytes: formatBytes(totalBytes),

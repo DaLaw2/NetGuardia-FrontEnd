@@ -7,7 +7,9 @@ export interface MapPoint {
     longitude: number;
     bytes: number;
     packets: number;
-    country: string;
+    code: string;
+    city: string;
+    regions: string;
     type: 'source' | 'destination';
 }
 
@@ -23,4 +25,31 @@ export interface MapConfig {
     dragRotate: boolean,
     pitchWithRotate: boolean,
     renderWorldCopies: boolean
+}
+
+export interface GeoLocation {
+    latitude: number | null;
+    longitude: number | null;
+    city?: string;
+    country?: string;
+    country_code?: string;
+}
+
+export interface FlowDetails {
+    bytes: number;
+    packets: number;
+    geo: GeoLocation;
+}
+
+export interface FlowDataRecord {
+    [ipPort: string]: FlowDetails;
+}
+
+export interface ProtocolData {
+    ipv4?: FlowDataRecord;
+    ipv6?: FlowDataRecord;
+}
+
+export interface FlowDataState {
+    [key: string]: ProtocolData;
 }
