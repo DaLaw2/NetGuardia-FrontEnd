@@ -25,6 +25,7 @@
     "formidable": "^3.5.2",
     "framer-motion": "^12.23.12",
     "jsonwebtoken": "^9.0.2",
+    "maplibre-gl": "^5.8.0",
     "next": "latest",
     "react": "^19.1.1",
     "react-chartjs-2": "^5.2.0",

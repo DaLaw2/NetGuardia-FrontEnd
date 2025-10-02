@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { motion } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
-  faTachometerAlt, 
-  faChartBar, 
-  faShieldAlt, 
-  faRobot, 
-  faBars,
-  faHome
+import {
+    faTachometerAlt,
+    faChartBar,
+    faShieldAlt,
+    faRobot,
+    faBars,
+    faHome,
+    faMapMarkedAlt
 } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '../providers/ThemeProvider'
 import ThemeToggle from './ThemeToggle'
@@ -36,6 +37,11 @@ const menuItems: MenuItem[] = [
     href: '/statistics', 
     icon: faChartBar, 
     label: 'Statistics'
+  },
+  {
+        href: '/traffic-map',
+        icon: faMapMarkedAlt,
+        label: 'Traffic Map'
   },
   { 
     href: '/access-control', 
