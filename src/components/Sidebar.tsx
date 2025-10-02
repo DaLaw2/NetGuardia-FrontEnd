@@ -39,9 +39,9 @@ const menuItems: MenuItem[] = [
     label: 'Statistics'
   },
   {
-        href: '/traffic-map',
-        icon: faMapMarkedAlt,
-        label: 'Traffic Map'
+    href: '/traffic-map',
+    icon: faMapMarkedAlt,
+    label: 'Traffic Map'
   },
   { 
     href: '/access-control', 

@@ -23,27 +23,20 @@ import { useTheme } from '../providers/ThemeProvider';
 import { WebsocketContext } from '../providers/WebSocketProvider';
 import { combineLatest, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-
-// MapLibre 相關型別定義
-interface MapPoint {
-    id: string;
-    ip: string;
-    latitude: number;
-    longitude: number;
-    bytes: number;
-    packets: number;
-    country: string;
-    type: 'source' | 'destination';
-}
-
-interface MapConfig {
-    center: [number, number];
-    zoom: number;
-}
+import { MapPoint, MapConfig } from "../types/TrafficMapTypes";
 
 const INITIAL_MAP_CONFIG: MapConfig = {
     center: [0, 20], // 全球視圖中心
-    zoom: 1 // 更小的縮放層級以顯示完整世界地圖
+    zoom: 1, // 更小的縮放層級以顯示完整世界地圖
+    minZoom: 1,  // 設定最小縮放層級，防止縮太小
+    maxZoom: 18, // 設定最大縮放層級
+    scrollZoom: true,  // 啟用滾輪縮放
+    boxZoom: false,     // 關閉框選縮放
+    doubleClickZoom: false, // 關閉雙擊縮放
+    touchZoomRotate: false, // 關閉觸控縮放和旋轉
+    dragRotate: false,  // 關閉拖曳旋轉
+    pitchWithRotate: false, // 關閉俯仰旋轉
+    renderWorldCopies: false // 關閉地圖循環
 };
 
 // 格式化流量大小
@@ -259,15 +252,15 @@ const MapComponent: React.FC<{
                     : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
                 center: INITIAL_MAP_CONFIG.center,
                 zoom: INITIAL_MAP_CONFIG.zoom,
-                minZoom: 1,  // 設定最小縮放層級，防止縮太小
-                maxZoom: 18, // 設定最大縮放層級
-                scrollZoom: true,  // 啟用滾輪縮放
-                boxZoom: false,     // 關閉框選縮放
-                doubleClickZoom: false, // 關閉雙擊縮放
-                touchZoomRotate: false, // 關閉觸控縮放和旋轉
-                dragRotate: false,  // 關閉拖曳旋轉
-                pitchWithRotate: false, // 關閉俯仰旋轉
-                renderWorldCopies: false // 關閉地圖循環
+                minZoom: INITIAL_MAP_CONFIG.minZoom,
+                maxZoom: INITIAL_MAP_CONFIG.maxZoom,
+                scrollZoom: INITIAL_MAP_CONFIG.scrollZoom,
+                boxZoom: INITIAL_MAP_CONFIG.boxZoom,
+                doubleClickZoom: INITIAL_MAP_CONFIG.doubleClickZoom,
+                touchZoomRotate: INITIAL_MAP_CONFIG.touchZoomRotate,
+                dragRotate: INITIAL_MAP_CONFIG.dragRotate,
+                pitchWithRotate: INITIAL_MAP_CONFIG.pitchWithRotate,
+                renderWorldCopies: INITIAL_MAP_CONFIG.renderWorldCopies
             });
 
             // 不添加任何導航控制

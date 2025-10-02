@@ -158,7 +158,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
               <div className={`rounded-lg p-4 ${isDark ? 'bg-slate-600' : 'bg-blue-50'}`}>
                 <h4 className={`font-semibold mb-3 flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                   <FontAwesomeIcon icon={faMicrochip} className={`mr-2 ${isDark ? 'text-blue-400' : 'text-blue-900'}`} />
-                  處理器資訊
+                    Processor Information
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                   <div>
@@ -405,7 +405,7 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
         const tempPercent = Math.min((temp / 100) * 100, 100)
 
         return {
-          title: 'Temperature details',
+          title: 'Temperature Details',
           icon: faThermometerHalf,
           color: 'text-orange-600',
           content: (
@@ -428,8 +428,8 @@ const SystemDetailModal: React.FC<SystemDetailModalProps> = ({
                                 tempStatus === 'warning' ? faExclamationTriangle : faFire
                         } />
                         <span className="font-medium">
-                          {tempStatus === 'good' ? 'Normal溫度' :
-                              tempStatus === 'warning' ? '溫度偏高' : '溫度過高'}
+                          {tempStatus === 'good' ? 'Normal temperature' :
+                              tempStatus === 'warning' ? 'High temperature' : 'Too high a temperature'}
                         </span>
                       </div>
                   </div>
