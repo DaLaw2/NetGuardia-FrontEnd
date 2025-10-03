@@ -134,23 +134,18 @@ const Modal: React.FC<ModalProps> = ({
 )
 
 // 切換按鈕組件
-const ToggleButton: React.FC<ToggleButtonProps> = ({ 
-    isActive, 
-    onClick, 
-    children, 
-    className = "" 
-}) => (
+const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => (
     <button
-        className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${className} ${
-            isActive 
-                ? "bg-blue-600 text-white shadow-lg" 
-                : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
+        className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${className} ${
+            isActive
+                ? "bg-blue-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
         }`}
         onClick={onClick}
     >
         {children}
     </button>
-)
+);
 
 const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, color }) => (
     <motion.div
@@ -511,33 +506,33 @@ const AccessControl: React.FC = () => {
                         {/* 搜索框 */}
                         <div className="flex-1 min-w-64">
                             <div className="relative">
-                                <FontAwesomeIcon 
-                                    icon={faSearch} 
-                                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" 
+                                <FontAwesomeIcon
+                                    icon={faSearch}
+                                    className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"
                                 />
                                 <input
                                     type="text"
                                     value={searchTerm}
-                                    onChange={handleSearchChange}
-                                    placeholder="Search IP address..."
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Search IP Address..."
+                                    className="w-full pl-8 pr-3 py-1 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                                 />
                             </div>
                         </div>
 
                         {/* IP 版本選擇 */}
                         <div className="flex items-center space-x-2">
-                            <span className="text-sm font-medium text-gray-600">IP 版本:</span>
+                            <span className="text-sm font-medium text-gray-600">IP Version:</span>
                             <div className="flex space-x-1">
                                 <ToggleButton
                                     isActive={!isIPv6}
-                                    onClick={() => handleIPVersionChange(false)}
+                                    onClick={() => setIsIPv6(false)}
                                 >
                                     IPv4
                                 </ToggleButton>
                                 <ToggleButton
                                     isActive={isIPv6}
-                                    onClick={() => handleIPVersionChange(true)}
+                                    onClick={() => setIsIPv6(true)}
                                 >
                                     IPv6
                                 </ToggleButton>
@@ -566,21 +561,21 @@ const AccessControl: React.FC = () => {
                         </div>
 
                         {/* 操作按鈕 */}
-                        <div className="flex items-center space-x-2">
-                            <button 
-                                className="px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center space-x-2"
+                        <div className="flex items-center space-x-2 ml-auto">
+                            <button
+                                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center space-x-1"
                                 onClick={handleRefresh}
-                                title="更新資料"
+                                title="Update"
                             >
-                                <FontAwesomeIcon icon={faRefresh} />
+                                <FontAwesomeIcon icon={faRefresh} className="text-xs" />
                                 <span>Update</span>
                             </button>
-                            
-                            <button 
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2" 
+
+                            <button
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
                                 onClick={handleAddItemClick}
                             >
-                                <FontAwesomeIcon icon={faPlus} />
+                                <FontAwesomeIcon icon={faPlus} className="text-xs" />
                                 <span>Add Rule</span>
                             </button>
                         </div>
@@ -614,10 +609,10 @@ const AccessControl: React.FC = () => {
                         <div className="p-12 text-center">
                             <FontAwesomeIcon icon={faInfoCircle} className="text-6xl text-gray-300 mb-4" />
                             <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                                {searchTerm ? '沒有找到匹配的結果' : '暫無資料'}
+                                {searchTerm ? 'No matching results found' : 'No data yet'}
                             </h3>
                             <p className="text-gray-500 mb-4">
-                                {searchTerm ? '請嘗試調整搜索條件' : '點擊上方按鈕添加第一條規則'}
+                                {searchTerm ? 'Please try adjusting your search criteria' : 'Click the button above to add the first rule'}
                             </p>
                             {!searchTerm && (
                                 <button 
@@ -665,7 +660,7 @@ const AccessControl: React.FC = () => {
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                 <button
-                                                    className="text-red-600 hover:text-red-800 transition-colors"
+                                                    className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors flex items-center space-x-1"
                                                     onClick={() => handleDeleteClick(ip, port)}
                                                     title="Delete Rule"
                                                 >

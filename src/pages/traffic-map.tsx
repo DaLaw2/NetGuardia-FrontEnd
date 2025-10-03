@@ -37,7 +37,7 @@ const INITIAL_MAP_CONFIG: MapConfig = {
     center: [0, 20],
     zoom: 0,
     minZoom: 0,
-    maxZoom: 5,
+    maxZoom: 8,
     scrollZoom: true,
     boxZoom: false,
     doubleClickZoom: false,

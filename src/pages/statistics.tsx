@@ -117,10 +117,10 @@ const getIPSortValue = (ip: string, isIPv6: boolean): any => {
 
 const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => (
     <button
-        className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${className} ${
-            isActive 
-                ? "bg-blue-600 text-white shadow-lg" 
-                : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
+        className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${className} ${
+            isActive
+                ? "bg-blue-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
         }`}
         onClick={onClick}
     >
@@ -231,21 +231,21 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 setIsPaused={setIsPaused}
                 lastUpdateTime={lastUpdateTime}
             />
-            
+
             <div className="flex flex-wrap items-center gap-4">
                 {/* 搜索框 */}
                 <div className="flex-1 min-w-64">
                     <div className="relative">
-                        <FontAwesomeIcon 
-                            icon={faSearch} 
-                            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" 
+                        <FontAwesomeIcon
+                            icon={faSearch}
+                            className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"
                         />
                         <input
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search IP Address..."
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                            className="w-full pl-8 pr-3 py-1 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         />
                     </div>
                 </div>
@@ -273,15 +273,18 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 <div className="flex items-center space-x-2">
                     <span className="text-sm font-medium text-gray-600">Direction:</span>
                     <div className="flex space-x-1">
-                        {DIRECTIONS.map((dir) => (
-                            <ToggleButton
-                                key={dir}
-                                isActive={direction === dir}
-                                onClick={() => setDirection(dir)}
-                            >
-                                {dir === "ingress" ? "Ingress" : "Egress"}
-                            </ToggleButton>
-                        ))}
+                        <ToggleButton
+                            isActive={direction === "ingress"}
+                            onClick={() => setDirection("ingress")}
+                        >
+                            Ingress
+                        </ToggleButton>
+                        <ToggleButton
+                            isActive={direction === "egress"}
+                            onClick={() => setDirection("egress")}
+                        >
+                            Egress
+                        </ToggleButton>
                     </div>
                 </div>
 
@@ -289,15 +292,18 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 <div className="flex items-center space-x-2">
                     <span className="text-sm font-medium text-gray-600">Traffic Type:</span>
                     <div className="flex space-x-1">
-                        {TRAFFIC_TYPES.map((type) => (
-                            <ToggleButton
-                                key={type}
-                                isActive={trafficType === type}
-                                onClick={() => setTrafficType(type)}
-                            >
-                                {type === "source" ? "Source" : "Destination"}
-                            </ToggleButton>
-                        ))}
+                        <ToggleButton
+                            isActive={trafficType === "source"}
+                            onClick={() => setTrafficType("source")}
+                        >
+                            Source
+                        </ToggleButton>
+                        <ToggleButton
+                            isActive={trafficType === "destination"}
+                            onClick={() => setTrafficType("destination")}
+                        >
+                            Destination
+                        </ToggleButton>
                     </div>
                 </div>
 
