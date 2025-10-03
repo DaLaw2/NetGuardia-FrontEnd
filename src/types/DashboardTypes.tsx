@@ -31,7 +31,6 @@ export interface UpdateControlProps {
 
 export interface EChartsComponentProps {
     data: TrendData
-    title: string
     type: 'ipv4' | 'ipv6'
     isPaused: boolean
 }

@@ -140,24 +140,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
             
             {/* 連接狀態和最後更新時間 */}
             <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2">
-                    <div className={`w-3 h-3 rounded-full ${
-                        connectionStatus === 'connected' && !isPaused ? 'bg-green-500 animate-pulse' : 
-                        connectionStatus === 'connected' && isPaused ? 'bg-yellow-500' :
-                        connectionStatus === 'connecting' ? 'bg-yellow-500 animate-pulse' : 'bg-red-500'
-                    }`}></div>
-                    <span className={`text-sm font-medium ${
-                        connectionStatus === 'connected' && !isPaused ? 'text-green-600' : 
-                        connectionStatus === 'connected' && isPaused ? 'text-yellow-600' :
-                        connectionStatus === 'connecting' ? 'text-yellow-600' : 'text-red-600'
-                    }`}>
-                        {isPaused ? 'paused' :
-                         connectionStatus === 'connected' ? `Update every ${updateInterval === 0 ? 'immediate' : updateInterval/1000 + 's'}` : 
-                         connectionStatus === 'connecting' ? 'connecting...' : 'connection failed'}
-                    </span>
-                </div>
-                
-                {lastUpdateTime && !isPaused && (
+                {lastUpdateTime && (
                     <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                         Last update: {lastUpdateTime.toLocaleTimeString()}
                     </div>
@@ -167,7 +150,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
     );
 };
 
-const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, isPaused }) => {
+const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPaused }) => {
     const chartRef = useRef<ReactEcharts>(null)
     const { actualTheme } = useTheme()
 
@@ -221,12 +204,12 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
             animation: false,
 
             title: {
-                text: title + (isPaused ? ' (paused)' : ''),
+                text: '',
                 left: 'center',
                 textStyle: {
                     fontSize: 16,
                     fontWeight: 'bold',
-                    color: isPaused ? '#F59E0B' : '#374151'
+                    color: isPaused ? '#F59E0B' : (isDark ? '#E5E7EB' : '#374151')
                 }
             },
             tooltip: {
@@ -234,12 +217,13 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                 axisPointer: {
                     type: 'cross',
                     label: {
-                        backgroundColor: '#6a7985'
+                        backgroundColor: isDark ? '#4B5563' : '#6a7985'
                     }
                 },
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                backgroundColor: isDark ? 'rgba(31, 41, 55, 0.95)' : 'rgba(0, 0, 0, 0.8)',
+                borderColor: isDark ? '#4B5563' : 'transparent',
                 textStyle: {
-                    color: '#fff'
+                    color: isDark ? '#F3F4F6' : '#fff'
                 },
                 formatter: function(params: any) {
                     let result = `Time: ${params[0].name}<br/>`
@@ -260,7 +244,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                 ],
                 top: 30,
                 textStyle: {
-                    color: '#6B7280'
+                    color: isDark ? '#D1D5DB' : '#6B7280'
                 }
             },
             grid: {
@@ -275,34 +259,37 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                 boundaryGap: false,
                 data: timeLabels,
                 axisLabel: {
-                    color: '#6B7280',
+                    color: isDark ? '#9CA3AF' : '#6B7280',
                     rotate: 45,
                     interval: Math.max(1, Math.floor(timeLabels.length / 6))
                 },
                 axisLine: {
                     lineStyle: {
-                        color: '#E5E7EB'
+                        color: isDark ? '#F3F4F6' : '#858997',
                     }
+                },
+                splitLine: {
+                    show: false
                 }
             },
             yAxis: {
                 type: 'value',
                 name: `Traffic (${unit})`,
                 nameTextStyle: {
-                    color: '#6B7280'
+                    color: isDark ? '#9CA3AF' : '#6B7280'
                 },
                 axisLabel: {
-                    color: '#6B7280',
+                    color: isDark ? '#9CA3AF' : '#6B7280',
                     formatter: `{value} ${unit}`
                 },
                 axisLine: {
                     lineStyle: {
-                        color: '#E5E7EB'
+                        color: isDark ? '#4B5563' : '#E5E7EB'
                     }
                 },
                 splitLine: {
                     lineStyle: {
-                        color: '#F3F4F6'
+                        color: isDark ? '#F3F4F6' : '#858997'
                     }
                 },
                 min: 0
@@ -311,19 +298,19 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                 {
                     name: `${type.toUpperCase()} Ingress Traffic`,
                     type: 'line',
-                    smooth: true, // 平滑曲線
-                    smoothMonotone: 'x', // 單調平滑，避免數據異常波動
+                    smooth: true,
+                    smoothMonotone: 'x',
                     symbol: 'circle',
                     symbolSize: 4,
-                    showSymbol: true, // 顯示數據點
+                    showSymbol: true,
                     itemStyle: {
-                        color: colors[0] // 數據點顏色
+                        color: colors[0]
                     },
                     lineStyle: {
-                        width: 2.5, // 稍微加粗線條
+                        width: 2.5,
                         color: colors[0],
-                        cap: 'round', // 圓形線帽
-                        join: 'round' // 圓形連接
+                        cap: 'round',
+                        join: 'round'
                     },
                     areaStyle: {
                         color: {
@@ -333,9 +320,9 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                             x2: 0,
                             y2: 1,
                             colorStops: [{
-                                offset: 0, color: colors[0] + '80' // 50% 透明度
+                                offset: 0, color: colors[0] + '80'
                             }, {
-                                offset: 1, color: colors[0] + '20' // 12% 透明度
+                                offset: 1, color: colors[0] + '20'
                             }]
                         }
                     },
@@ -343,32 +330,31 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                     emphasis: {
                         focus: 'series',
                         lineStyle: {
-                            width: 3 // hover時線條加粗
+                            width: 3
                         },
                         itemStyle: {
                             shadowBlur: 10,
-                            shadowColor: colors[0] + '80' // hover時數據點發光效果
+                            shadowColor: colors[0] + '80'
                         }
                     },
-                    // 關閉動畫
                     animation: false
                 },
                 {
                     name: `${type.toUpperCase()} Egress Traffic`,
                     type: 'line',
-                    smooth: true, // 平滑曲線
-                    smoothMonotone: 'x', // 單調平滑，避免數據異常波動
+                    smooth: true,
+                    smoothMonotone: 'x',
                     symbol: 'circle',
                     symbolSize: 4,
-                    showSymbol: true, // 顯示數據點
+                    showSymbol: true,
                     itemStyle: {
-                        color: colors[1] // 數據點顏色
+                        color: colors[1]
                     },
                     lineStyle: {
-                        width: 2.5, // 稍微加粗線條
+                        width: 2.5,
                         color: colors[1],
-                        cap: 'round', // 圓形線帽
-                        join: 'round' // 圓形連接
+                        cap: 'round',
+                        join: 'round'
                     },
                     areaStyle: {
                         color: {
@@ -378,9 +364,9 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                             x2: 0,
                             y2: 1,
                             colorStops: [{
-                                offset: 0, color: colors[1] + '80' // 50% 透明度
+                                offset: 0, color: colors[1] + '80'
                             }, {
-                                offset: 1, color: colors[1] + '20' // 12% 透明度
+                                offset: 1, color: colors[1] + '20'
                             }]
                         }
                     },
@@ -388,23 +374,21 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, title, type, 
                     emphasis: {
                         focus: 'series',
                         lineStyle: {
-                            width: 3 // hover時線條加粗
+                            width: 3
                         },
                         itemStyle: {
                             shadowBlur: 10,
-                            shadowColor: colors[1] + '80' // hover時數據點發光效果
+                            shadowColor: colors[1] + '80'
                         }
                     },
-                    // 關閉動畫
                     animation: false
                 }
             ]
         }
-    }, [data, title, type, isPaused])
+    }, [data, type, isPaused, isDark])
 
     // 处理图表事件
     const onChartReady = useCallback((chart: any) => {
-        // 图表准备就绪时的回调
         console.log(`${type} chart ready`)
     }, [type])
 
@@ -485,12 +469,12 @@ const Dashboard: React.FC = () => {
 
     // 改进的計算吞吐量函数
     const calculateThroughput = useCallback((
-        ipVersion: string, 
-        trafficType: string, 
-        direction: string
+        ipVersion: string,
+        direction: string,
+        trafficType: string
     ): number => {
         try {
-            const key = `${trafficType}_${direction}`
+            const key = `${direction}_${trafficType}`
             const connections = latestDataRef.current[key]?.[ipVersion] || {}
             let totalBytes = 0
 
@@ -500,19 +484,19 @@ const Dashboard: React.FC = () => {
                     totalBytes += connectionData.bytes
                 }
             }
-            
+
             return Math.max(0, totalBytes)
         } catch (error) {
-            console.error(`Error calculating throughput for ${ipVersion} ${trafficType} ${direction}:`, error)
+            console.error(`Error calculating throughput for ${ipVersion} ${direction} ${trafficType}:`, error)
             return 0
         }
     }, [])
 
     // 改进的更新圖表資料函数
     const updateChartData = useCallback(() => {
-        if (isPausedRef.current) return; // 暂停时不更新图表資料
+        if (isPausedRef.current) return;
 
-        // 計算各種流量
+        // 計算各種流量 - 修正參數順序
         const ipv4IngressSource = calculateThroughput("ipv4", "ingress", "source")
         const ipv4EgressSource = calculateThroughput("ipv4", "egress", "source")
         const ipv6IngressSource = calculateThroughput("ipv6", "ingress", "source")
@@ -530,31 +514,29 @@ const Dashboard: React.FC = () => {
             }
         })
 
-        const currentTime = new Date().toLocaleTimeString('zh-TW', { 
-            hour12: false, 
-            hour: '2-digit', 
-            minute: '2-digit', 
-            second: '2-digit' 
+        const currentTime = new Date().toLocaleTimeString('zh-TW', {
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
         })
 
-        // 统一的資料更新函数，使用字节存储原始資料
+        // 统一的資料更新函数
         const updateTrendArray = (prevArray: TrendDataPoint[], newValue: number) => {
             const maxPoints = 16
             const newPoint = {
                 time: currentTime,
-                value: Math.max(0, newValue) // 存储原始字节数，不转换
+                value: Math.max(0, newValue)
             }
-            
-            // 如果数组长度小于最大值，直接追加
+
             if (prevArray.length < maxPoints) {
                 return [...prevArray, newPoint]
             }
-            
-            // 如果已满，移除第一个元素，添加新元素
+
             return [...prevArray.slice(1), newPoint]
         }
 
-        // 同时更新 IPv4 和 IPv6，确保完全同步
+        // 同时更新 IPv4 和 IPv6
         setTrendDataIPv4(prev => ({
             ingressSource: updateTrendArray(prev.ingressSource, ipv4IngressSource),
             egressSource: updateTrendArray(prev.egressSource, ipv4EgressSource)
@@ -670,7 +652,14 @@ const Dashboard: React.FC = () => {
             return
         }
 
-        console.log("Initializing WebSocket subscriptions...")
+        console.log(`[TIME RANGE CHANGE] Switching to ${apiTimeRange}`)
+        console.log('[TIME RANGE CHANGE] Clearing existing data...')
+
+        // 清空现有資料，准备新的时间范围資料
+        setTrendDataIPv4({ ingressSource: [], egressSource: [] })
+        setTrendDataIPv6({ ingressSource: [], egressSource: [] })
+        setNetworkData({})
+        latestDataRef.current = {}
         setConnectionStatus('connecting')
 
         // 使用循環動態生成所有配置
@@ -697,44 +686,129 @@ const Dashboard: React.FC = () => {
             })
         })
 
-        // 創建所有串流的 Observable
+        console.log(`Creating ${streamConfigs.length} streams for ${apiTimeRange}`)
+
+        // 創建流量串流 - 使用选定的时间范围
         const streams = streamConfigs.map(config => {
-            const { protocol, direction, flowDirection, range } = config
+            const { protocol, direction, flowDirection } = config
             const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream
 
-            return getStream(direction, flowDirection, range).pipe(
-                map((rawData: any) => ({
-                    key: `${direction}_${flowDirection}_${range}`,
-                    protocol,
-                    data: parseFlowData(rawData)
-                })),
+            return getStream(direction, flowDirection, apiTimeRange).pipe(
+                map((rawData: any) => {
+                    // 添加原始數據檢查
+                    if (rawData === null || rawData === undefined) {
+                        console.warn(`${protocol} ${direction}_${flowDirection} (${apiTimeRange}): Received null/undefined data`)
+                        return {
+                            key: `${direction}_${flowDirection}`,
+                            protocol,
+                            data: {}
+                        }
+                    }
+
+                    const parsedData = parseFlowData(rawData)
+
+                    // 二次檢查解析後的數據
+                    if (!parsedData || typeof parsedData !== 'object') {
+                        console.warn(`${protocol} ${direction}_${flowDirection} (${apiTimeRange}): Invalid parsed data`)
+                        return {
+                            key: `${direction}_${flowDirection}`,
+                            protocol,
+                            data: {}
+                        }
+                    }
+
+                    const connectionCount = Object.keys(parsedData).length
+
+                    return {
+                        key: `${direction}_${flowDirection}`,
+                        protocol,
+                        data: parsedData
+                    }
+                }),
                 catchError(error => {
-                    console.error(`Error in ${protocol} ${direction}/${flowDirection}/${range} stream:`, error)
-                    return of(null)
+                    console.error(`${protocol} ${direction}/${flowDirection} (${apiTimeRange}):`, error)
+                    return of({
+                        key: `${direction}_${flowDirection}`,
+                        protocol,
+                        data: {}
+                    })
                 })
             )
         })
 
-        // 合併所有串流並訂閱
+        // 訂閱合併的流量資料
         const subscription = combineLatest(streams).subscribe({
             next: (results) => {
-                processWebSocketData(results)
-                setConnectionStatus('connected')
-                setIsLoading(false)
+                const validResults = results.filter(result => result !== null && result.data !== null)
+                // console.log(`Received ${validResults.length}/${results.length} valid results for ${apiTimeRange}`)
+
+                if (validResults.length === 0) {
+                    console.warn('No valid results received')
+                    setConnectionStatus('connected')
+                    setIsLoading(false)
+                    return
+                }
+
+                const newData: any = {}
+                validResults.forEach(result => {
+                    const { key, protocol, data } = result
+                    if (!newData[key]) {
+                        newData[key] = {}
+                    }
+                    newData[key][protocol] = data || {}
+                })
+
+                if (Object.keys(newData).length > 0) {
+
+                    // 更新到 ref 以便其他函数访问最新資料
+                    latestDataRef.current = { ...latestDataRef.current, ...newData }
+
+                    // 更新显示的网络資料
+                    setNetworkData(prevData => {
+                        const updatedData = { ...prevData }
+                        Object.entries(newData).forEach(([key, protocolData]: [string, any]) => {
+                            if (!updatedData[key]) {
+                                updatedData[key] = {}
+                            }
+                            Object.entries(protocolData || {}).forEach(([protocol, data]) => {
+                                updatedData[key][protocol] = data
+                            })
+                        })
+                        return updatedData
+                    })
+
+                    // 根据当前状态决定是否立即更新图表
+                    const now = Date.now()
+                    const currentUpdateInterval = updateIntervalRef.current
+                    const currentIsPaused = isPausedRef.current
+
+                    const shouldUpdate = !currentIsPaused &&
+                        (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval)
+
+                    if (shouldUpdate) {
+                        updateChartData()
+                        lastUpdateRef.current = now
+                    }
+
+                    setConnectionStatus('connected')
+                    setIsLoading(false)
+                }
             },
             error: (error) => {
-                console.error("WebSocket subscription error:", error)
+                console.error(`(${apiTimeRange}):`, error)
                 setConnectionStatus('error')
                 setIsLoading(false)
             }
         })
 
-        // 清理函數：只取消訂閱，不關閉 WebSocket 連線
+        console.log(`Subscription created for ${apiTimeRange}`)
+
+        // 清理訂閱
         return () => {
-            console.log("Unsubscribing from WebSocket streams")
+            console.log(`Cleaning up subscription for ${apiTimeRange}`)
             subscription.unsubscribe()
         }
-    }, [getIPv4FlowStream, getIPv6FlowStream, parseFlowData, processWebSocketData])
+    }, [getIPv4FlowStream, getIPv6FlowStream, apiTimeRange, updateChartData])
 
     // 統計卡片資料
     const statsCards = [
@@ -878,9 +952,7 @@ const Dashboard: React.FC = () => {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 ${
-                                isPaused ? 'opacity-75' : ''
-                            }`}
+                            className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300`}
                         >
                             <div className="flex items-center justify-between">
                                 <div>
@@ -890,12 +962,6 @@ const Dashboard: React.FC = () => {
                                     <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                         {card.value}
                                     </p>
-                                    {isPaused && (
-                                        <p className="text-xs text-yellow-600 mt-1 flex items-center space-x-1">
-                                            <FontAwesomeIcon icon={faPause} className="text-xs" />
-                                            <span>Paused</span>
-                                        </p>
-                                    )}
                                 </div>
                                 <div className={`${card.bgColor} p-3 rounded-lg`}>
                                     <FontAwesomeIcon 
@@ -915,23 +981,14 @@ const Dashboard: React.FC = () => {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.5 }}
-                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 ${
-                            isPaused ? 'opacity-75' : ''
-                        }`}
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6`}
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-blue-600 mr-2" />
                             <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv4 Network Usage Trends</h2>
-                            {isPaused && (
-                                <div className="ml-auto flex items-center space-x-1 text-yellow-600">
-                                    <FontAwesomeIcon icon={faPause} className="text-sm" />
-                                    <span className="text-sm">Paused</span>
-                                </div>
-                            )}
                         </div>
                         <EChartsComponent 
-                            data={trendDataIPv4} 
-                            title="IPv4 Network Traffic Trends" 
+                            data={trendDataIPv4}
                             type="ipv4"
                             isPaused={isPaused}
                         />
@@ -942,23 +999,14 @@ const Dashboard: React.FC = () => {
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.6 }}
-                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6 ${
-                            isPaused ? 'opacity-75' : ''
-                        }`}
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6`}
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-green-600 mr-2" />
                             <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv6 Network Usage Trends</h2>
-                            {isPaused && (
-                                <div className="ml-auto flex items-center space-x-1 text-yellow-600">
-                                    <FontAwesomeIcon icon={faPause} className="text-sm" />
-                                    <span className="text-sm">Paused</span>
-                                </div>
-                            )}
                         </div>
                         <EChartsComponent 
-                            data={trendDataIPv6} 
-                            title="IPv6 Network Traffic Trends" 
+                            data={trendDataIPv6}
                             type="ipv6"
                             isPaused={isPaused}
                         />
