@@ -663,48 +663,59 @@ const Dashboard: React.FC = () => {
 
     // 单独的資料订阅 effect - 根据时间范围获取資料
     useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream || connectionStatus === 'error') {
+        if (!getIPv4FlowStream || !getIPv6FlowStream) {
+            console.warn("WebSocket streams not available")
+            setConnectionStatus('error')
+            setIsLoading(false)
             return
         }
 
-        console.log(`Fetching data with ${apiTimeRange} time range...`)
+        console.log("Initializing WebSocket subscriptions...")
+        setConnectionStatus('connecting')
 
-        // 清空现有資料，准备新的时间范围資料
-        setTrendDataIPv4({ ingressSource: [], egressSource: [] })
-        setTrendDataIPv6({ ingressSource: [], egressSource: [] })
-        setNetworkData({})
-        latestDataRef.current = {}
+        // 使用循環動態生成所有配置
+        const PROTOCOLS = ["ipv4", "ipv6"] as const
+        const DIRECTIONS = ["ingress", "egress"] as const
+        const FLOW_DIRECTIONS = ["source", "destination"] as const
+        const TIME_RANGES = ["1min", "10min", "1hour"] as const
 
-        // 流量配置
-        const flowConfigs = [
-            { protocol: "ipv4", direction: "ingress", flowDirection: "source" },
-            { protocol: "ipv4", direction: "egress", flowDirection: "source" },
-            { protocol: "ipv6", direction: "ingress", flowDirection: "source" },
-            { protocol: "ipv6", direction: "egress", flowDirection: "source" }
-        ]
+        const streamConfigs: Array<{
+            protocol: typeof PROTOCOLS[number]
+            direction: typeof DIRECTIONS[number]
+            flowDirection: typeof FLOW_DIRECTIONS[number]
+            range: typeof TIME_RANGES[number]
+        }> = []
 
-        // 創建流量串流 - 使用选定的时间范围
-        const streams = flowConfigs.map(config => {
-            const { protocol, direction, flowDirection } = config
+        // 生成所有組合
+        PROTOCOLS.forEach(protocol => {
+            DIRECTIONS.forEach(direction => {
+                FLOW_DIRECTIONS.forEach(flowDirection => {
+                    TIME_RANGES.forEach(range => {
+                        streamConfigs.push({ protocol, direction, flowDirection, range })
+                    })
+                })
+            })
+        })
+
+        // 創建所有串流的 Observable
+        const streams = streamConfigs.map(config => {
+            const { protocol, direction, flowDirection, range } = config
             const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream
 
-            return getStream(direction, flowDirection, apiTimeRange).pipe(
-                map((rawData: any) => {
-                    const parsedData = parseFlowData(rawData)
-                    return {
-                        key: `${direction}_${flowDirection}`,
-                        protocol,
-                        data: parsedData
-                    }
-                }),
+            return getStream(direction, flowDirection, range).pipe(
+                map((rawData: any) => ({
+                    key: `${direction}_${flowDirection}_${range}`,
+                    protocol,
+                    data: parseFlowData(rawData)
+                })),
                 catchError(error => {
-                    console.error(`Error in ${protocol} ${direction} ${flowDirection} stream:`, error)
+                    console.error(`Error in ${protocol} ${direction}/${flowDirection}/${range} stream:`, error)
                     return of(null)
                 })
             )
         })
 
-        // 訂閱合併的流量資料
+        // 合併所有串流並訂閱
         const subscription = combineLatest(streams).subscribe({
             next: (results) => {
                 processWebSocketData(results)
@@ -718,12 +729,12 @@ const Dashboard: React.FC = () => {
             }
         })
 
-        // 清理訂閱
+        // 清理函數：只取消訂閱，不關閉 WebSocket 連線
         return () => {
-            console.log(`Cleaning up ${apiTimeRange} data subscription`)
+            console.log("Unsubscribing from WebSocket streams")
             subscription.unsubscribe()
         }
-    }, [getIPv4FlowStream, getIPv6FlowStream, apiTimeRange, connectionStatus, processWebSocketData]) // 依赖时间范围
+    }, [getIPv4FlowStream, getIPv6FlowStream, parseFlowData, processWebSocketData])
 
     // 統計卡片資料
     const statsCards = [

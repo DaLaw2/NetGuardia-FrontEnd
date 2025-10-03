@@ -900,134 +900,134 @@ export default function Home() {
   }, [])
 
   const processSystemHealthData = useCallback((rawData: any) => {
-    if (isPaused) return
+        if (isPaused) return
 
-    try {
-      // 解析 WebSocket 資料
-      const parsedData = typeof rawData === 'object' ? rawData : JSON.parse(rawData)
+        try {
+            // 解析 WebSocket 資料
+            const parsedData = typeof rawData === 'object' ? rawData : JSON.parse(rawData)
 
-      // 驗證必要欄位
-      if (parsedData && typeof parsedData === 'object') {
-        const healthData: SystemHealthData = {
-          timestamp: parsedData.timestamp || Date.now() / 1000,
-          boot_time: parsedData.boot_time,
-          uptime_seconds: parsedData.uptime_seconds,
-          system_info: {
-            kernel_version: parsedData.system_info?.kernel_version || 'Unknown',
-            os_name: parsedData.system_info?.os_name || 'Unknown',
-            os_version: parsedData.system_info?.os_version || 'Unknown',
-            architecture: parsedData.system_info?.architecture || 'Unknown',
-            total_processes: parsedData.system_info?.total_processes || 0
-          },
-          cpu_details: parsedData.cpu_details ? {
-            cpu_brand: parsedData.cpu_details.cpu_brand || 'Unknown',
-            core_count: parsedData.cpu_details.core_count || 0,
-            cpu_usage: parsedData.cpu_details.cpu_usage || 0,
-            cpu_frequency: parsedData.cpu_details.cpu_frequency || 0,
-            cores: parsedData.cpu_details.cores || []
-          } : undefined,
-          memory_usage: {
-            total: parsedData.memory_usage?.total || 0,
-            used: parsedData.memory_usage?.used || 0,
-            available: parsedData.memory_usage?.available || 0,
-            usage_percent: parsedData.memory_usage?.usage_percent || 0,
-            swap_total: parsedData.memory_usage?.swap_total || 0,
-            swap_used: parsedData.memory_usage?.swap_used || 0
-          },
-          network_stats: {
-            ingress: parsedData.network_stats?.ingress || {
-              interface: 'Unknown',
-              bytes_received: 0,
-              bytes_transmitted: 0,
-              packets_received: 0,
-              packets_transmitted: 0,
-              errors_received: 0,
-              errors_transmitted: 0
-            },
-            egress: parsedData.network_stats?.egress || {
-              interface: 'Unknown',
-              bytes_received: 0,
-              bytes_transmitted: 0,
-              packets_received: 0,
-              packets_transmitted: 0,
-              errors_received: 0,
-              errors_transmitted: 0
-            },
-            management: parsedData.network_stats?.management || {
-              interface: 'Unknown',
-              bytes_received: 0,
-              bytes_transmitted: 0,
-              packets_received: 0,
-              packets_transmitted: 0,
-              errors_received: 0,
-              errors_transmitted: 0
+            // 驗證必要欄位
+            if (parsedData && typeof parsedData === 'object') {
+                const healthData: SystemHealthData = {
+                    timestamp: parsedData.timestamp || Date.now() / 1000,
+                    boot_time: parsedData.boot_time,
+                    uptime_seconds: parsedData.uptime_seconds,
+                    system_info: {
+                        kernel_version: parsedData.system_info?.kernel_version || 'Unknown',
+                        os_name: parsedData.system_info?.os_name || 'Unknown',
+                        os_version: parsedData.system_info?.os_version || 'Unknown',
+                        architecture: parsedData.system_info?.architecture || 'Unknown',
+                        total_processes: parsedData.system_info?.total_processes || 0
+                    },
+                    cpu_details: parsedData.cpu_details ? {
+                        cpu_brand: parsedData.cpu_details.cpu_brand || 'Unknown',
+                        core_count: parsedData.cpu_details.core_count || 0,
+                        cpu_usage: parsedData.cpu_details.cpu_usage || 0,
+                        cpu_frequency: parsedData.cpu_details.cpu_frequency || 0,
+                        cores: parsedData.cpu_details.cores || []
+                    } : undefined,
+                    memory_usage: {
+                        total: parsedData.memory_usage?.total || 0,
+                        used: parsedData.memory_usage?.used || 0,
+                        available: parsedData.memory_usage?.available || 0,
+                        usage_percent: parsedData.memory_usage?.usage_percent || 0,
+                        swap_total: parsedData.memory_usage?.swap_total || 0,
+                        swap_used: parsedData.memory_usage?.swap_used || 0
+                    },
+                    network_stats: {
+                        ingress: parsedData.network_stats?.ingress || {
+                            interface: 'Unknown',
+                            bytes_received: 0,
+                            bytes_transmitted: 0,
+                            packets_received: 0,
+                            packets_transmitted: 0,
+                            errors_received: 0,
+                            errors_transmitted: 0
+                        },
+                        egress: parsedData.network_stats?.egress || {
+                            interface: 'Unknown',
+                            bytes_received: 0,
+                            bytes_transmitted: 0,
+                            packets_received: 0,
+                            packets_transmitted: 0,
+                            errors_received: 0,
+                            errors_transmitted: 0
+                        },
+                        management: parsedData.network_stats?.management || {
+                            interface: 'Unknown',
+                            bytes_received: 0,
+                            bytes_transmitted: 0,
+                            packets_received: 0,
+                            packets_transmitted: 0,
+                            errors_received: 0,
+                            errors_transmitted: 0
+                        }
+                    },
+                    load_average: parsedData.load_average || null,
+                    temperature: parsedData.temperature || 0
+                }
+
+                setSystemHealth(healthData)
+                setLastUpdateTime(new Date())
             }
-          },
-          load_average: parsedData.load_average || null,
-          temperature: parsedData.temperature || 0
+        } catch (error) {
+            console.error("Error processing system health data:", error)
+        }
+    }, [isPaused])
+
+    // WebSocket 訂閱效果
+    useEffect(() => {
+        if (!getSystemHealthStream) {
+            setError('WebSocket service unavailable')
+            setIsLoading(false)
+            return
         }
 
-        setSystemHealth(healthData)
-        setLastUpdateTime(new Date())
-      }
-    } catch (error) {
-      console.error("Error processing system health data:", error)
-    }
-  }, [isPaused])
+        console.log("Initializing System Health WebSocket subscription...")
+        setError(null)
+        setIsLoading(true)
 
-  // WebSocket 訂閱效果
-  useEffect(() => {
-    if (!getSystemHealthStream) {
-      setError('WebSocket service unavailable')
-      setIsLoading(false)
-      return
-    }
+        // 訂閱系統健康串流
+        const subscription = getSystemHealthStream().subscribe({
+            next: (data: any) => {
+                processSystemHealthData(data)
+                setConnectionStatus('connected')
+                setIsLoading(false)
+            },
+            error: (error: any) => {
+                console.error("System health WebSocket error:", error)
+                setConnectionStatus('error')
+                setError('WebSocket connection failed')
+                setIsLoading(false)
+            }
+        })
 
-    setError(null)
-    setIsLoading(true)
+        // 清理函數：只取消訂閱，不關閉 WebSocket 連線
+        return () => {
+            console.log("Unsubscribing from System Health stream")
+            subscription.unsubscribe()
+        }
+    }, [getSystemHealthStream, processSystemHealthData])
 
-    const subscription = getSystemHealthStream().subscribe({
-      next: (data: any) => {
-        processSystemHealthData(data)
-        setConnectionStatus('connected')
-        setIsLoading(false)
-      },
-      error: (error: any) => {
-        console.error("System health WebSocket error:", error)
-        setConnectionStatus('error')
-        setError('WebSocket connection failed')
-        setIsLoading(false)
-      }
-    })
+    // 暫停/恢復處理
+    useEffect(() => {
+        if (!isPaused && systemHealth) {
+            // 恢復時更新時間戳
+            setLastUpdateTime(new Date())
+        }
+    }, [isPaused, systemHealth])
 
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [getSystemHealthStream, processSystemHealthData])
+    // 連接狀態初始化（可選，用於顯示連接狀態）
+    useEffect(() => {
+        if (!getSystemHealthStream) {
+            console.warn("WebSocket streams not available")
+            setConnectionStatus('error')
+            setIsLoading(false)
+            return
+        }
 
-  // 暫停/恢復處理
-  useEffect(() => {
-    if (!isPaused && systemHealth) {
-      // 恢復時更新時間戳
-      setLastUpdateTime(new Date())
-    }
-  }, [isPaused, systemHealth])
-
-  // 連接狀態更新
-  useEffect(() => {
-    if (!getSystemHealthStream) {
-      console.warn("WebSocket streams not available")
-      setConnectionStatus('error')
-      setIsLoading(false)
-      return
-    }
-
-    console.log("Initializing WebSocket connections...")
-    setConnectionStatus('connecting')
-
-    return () => {
-      console.log("Component unmounting - cleaning up WebSocket subscriptions")
-    }
+        console.log("WebSocket service available")
+        setConnectionStatus('connecting')
   }, [getSystemHealthStream])
 
   // 計算系統健康指標

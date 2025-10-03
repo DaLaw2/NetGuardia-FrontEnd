@@ -477,7 +477,7 @@ const AIDetection: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true)
     const [isPaused, setIsPaused] = useState(false)
 
-    // 添加通知功能
+    // 添加通知功能 - 使用 useCallback 保持穩定引用
     const showNotification = useCallback((message: string, type: 'success' | 'error' | 'warning' | 'info' = "success") => {
         setNotification({ message, type })
     }, [])
@@ -486,10 +486,10 @@ const AIDetection: React.FC = () => {
         setNotification(null)
     }, [])
 
-    // 處理新的警報數據
+    // 處理新的警報數據 - 使用 useCallback 保持穩定引用
     const processNewLogData = useCallback((rawData: any) => {
         if (isPaused) return
-        
+
         try {
             const logEntry = parseAILogData(rawData)
             setLogs(prevLogs => [logEntry, ...prevLogs.slice(0, 199)]) // 保留最近的200條記錄
@@ -498,12 +498,15 @@ const AIDetection: React.FC = () => {
         }
     }, [isPaused])
 
-    // 設置 WebSocket 訂閱
+    // 設置 WebSocket 訂閱 - 主要訂閱邏輯
     useEffect(() => {
         if (!getAiAlertStream) {
+            console.warn("AI Alert stream not available")
             setIsLoading(false)
             return
         }
+
+        console.log("Subscribing to AI Alert stream...")
 
         // 設置初始加載超時，3秒後無論如何都停止加載狀態
         const loadingTimeout = setTimeout(() => {
@@ -517,13 +520,14 @@ const AIDetection: React.FC = () => {
                 setIsLoading(false)
             },
             error: (error: any) => {
-                console.error("WebSocket subscription error:", error)
+                console.error("AI Alert WebSocket error:", error)
                 clearTimeout(loadingTimeout)
                 setIsLoading(false)
             }
         })
 
         return () => {
+            console.log("Unsubscribing from AI Alert stream")
             clearTimeout(loadingTimeout)
             subscription.unsubscribe()
         }

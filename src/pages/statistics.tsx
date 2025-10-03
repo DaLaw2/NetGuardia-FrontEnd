@@ -517,6 +517,8 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 // 主要統計組件
 const Statistics: React.FC = () => {
     const { bootTime, getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext);
+
+    // 狀態管理
     const [isIPv6, setIsIPv6] = useState(false);
     const [trafficType, setTrafficType] = useState("source");
     const [direction, setDirection] = useState("ingress");
@@ -526,20 +528,20 @@ const Statistics: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [flowData, setFlowData] = useState<any>({});
     const [error, setError] = useState<string | null>(null);
-    
-    // 更新控制状态
+
+    // 更新控制狀態
     const [updateInterval, setUpdateInterval] = useState(3000);
     const [isPaused, setIsPaused] = useState(false);
     const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
-    
-    // 用于存储最新資料和控制更新的 refs
+
+    // 用於存儲最新資料和控制更新的 refs
     const latestDataRef = useRef<any>({});
     const lastUpdateRef = useRef<number>(0);
     const updateIntervalRef = useRef<number>(updateInterval);
     const isPausedRef = useRef<boolean>(isPaused);
 
-    // 同步 refs 与 state
+    // 同步 refs 與 state
     useEffect(() => {
         updateIntervalRef.current = updateInterval;
     }, [updateInterval]);
@@ -547,6 +549,159 @@ const Statistics: React.FC = () => {
     useEffect(() => {
         isPausedRef.current = isPaused;
     }, [isPaused]);
+
+    // 解析流量資料 - 使用 useCallback 保持穩定引用
+    const parseFlowData = useCallback((rawData: any): any => {
+        try {
+            if (typeof rawData === 'object' && rawData !== null) {
+                return rawData;
+            }
+            return JSON.parse(rawData);
+        } catch (error) {
+            console.error("Error parsing flow data:", error);
+            return {};
+        }
+    }, []);
+
+    // 處理 WebSocket 資料 - 使用 useCallback 保持穩定引用
+    const processWebSocketData = useCallback((results: any[]) => {
+        const validResults = results.filter(result => result !== null);
+        if (validResults.length === 0) return;
+
+        const newData: any = {};
+        validResults.forEach(result => {
+            if (!result) return;
+            const { key, protocol, data } = result;
+            if (!newData[key]) {
+                newData[key] = {};
+            }
+            newData[key][protocol] = data;
+        });
+
+        if (Object.keys(newData).length > 0) {
+            latestDataRef.current = newData;
+
+            // 根據當前狀態決定是否立即更新 UI
+            const now = Date.now();
+            const currentUpdateInterval = updateIntervalRef.current;
+            const currentIsPaused = isPausedRef.current;
+
+            const shouldUpdate = !currentIsPaused &&
+                (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval);
+
+            if (shouldUpdate) {
+                setIsUpdating(true);
+                setFlowData(newData);
+                setLastUpdateTime(new Date());
+                lastUpdateRef.current = now;
+                setTimeout(() => setIsUpdating(false), 300);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!getIPv4FlowStream || !getIPv6FlowStream) {
+            setError("WebSocket service unavailable");
+            setIsLoading(false);
+            return;
+        }
+
+        console.log("Initializing Statistics WebSocket subscriptions...");
+        setError(null);
+        setIsLoading(true);
+
+        // 使用循環動態生成所有配置
+        const DIRECTIONS = ['ingress', 'egress'] as const;
+        const TRAFFIC_TYPES = ['source', 'destination'] as const;
+        const TIME_RANGES = ['1min', '10min', '1hour'] as const;
+
+        const streamConfigs: Array<{
+            dir: typeof DIRECTIONS[number];
+            type: typeof TRAFFIC_TYPES[number];
+            range: typeof TIME_RANGES[number];
+            protocol: 'ipv4' | 'ipv6';
+        }> = [];
+
+        // 生成所有組合 (2 directions × 2 types × 3 ranges × 2 protocols = 24 configs)
+        DIRECTIONS.forEach(dir => {
+            TRAFFIC_TYPES.forEach(type => {
+                TIME_RANGES.forEach(range => {
+                    streamConfigs.push({ dir, type, range, protocol: "ipv4" });
+                    streamConfigs.push({ dir, type, range, protocol: "ipv6" });
+                });
+            });
+        });
+
+        console.log(`Total stream configs: ${streamConfigs.length}`); // 應該是 24
+
+        // 創建所有資料流的 Observable
+        const streams = streamConfigs.map(config => {
+            const { dir, type, range, protocol } = config;
+            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream;
+
+            return getStream(dir, type, range).pipe(
+                map((rawData: any) => ({
+                    key: `${dir}_${type}_${range}`,
+                    protocol,
+                    data: parseFlowData(rawData)
+                })),
+                catchError(error => {
+                    console.error(`Error in ${protocol} stream (${dir}, ${type}, ${range}):`, error);
+                    return of(null);
+                })
+            );
+        });
+
+        // 訂閱合併的資料流
+        const subscription = combineLatest(streams).subscribe({
+            next: (results) => {
+                processWebSocketData(results);
+                setIsLoading(false);
+            },
+            error: (error) => {
+                console.error("WebSocket subscription error:", error);
+                setError("WebSocket connection error");
+                setIsLoading(false);
+            }
+        });
+
+        // 清理函數：只取消訂閱，不關閉 WebSocket 連線
+        return () => {
+            console.log("Unsubscribing from Statistics WebSocket streams");
+            subscription.unsubscribe();
+        };
+    }, [getIPv4FlowStream, getIPv6FlowStream, parseFlowData, processWebSocketData]);
+
+    useEffect(() => {
+        if (!isPaused && Object.keys(latestDataRef.current).length > 0) {
+            // 恢復時立即更新一次
+            setFlowData(latestDataRef.current);
+            setLastUpdateTime(new Date());
+            lastUpdateRef.current = Date.now();
+        }
+    }, [isPaused]);
+
+    useEffect(() => {
+        // 即時模式或暫停時不需要定時器
+        if (updateInterval === 0 || isPaused) {
+            return;
+        }
+
+        const intervalId = setInterval(() => {
+            const now = Date.now();
+            if (Object.keys(latestDataRef.current).length > 0 &&
+                (now - lastUpdateRef.current) >= updateInterval &&
+                !isPausedRef.current) {
+                setIsUpdating(true);
+                setFlowData(latestDataRef.current);
+                setLastUpdateTime(new Date());
+                lastUpdateRef.current = now;
+                setTimeout(() => setIsUpdating(false), 300);
+            }
+        }, Math.min(updateInterval / 4, 1000)); // 檢查頻率為更新間隔的 1/4，最少 1 秒
+
+        return () => clearInterval(intervalId);
+    }, [updateInterval, isPaused]);
 
     // 提取當前選擇的資料
     const parseCurrentData = useCallback(() => {
@@ -598,7 +753,7 @@ const Statistics: React.FC = () => {
             return 0;
         });
 
-        // 过滤
+        // 過濾
         if (searchTerm.trim()) {
             return sortedData.filter((row) =>
                 row.ip.toLowerCase().includes(searchTerm.trim().toLowerCase())
@@ -613,6 +768,8 @@ const Statistics: React.FC = () => {
         return searchTerm.trim() !== "" && parseCurrentData() !== null;
     }, [searchTerm, parseCurrentData]);
 
+    // ============ 事件處理函數 ============
+
     // 處理排序
     const handleSort = useCallback((key: string) => {
         setSortConfig(prevConfig => {
@@ -621,131 +778,10 @@ const Statistics: React.FC = () => {
         });
     }, []);
 
-    // 核心資料处理函数 - 移除依赖，避免重复订阅
-    const processWebSocketData = useCallback((results: any[]) => {
-        const validResults = results.filter(result => result !== null);
-        if (validResults.length === 0) return;
-
-        const newData: any = {};
-        validResults.forEach(result => {
-            if (!result) return;
-            const { key, protocol, data } = result;
-            if (!newData[key]) {
-                newData[key] = {};
-            }
-            newData[key][protocol] = data;
-        });
-
-        if (Object.keys(newData).length > 0) {
-            latestDataRef.current = newData;
-            
-            // 根据当前状态决定是否立即更新UI
-            const now = Date.now();
-            const currentUpdateInterval = updateIntervalRef.current;
-            const currentIsPaused = isPausedRef.current;
-            
-            const shouldUpdate = !currentIsPaused && 
-                (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval);
-            
-            if (shouldUpdate) {
-                setIsUpdating(true);
-                setFlowData(newData);
-                setLastUpdateTime(new Date());
-                lastUpdateRef.current = now;
-                setTimeout(() => setIsUpdating(false), 300);
-            }
-        }
-    }, []); // 移除所有依赖
-
-    // WebSocket 資料订阅
-    useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            setError("WebSocket service unavailable");
-            setIsLoading(false);
-            return;
-        }
-
-        setError(null);
-        setIsLoading(true);
-
-        // 創建要訂閱的所有資料流配置
-        const streamConfigs: any[] = [];
-        DIRECTIONS.forEach(dir => {
-            TRAFFIC_TYPES.forEach(type => {
-                TIME_RANGES.forEach(range => {
-                    streamConfigs.push({ dir, type, range, protocol: "ipv4" });
-                    streamConfigs.push({ dir, type, range, protocol: "ipv6" });
-                });
-            });
-        });
-
-        // 創建所有資料流
-        const streams = streamConfigs.map(config => {
-            const { dir, type, range, protocol } = config;
-            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream;
-
-            return getStream(dir, type, range).pipe(
-                map((rawData: any) => ({
-                    key: `${dir}_${type}_${range}`,
-                    protocol,
-                    data: parseFlowData(rawData)
-                })),
-                catchError(error => {
-                    console.error(`Error in ${protocol} stream (${dir}, ${type}, ${range}):`, error);
-                    return of(null);
-                })
-            );
-        });
-
-        // 訂閱合併的資料流
-        const subscription = combineLatest(streams).subscribe({
-            next: (results) => {
-                processWebSocketData(results);
-                setIsLoading(false);
-            },
-            error: (error) => {
-                console.error("WebSocket subscription error:", error);
-                setError("WebSocket connection error");
-                setIsLoading(false);
-            }
-        });
-
-        return () => {
-            subscription.unsubscribe();
-        };
-    }, [getIPv4FlowStream, getIPv6FlowStream, processWebSocketData]);
-
-    // 处理暂停/恢复切换
-    useEffect(() => {
-        if (!isPaused && Object.keys(latestDataRef.current).length > 0) {
-            // 恢复时立即更新一次
-            setFlowData(latestDataRef.current);
-            setLastUpdateTime(new Date());
-            lastUpdateRef.current = Date.now();
-        }
-    }, [isPaused]);
-
-    // 定时更新控制器 - 仅在非即時模式且未暂停时工作
-    useEffect(() => {
-        if (updateInterval === 0 || isPaused) {
-            return;
-        }
-
-        const intervalId = setInterval(() => {
-            const now = Date.now();
-            if (Object.keys(latestDataRef.current).length > 0 && 
-                (now - lastUpdateRef.current) >= updateInterval &&
-                !isPausedRef.current) {
-                setIsUpdating(true);
-                setFlowData(latestDataRef.current);
-                setLastUpdateTime(new Date());
-                lastUpdateRef.current = now;
-                setTimeout(() => setIsUpdating(false), 300);
-            }
-        }, Math.min(updateInterval / 4, 1000)); // 检查频率为更新间隔的1/4，最少1秒
-
-        return () => clearInterval(intervalId);
-    }, [updateInterval, isPaused]);
+    // 搜索處理
+    const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        setSearchTerm(e.target.value);
+    }, []);
 
     if (isLoading) {
         return (
