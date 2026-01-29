@@ -128,7 +128,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     // API 方法
     const getAiAlertStream = useCallback(() => {
-        return getWebSocketStream(websocketUrl.aiAlert)
+        return getWebSocketStream(websocketUrl.mlAlert)
     }, [])
 
     const getIPv4FlowStream = useCallback((direction: string, flow_direction: string, timeType: string) => {
@@ -150,7 +150,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         console.log("Initializing all WebSocket connections...")
 
         // AI 警報
-        setupWebSocket(websocketUrl.aiAlert)
+        setupWebSocket(websocketUrl.mlAlert)
 
         // 系統健康
         setupWebSocket(websocketUrl.systemHealth)

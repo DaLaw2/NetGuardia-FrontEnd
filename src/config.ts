@@ -25,8 +25,8 @@ export const websocketUrl = {
     ipv6FlowStats: (direction: string, flow_direction: string, timeType: string) =>
         `${websocketProtocol}://${host}/ebpf/statistics/websocket/ipv6/${direction}/${flow_direction}/${timeType}`,
 
-    systemHealth: `${websocketProtocol}://${host}/ebpf/health/websocket/metrics`,
-    aiAlert: `${websocketProtocol}://${host}/ai/websocket/alert`
+    systemHealth: `${websocketProtocol}://${host}/health/websocket/metrics`,
+    mlAlert: `${websocketProtocol}://${host}/ml/websocket/alert`
 } as const;
 
 export const REFRESH_INTERVAL = 50000;
