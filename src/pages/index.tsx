@@ -864,7 +864,7 @@ const NetworkStats: React.FC<NetworkStatsProps> = ({networkStats}) => {
     const interfaces = [
         {key: 'ingress', name: 'Ingress Network', icon: faArrowDown, color: 'text-blue-600'},
         {key: 'egress', name: 'Egress Network', icon: faArrowUp, color: 'text-green-600'},
-        {key: 'management', name: 'Management Network', icon: faDesktop, color: 'text-purple-600'}
+        // {key: 'management', name: 'Management Network', icon: faDesktop, color: 'text-purple-600'}
     ]
 
     return (

@@ -1,15 +1,18 @@
 // ai detection types
 export interface AlertLog {
-    timestamp: string
-    message: string
-    source_ip: string
-    source_port: string
-    destination_ip: string
-    destination_port: string
-    classification: string
-    priority: string
-    protocol: string
-    signature_id: string
+    timestamp: number
+    flow_key: string
+    src_ip: string
+    dst_ip: string
+    src_port: number
+    dst_port: number
+    protocol: number
+    is_attack: boolean
+    attack_type: string
+    confidence: number
+    ae_score: number
+    rf_score: number
+    ensemble_score: number
 }
 
 export interface PriorityInfo {

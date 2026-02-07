@@ -2,10 +2,10 @@ import React, { useContext, useState, useEffect, useCallback, useMemo, useRef } 
 import Head from 'next/head';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-    faChartBar, 
-    faNetworkWired, 
-    faGlobe, 
+import {
+    faChartBar,
+    faNetworkWired,
+    faGlobe,
     faSearch,
     faFilter,
     faSortUp,
@@ -19,18 +19,19 @@ import {
     faClock
 } from '@fortawesome/free-solid-svg-icons';
 import { WebsocketContext } from "../providers/WebSocketProvider";
+import { useTheme } from '../providers/ThemeProvider';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { combineLatest, of } from 'rxjs';
 import { map, catchError, throttleTime, distinctUntilChanged } from 'rxjs/operators';
-import { 
-    ToggleButtonProps, 
-    TableHeaderProps, 
-    UpdateControlProps, 
-    ControlPanelProps, 
-    DataTableProps, 
-    NoDataStateProps, 
-    StatsOverviewProps 
+import {
+    ToggleButtonProps,
+    TableHeaderProps,
+    UpdateControlProps,
+    ControlPanelProps,
+    DataTableProps,
+    NoDataStateProps,
+    StatsOverviewProps
 } from '../types/StatisticsTypes';
 
 // 常量定義
@@ -72,15 +73,15 @@ const parseFlowData = (rawData: any): any => {
 const formatBytes = (bytes: number): string => {
     const units = ["B", "KB", "MB", "GB", "TB"];
     if (bytes < 1024) return `${bytes} B`;
-    
+
     let i = 0;
     let value = bytes;
-    
+
     while (value >= 1024 && i < units.length - 1) {
         value /= 1024;
         i++;
     }
-    
+
     return `${value.toFixed(2)} ${units[i]}`;
 };
 
@@ -115,57 +116,74 @@ const getIPSortValue = (ip: string, isIPv6: boolean): any => {
     }
 };
 
-const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => (
-    <button
-        className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${className} ${
-            isActive
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-        }`}
-        onClick={onClick}
-    >
-        {children}
-    </button>
-);
+const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
 
-const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort }) => (
-    <th
-        onClick={() => onSort(column.key)}
-        className={`px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors ${
-            sortConfig.key === column.key ? "bg-blue-50" : ""
-        }`}
-    >
-        <div className="flex items-center space-x-1">
-            <span>{column.label}</span>
-            <FontAwesomeIcon 
-                icon={
-                    sortConfig.key === column.key 
-                        ? sortConfig.direction === "asc" ? faSortUp : faSortDown
-                        : faSort
-                } 
-                className="text-xs"
-            />
-        </div>
-    </th>
-);
-
-const UpdateControl: React.FC<UpdateControlProps> = ({ 
-    updateInterval, 
-    setUpdateInterval, 
-    isPaused, 
-    setIsPaused, 
-    lastUpdateTime 
-}) => {
     return (
-        <div className="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-lg">
+        <button
+            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${className} ${
+                isActive
+                    ? "bg-blue-600 text-white"
+                    : `${isDark ? 'bg-gray-700 text-gray-300 hover:bg-gray-650' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`
+            }`}
+            onClick={onClick}
+        >
+            {children}
+        </button>
+    );
+};
+
+const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
+    return (
+        <th
+            onClick={() => onSort(column.key)}
+            className={`px-4 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors ${
+                sortConfig.key === column.key
+                    ? (isDark ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-gray-500')
+                    : (isDark ? 'text-gray-400 hover:bg-gray-700' : 'text-gray-500 hover:bg-gray-100')
+            }`}
+        >
+            <div className="flex items-center space-x-1">
+                <span>{column.label}</span>
+                <FontAwesomeIcon
+                    icon={
+                        sortConfig.key === column.key
+                            ? sortConfig.direction === "asc" ? faSortUp : faSortDown
+                            : faSort
+                    }
+                    className="text-xs"
+                />
+            </div>
+        </th>
+    );
+};
+
+const UpdateControl: React.FC<UpdateControlProps> = ({
+                                                         updateInterval,
+                                                         setUpdateInterval,
+                                                         isPaused,
+                                                         setIsPaused,
+                                                         lastUpdateTime
+                                                     }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
+    return (
+        <div className={`flex flex-wrap items-center gap-4 p-3 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
             {/* 更新频率 */}
             <div className="flex items-center space-x-2">
-                <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                <span className="text-sm font-medium text-gray-600">Update Interval:</span>
+                <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Update Interval:</span>
                 <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
-                    className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:border-blue-500"
+                    className={`px-3 py-1 border rounded-md text-sm focus:outline-none focus:border-blue-500 ${
+                        isDark ? 'bg-gray-600 border-gray-500 text-gray-300' : 'bg-white border-gray-300 text-gray-700'
+                    }`}
                 >
                     {UPDATE_INTERVALS.map(interval => (
                         <option key={interval.value} value={interval.value}>
@@ -174,32 +192,32 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                     ))}
                 </select>
             </div>
-            
+
             {/* 暂停/恢复按钮 */}
             <button
                 onClick={() => setIsPaused(!isPaused)}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                    isPaused 
-                        ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                    isPaused
+                        ? "bg-green-100 text-green-700 hover:bg-green-200"
                         : "bg-orange-100 text-orange-700 hover:bg-orange-200"
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
                 {isPaused ? "resume" : "pause"}
             </button>
-            
+
             {/* 更新資料按钮 */}
-            <button 
+            <button
                 onClick={() => window.location.reload()}
                 className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
             >
                 <FontAwesomeIcon icon={faRefresh} className="text-xs" />
                 <span>Update</span>
             </button>
-            
+
             {/* 最后更新时间 */}
             {lastUpdateTime && (
-                <div className="text-xs text-gray-500 ml-auto">
+                <div className={`text-xs ml-auto ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     Last Update: {lastUpdateTime.toLocaleTimeString()}
                 </div>
             )}
@@ -208,20 +226,23 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
 };
 
 const ControlPanel: React.FC<ControlPanelProps> = ({
-    isIPv6, setIsIPv6,
-    direction, setDirection,
-    trafficType, setTrafficType,
-    timeRange, setTimeRange,
-    searchTerm, setSearchTerm,
-    updateInterval, setUpdateInterval,
-    isPaused, setIsPaused,
-    lastUpdateTime
-}) => {
+                                                       isIPv6, setIsIPv6,
+                                                       direction, setDirection,
+                                                       trafficType, setTrafficType,
+                                                       timeRange, setTimeRange,
+                                                       searchTerm, setSearchTerm,
+                                                       updateInterval, setUpdateInterval,
+                                                       isPaused, setIsPaused,
+                                                       lastUpdateTime
+                                                   }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-lg shadow-md p-6 mb-6 space-y-4"
+            className={`rounded-lg shadow-md p-6 mb-6 space-y-4 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
         >
             {/* 更新控制 */}
             <UpdateControl
@@ -238,21 +259,23 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                     <div className="relative">
                         <FontAwesomeIcon
                             icon={faSearch}
-                            className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"
+                            className={`absolute left-2.5 top-1/2 transform -translate-y-1/2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'}`}
                         />
                         <input
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search IP Address..."
-                            className="w-full pl-8 pr-3 py-1 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                            className={`w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ${
+                                isDark ? 'bg-gray-700 border-gray-500 text-gray-300 placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
+                            }`}
                         />
                     </div>
                 </div>
 
                 {/* IP Version Selection */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">IP Version:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>IP Version:</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={!isIPv6}
@@ -271,7 +294,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量方向 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">Direction:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Direction:</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={direction === "ingress"}
@@ -290,7 +313,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量類型 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">Traffic Type:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Traffic Type:</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={trafficType === "source"}
@@ -309,7 +332,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 時間範圍 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">Time:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Time:</span>
                     <div className="flex space-x-1">
                         {TIME_RANGES.map((range) => (
                             <ToggleButton
@@ -328,6 +351,9 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 };
 
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
     const columns = [
         { key: "ip", label: "IP Address" },
         { key: "geo", label: "Location" },
@@ -339,7 +365,9 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
     const formatGeoLocation = (geo: any) => {
         if (!geo) {
             return (
-                <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
+                <span className={`text-sm px-2 py-1 rounded font-medium ${
+                    isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700'
+                }`}>
                     Unknown
                 </span>
             );
@@ -347,16 +375,11 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
 
         return (
             <div className="flex items-center space-x-2">
-                {geo.country_code && (
-                    <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
-                        {geo.country_code}
-                    </span>
-                )}
-                {!geo.country_code && (
-                    <span className="text-sm px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">
-                        Unknown
-                    </span>
-                )}
+                <span className={`text-sm px-2 py-1 rounded font-medium ${
+                    isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700'
+                }`}>
+                    {geo.country_code || 'Unknown'}
+                </span>
             </div>
         );
     };
@@ -365,13 +388,13 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-lg shadow-md overflow-hidden"
+            className={`rounded-lg shadow-md overflow-hidden ${isDark ? 'bg-gray-600' : 'bg-white'}`}
         >
             {/* 表格容器 - 设置最大高度和滚动 */}
             <div className="max-h-[600px] overflow-y-auto">
-                <table className="min-w-full divide-y divide-gray-200">
+                <table className={`min-w-full divide-y ${isDark ? 'divide-gray-700' : 'divide-gray-200'}`}>
                     {/* 固定表头 */}
-                    <thead className="bg-gray-50 sticky top-0 z-10">
+                    <thead className={`sticky top-0 z-10 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
                     <tr>
                         {columns.map((column) => (
                             <TableHeader
@@ -383,28 +406,28 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
                         ))}
                     </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody className={`divide-y ${isDark ? 'bg-gray-600 divide-gray-700' : 'bg-white divide-gray-200'}`}>
                     {data.map((row, index) => (
                         <motion.tr
                             key={`${row.ip}-${index}`}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: Math.min(index * 0.01, 0.5) }}
-                            className="hover:bg-gray-50 transition-colors"
+                            className={`transition-colors ${isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}`}
                         >
-                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                                 {row.ip}
                             </td>
                             <td className="px-4 py-3 text-sm">
                                 {formatGeoLocation(row.geo)}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                                 {formatBytes(row.bytes)}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                                 {row.packets.toLocaleString()}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                                 {formatTimestamp(row.last_seen, bootTime)}
                             </td>
                         </motion.tr>
@@ -415,8 +438,8 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
 
             {/* 資料条数显示 */}
             {data.length > 0 && (
-                <div className="bg-gray-50 px-4 py-2 border-t border-gray-200">
-                    <div className="flex justify-between items-center text-sm text-gray-600">
+                <div className={`px-4 py-2 border-t ${isDark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
+                    <div className={`flex justify-between items-center text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                         <span>Showing {data.length} records</span>
                     </div>
                 </div>
@@ -425,28 +448,36 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
     );
 };
 
-const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => (
-    <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="bg-white rounded-lg shadow-md p-12 text-center"
-    >
-        <FontAwesomeIcon icon={faInfoCircle} className="text-6xl text-gray-300 mb-4" />
-        {isSearchFiltered ? (
-            <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">No matching results found</h3>
-                <p className="text-gray-500">Please try adjusting your search criteria</p>
-            </>
-        ) : (
-            <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">No data found</h3>
-                <p className="text-gray-500">Please try adjusting your filters or time range</p>
-            </>
-        )}
-    </motion.div>
-);
+const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className={`rounded-lg shadow-md p-12 text-center ${isDark ? 'bg-gray-600' : 'bg-white'}`}
+        >
+            <FontAwesomeIcon icon={faInfoCircle} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
+            {isSearchFiltered ? (
+                <>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>No matching results found</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>Please try adjusting your search criteria</p>
+                </>
+            ) : (
+                <>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>No data found</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>Please try adjusting your filters or time range</p>
+                </>
+            )}
+        </motion.div>
+    );
+};
 
 const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, trafficType }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
     const totalBytes = data.reduce((sum, item) => sum + item.bytes, 0);
     const totalPackets = data.reduce((sum, item) => sum + item.packets, 0);
     const uniqueIPs = new Set(
@@ -456,7 +487,7 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
                 // IPv6: [ip]:port -> ip
                 return item.ip.split(']:')[0] + ']';
             } else if (item.ip.includes(':') && !item.ip.includes('[')) {
-                // IPv4: ip:port -> ip  
+                // IPv4: ip:port -> ip
                 return item.ip.split(':').slice(0, -1).join(':');
             }
             return item.ip;
@@ -485,7 +516,7 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
     ];
 
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6"
@@ -496,20 +527,20 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
-                    className="bg-white rounded-lg shadow-md p-6"
+                    className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-medium text-gray-600 mb-1">
+                            <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                                 {stat.title}
                             </p>
-                            <p className="text-2xl font-bold text-gray-900">
+                            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                 {stat.value}
                             </p>
                         </div>
                         <div className={`${stat.color} p-3 rounded-lg`}>
-                            <FontAwesomeIcon 
-                                icon={stat.icon} 
+                            <FontAwesomeIcon
+                                icon={stat.icon}
                                 className="text-white text-xl"
                             />
                         </div>
@@ -523,6 +554,8 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 // 主要統計組件
 const Statistics: React.FC = () => {
     const { bootTime, getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext);
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
 
     // 狀態管理
     const [isIPv6, setIsIPv6] = useState(false);
@@ -816,10 +849,10 @@ const Statistics: React.FC = () => {
                     <div className="flex items-center justify-center min-h-[60vh]">
                         <div className="text-center">
                             <div className="text-red-500 text-6xl mb-4">⚠️</div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-2">Loading Error</h2>
-                            <p className="text-gray-600 mb-4">{error}</p>
-                            <button 
-                                onClick={() => window.location.reload()} 
+                            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-800'}`}>Loading Error</h2>
+                            <p className={`mb-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{error}</p>
+                            <button
+                                onClick={() => window.location.reload()}
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                             >
                                 Reload
@@ -847,10 +880,10 @@ const Statistics: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                            <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                 Network Traffic Statistics
                             </h1>
-                            <p className="text-gray-600">
+                            <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Analyze and monitor network traffic data, view detailed connection statistics
                             </p>
                         </div>

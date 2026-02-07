@@ -48,11 +48,11 @@ const menuItems: MenuItem[] = [
     icon: faShieldAlt, 
     label: 'Access Control'
   },
-  // { 
-  //   href: '/ai-detection', 
-  //   icon: faRobot, 
-  //   label: 'AI Detection'
-  // }
+  {
+    href: '/ai-detection',
+    icon: faRobot,
+    label: 'AI Detection'
+  }
 ]
 
 interface SidebarProps {

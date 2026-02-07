@@ -2,16 +2,17 @@ import React, { useContext, useState, useEffect, useCallback, useRef } from 'rea
 import Head from 'next/head'
 import { motion } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
-    faNetworkWired, 
-    faGlobe, 
-    faArrowUp, 
+import {
+    faNetworkWired,
+    faGlobe,
+    faArrowUp,
     faArrowDown,
     faServer,
     faChartLine,
     faPause,
     faPlay,
-    faClock
+    faClock,
+    faShieldAlt
 } from '@fortawesome/free-solid-svg-icons'
 import { WebsocketContext } from '../providers/WebSocketProvider'
 import Layout from '../components/Layout'
@@ -20,15 +21,16 @@ import { combineLatest } from 'rxjs'
 import { map, catchError } from 'rxjs/operators'
 import { of } from 'rxjs'
 import ReactEcharts from 'echarts-for-react'
-import echarts from 'echarts'
-import { 
-    TrendData, 
-    TrendDataPoint, 
-    TrafficData, 
-    UpdateControlProps, 
-    EChartsComponentProps 
+import * as echarts from 'echarts'
+import {
+    TrendData,
+    TrendDataPoint,
+    TrafficData,
+    UpdateControlProps,
+    EChartsComponentProps
 } from '../types/DashboardTypes'
-import {useTheme} from "../providers/ThemeProvider";
+import { AlertLog } from '../types/AIDetectionTypes'
+import { useTheme } from "../providers/ThemeProvider"
 
 // 更新频率選項 (毫秒)
 const UPDATE_INTERVALS = [
@@ -45,15 +47,15 @@ const UPDATE_INTERVALS = [
 const formatBytesWithUnit = (bytes: number): {value: number, unit: string} => {
     const units = ["B", "KB", "MB", "GB", "TB"]
     if (bytes < 1024) return {value: bytes, unit: "B"}
-    
+
     let i = 0
     let value = bytes
-    
+
     while (value >= 1024 && i < units.length - 1) {
         value /= 1024
         i++
     }
-    
+
     return {value: parseFloat(value.toFixed(2)), unit: units[i]}
 }
 
@@ -66,10 +68,10 @@ const formatBytes = (bytes: number): string => {
 // 获取最适合的图表单位（更保守的切换策略）
 const getBestChartUnit = (dataArray: TrendDataPoint[]): {unit: string, divisor: number} => {
     if (dataArray.length === 0) return {unit: "B", divisor: 1}
-    
+
     // 找到数组中的最大值（原始字节）
     const maxBytes = Math.max(...dataArray.map(point => point.value))
-    
+
     // 更保守的单位切换策略
     if (maxBytes < 10 * 1024) { // 小于 10KB 使用 B
         return {unit: "B", divisor: 1}
@@ -79,6 +81,20 @@ const getBestChartUnit = (dataArray: TrendDataPoint[]): {unit: string, divisor: 
         return {unit: "MB", divisor: 1024 * 1024}
     } else {
         return {unit: "GB", divisor: 1024 * 1024 * 1024}
+    }
+}
+
+// 協議號對應名稱
+const getProtocolName = (protocol: number): string => {
+    switch (protocol) {
+        case 1: return 'ICMP'
+        case 6: return 'TCP'
+        case 17: return 'UDP'
+        case 47: return 'GRE'
+        case 50: return 'ESP'
+        case 51: return 'AH'
+        case 58: return 'ICMPv6'
+        default: return `Proto ${protocol}`
     }
 }
 
@@ -95,14 +111,14 @@ const parseFlowData = (rawData: any): any => {
     }
 }
 
-const UpdateControl: React.FC<UpdateControlProps> = ({ 
-    updateInterval, 
-    setUpdateInterval, 
-    isPaused, 
-    setIsPaused, 
-    lastUpdateTime,
-    connectionStatus
-}) => {
+const UpdateControl: React.FC<UpdateControlProps> = ({
+                                                         updateInterval,
+                                                         setUpdateInterval,
+                                                         isPaused,
+                                                         setIsPaused,
+                                                         lastUpdateTime,
+                                                         connectionStatus
+                                                     }) => {
     const { actualTheme } = useTheme()
     const isDark = actualTheme === 'dark'
 
@@ -112,7 +128,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
             <div className="flex items-center space-x-2">
                 <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
                 <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Update interval:</label>
-                <select 
+                <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
                     className="text-sm border border-gray-300 rounded px-2 py-1 bg-white focus:outline-none focus:border-blue-500"
@@ -124,20 +140,20 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                     ))}
                 </select>
             </div>
-            
+
             {/* 暫停/恢復按鈕 */}
             <button
                 onClick={() => setIsPaused(!isPaused)}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors flex items-center space-x-1 ${
-                    isPaused 
-                        ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                    isPaused
+                        ? "bg-green-100 text-green-700 hover:bg-green-200"
                         : "bg-orange-100 text-orange-700 hover:bg-orange-200"
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="text-xs" />
                 <span>{isPaused ? "resume" : "pause"}</span>
             </button>
-            
+
             {/* 連接狀態和最後更新時間 */}
             <div className="flex items-center space-x-4">
                 {lastUpdateTime && (
@@ -412,20 +428,197 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
     )
 }
 
+const DONUT_COLORS: Array<{ start: string; end: string }> = [
+    { start: '#EF4444', end: '#DC2626' },
+    { start: '#F59E0B', end: '#D97706' },
+    { start: '#3B82F6', end: '#2563EB' },
+    { start: '#10B981', end: '#059669' },
+    { start: '#8B5CF6', end: '#7C3AED' },
+    { start: '#EC4899', end: '#DB2777' },
+    { start: '#F97316', end: '#EA580C' },
+    { start: '#06B6D4', end: '#0891B2' },
+    { start: '#84CC16', end: '#65A30D' },
+    { start: '#6366F1', end: '#4F46E5' }
+]
+
+const PROTOCOL_COLORS: Array<{ start: string; end: string }> = [
+    { start: '#3B82F6', end: '#2563EB' },
+    { start: '#10B981', end: '#059669' },
+    { start: '#F59E0B', end: '#D97706' },
+    { start: '#8B5CF6', end: '#7C3AED' },
+    { start: '#EC4899', end: '#DB2777' },
+    { start: '#06B6D4', end: '#0891B2' },
+    { start: '#EF4444', end: '#DC2626' },
+    { start: '#F97316', end: '#EA580C' },
+    { start: '#84CC16', end: '#65A30D' },
+    { start: '#6366F1', end: '#4F46E5' }
+]
+
+const DonutChart: React.FC<{
+    data: Record<string, number>
+    colors?: Array<{ start: string; end: string }>
+    totalLabel?: string
+}> = ({ data, colors = DONUT_COLORS, totalLabel = 'Total' }) => {
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+
+    const chartData = Object.entries(data)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value)
+
+    const totalAttacks = chartData.reduce((sum, item) => sum + item.value, 0)
+
+    const getOption = () => {
+        if (chartData.length === 0) {
+            return {
+                graphic: {
+                    elements: [{
+                        type: 'group',
+                        left: 'center',
+                        top: 'center',
+                        children: [
+                            {
+                                type: 'text',
+                                style: {
+                                    text: 'Waiting for Data...',
+                                    fontSize: 14,
+                                    fill: isDark ? '#6B7280' : '#9CA3AF',
+                                    textAlign: 'center'
+                                }
+                            }
+                        ]
+                    }]
+                }
+            }
+        }
+
+        return {
+            graphic: { elements: [] },
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: isDark ? 'rgba(31, 41, 55, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                borderColor: isDark ? '#4B5563' : '#E5E7EB',
+                borderWidth: 1,
+                textStyle: {
+                    color: isDark ? '#F3F4F6' : '#1F2937'
+                },
+                formatter: (params: any) => {
+                    const colorDot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${params.color};margin-right:6px;"></span>`
+                    return `${colorDot}<b>${params.name}</b><br/>Count: ${params.value}<br/>Proportion: ${params.percent}%`
+                }
+            },
+            series: [
+                {
+                    type: 'pie',
+                    radius: ['50%', '78%'],
+                    center: ['50%', '50%'],
+                    silent: true,
+                    avoidLabelOverlap: true,
+                    itemStyle: {
+                        borderRadius: 6,
+                        borderColor: isDark ? '#4B5563' : '#fff',
+                        borderWidth: 3
+                    },
+                    label: {
+                        show: true,
+                        position: 'center',
+                        formatter: () => `{total|${totalAttacks}}\n{label|${totalLabel}}`,
+                        rich: {
+                            total: {
+                                fontSize: 28,
+                                fontWeight: 'bold',
+                                color: isDark ? '#F3F4F6' : '#1F2937',
+                                lineHeight: 36
+                            },
+                            label: {
+                                fontSize: 13,
+                                color: isDark ? '#9CA3AF' : '#6B7280',
+                                lineHeight: 22
+                            }
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: chartData.map((item, index) => {
+                        const colorPair = colors[index % colors.length]
+                        return {
+                            ...item,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: colorPair.start },
+                                    { offset: 1, color: colorPair.end }
+                                ])
+                            }
+                        }
+                    }),
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut',
+                    animationDelay: () => Math.random() * 200
+                }
+            ]
+        }
+    }
+
+    return (
+        <div>
+            <ReactEcharts
+                option={getOption()}
+                style={{ width: '100%', height: '280px' }}
+                notMerge={true}
+                lazyUpdate={true}
+            />
+            {chartData.length > 0 && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 px-2">
+                    {chartData.map((item, index) => {
+                        const colorPair = colors[index % colors.length]
+                        const percent = totalAttacks > 0 ? ((item.value / totalAttacks) * 100).toFixed(1) : '0'
+                        return (
+                            <div key={item.name} className="flex items-center justify-between text-sm">
+                                <div className="flex items-center min-w-0">
+                                    <span
+                                        className="w-3 h-3 rounded-full flex-shrink-0 mr-2"
+                                        style={{ background: colorPair.start }}
+                                    />
+                                    <span className={`truncate ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                        {item.name}
+                                    </span>
+                                </div>
+                                <div className="flex items-center space-x-2 ml-2 flex-shrink-0">
+                                    <span className={`font-semibold ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>
+                                        {item.value}
+                                    </span>
+                                    <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                        {percent}%
+                                    </span>
+                                </div>
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
+    )
+}
+
 const Dashboard: React.FC = () => {
     const { actualTheme } = useTheme()
-    const { getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext)
+    const { getIPv4FlowStream, getIPv6FlowStream, getAiAlertStream } = useContext(WebsocketContext)
     const [isLoading, setIsLoading] = useState(true)
     const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
     const [networkData, setNetworkData] = useState<any>({})
-    
+
     // 更新频率控制和暂停功能
     const [updateInterval, setUpdateInterval] = useState<number>(2000) // 默认2秒，可调整
     const [isPaused, setIsPaused] = useState<boolean>(false)
     const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
-    
+
     // API 时间范围控制
     const [apiTimeRange, setApiTimeRange] = useState<string>("1min") // 默认1分钟
+
+    // 攻擊類型與協議統計
+    const [attackTypeCounts, setAttackTypeCounts] = useState<Record<string, number>>({})
+    const [protocolCounts, setProtocolCounts] = useState<Record<string, number>>({})
 
     // 用于存储最新資料的 refs
     const latestDataRef = useRef<any>({})
@@ -567,7 +760,7 @@ const Dashboard: React.FC = () => {
         if (Object.keys(newData).length > 0) {
             // 更新到 ref 以便其他函数访问最新資料
             latestDataRef.current = { ...latestDataRef.current, ...newData }
-            
+
             // 更新显示的网络資料
             setNetworkData(prevData => {
                 const updatedData = { ...prevData }
@@ -586,10 +779,10 @@ const Dashboard: React.FC = () => {
             const now = Date.now()
             const currentUpdateInterval = updateIntervalRef.current
             const currentIsPaused = isPausedRef.current
-            
-            const shouldUpdate = !currentIsPaused && 
+
+            const shouldUpdate = !currentIsPaused &&
                 (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval)
-            
+
             if (shouldUpdate) {
                 updateChartData()
                 lastUpdateRef.current = now
@@ -614,7 +807,7 @@ const Dashboard: React.FC = () => {
 
         const intervalId = setInterval(() => {
             const now = Date.now()
-            if (Object.keys(latestDataRef.current).length > 0 && 
+            if (Object.keys(latestDataRef.current).length > 0 &&
                 (now - lastUpdateRef.current) >= updateInterval &&
                 !isPausedRef.current) {
                 updateChartData()
@@ -810,6 +1003,41 @@ const Dashboard: React.FC = () => {
         }
     }, [getIPv4FlowStream, getIPv6FlowStream, apiTimeRange, updateChartData])
 
+    // 訂閱 AI Alert Stream 以統計攻擊類型
+    useEffect(() => {
+        if (!getAiAlertStream) return
+
+        const subscription = getAiAlertStream().subscribe({
+            next: (rawData: any) => {
+                try {
+                    const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData
+                    if (data && data.is_attack) {
+                        if (data.attack_type) {
+                            setAttackTypeCounts(prev => ({
+                                ...prev,
+                                [data.attack_type]: (prev[data.attack_type] || 0) + 1
+                            }))
+                        }
+                        if (data.protocol !== undefined) {
+                            const protoName = getProtocolName(data.protocol)
+                            setProtocolCounts(prev => ({
+                                ...prev,
+                                [protoName]: (prev[protoName] || 0) + 1
+                            }))
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error parsing AI alert for dashboard:", error)
+                }
+            },
+            error: (error: any) => {
+                console.error("AI Alert stream error in dashboard:", error)
+            }
+        })
+
+        return () => subscription.unsubscribe()
+    }, [getAiAlertStream])
+
     // 統計卡片資料
     const statsCards = [
         {
@@ -913,14 +1141,14 @@ const Dashboard: React.FC = () => {
                                 Real-time monitoring of IPv4 and IPv6 network traffic status
                             </p>
                         </div>
-                        
+
                         {/* 控制區域 - 統一在同一排 */}
                         <div className="flex items-center space-x-6">
                             {/* API 時間範圍控制 */}
                             <div className="flex items-center space-x-2">
                                 <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
                                 <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Time Range:</label>
-                                <select 
+                                <select
                                     value={apiTimeRange}
                                     onChange={(e) => setApiTimeRange(e.target.value)}
                                     className="text-sm border border-gray-300 rounded px-3 py-1 bg-white focus:outline-none focus:border-blue-500"
@@ -930,7 +1158,7 @@ const Dashboard: React.FC = () => {
                                     <option value="1hour">1 Hour</option>
                                 </select>
                             </div>
-                            
+
                             {/* 更新控制面板 */}
                             <UpdateControl
                                 updateInterval={updateInterval}
@@ -964,8 +1192,8 @@ const Dashboard: React.FC = () => {
                                     </p>
                                 </div>
                                 <div className={`${card.bgColor} p-3 rounded-lg`}>
-                                    <FontAwesomeIcon 
-                                        icon={card.icon} 
+                                    <FontAwesomeIcon
+                                        icon={card.icon}
                                         className={`${card.iconColor} text-xl`}
                                     />
                                 </div>
@@ -987,7 +1215,7 @@ const Dashboard: React.FC = () => {
                             <FontAwesomeIcon icon={faChartLine} className="text-blue-600 mr-2" />
                             <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv4 Network Usage Trends</h2>
                         </div>
-                        <EChartsComponent 
+                        <EChartsComponent
                             data={trendDataIPv4}
                             type="ipv4"
                             isPaused={isPaused}
@@ -1005,11 +1233,40 @@ const Dashboard: React.FC = () => {
                             <FontAwesomeIcon icon={faChartLine} className="text-green-600 mr-2" />
                             <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv6 Network Usage Trends</h2>
                         </div>
-                        <EChartsComponent 
+                        <EChartsComponent
                             data={trendDataIPv6}
                             type="ipv6"
                             isPaused={isPaused}
                         />
+                    </motion.div>
+                </div>
+
+                {/* 攻擊統計圓餅圖 */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mt-8">
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.7 }}
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6`}
+                    >
+                        <div className="flex items-center mb-4">
+                            <FontAwesomeIcon icon={faShieldAlt} className="text-red-500 mr-2" />
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Attack Type Distribution</h2>
+                        </div>
+                        <DonutChart data={attackTypeCounts} totalLabel="Total" />
+                    </motion.div>
+
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.8 }}
+                        className={`${isDark ? 'bg-gray-600' : 'bg-white'} rounded-lg shadow-md p-6`}
+                    >
+                        <div className="flex items-center mb-4">
+                            <FontAwesomeIcon icon={faNetworkWired} className="text-blue-500 mr-2" />
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Attack Protocol Distribution</h2>
+                        </div>
+                        <DonutChart data={protocolCounts} colors={PROTOCOL_COLORS} totalLabel="Total" />
                     </motion.div>
                 </div>
             </Layout>

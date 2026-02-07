@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useState, useCallback, useMemo } from 'react'
+import React, { useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import Head from 'next/head'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
+import {
     faRobot,
     faShieldAlt,
     faExclamationTriangle,
@@ -21,6 +21,7 @@ import {
     faRefresh
 } from '@fortawesome/free-solid-svg-icons'
 import { WebsocketContext } from '../providers/WebSocketProvider'
+import { useTheme } from '../providers/ThemeProvider'
 import { putData } from '../utils/connectionUtils'
 import { urls } from '../config'
 import Layout from '../components/Layout'
@@ -34,117 +35,109 @@ import {
     FilterButtonProps
 } from '../types/AIDetectionTypes'
 
-// 建立基本的空日誌項
-const createEmptyLogEntry = (): AlertLog => ({
-    timestamp: "N/A",
-    message: "Error parsing log data",
-    source_ip: "Unknown",
-    source_port: "Unknown",
-    destination_ip: "Unknown",
-    destination_port: "Unknown",
-    classification: "Unknown",
-    priority: "Unknown",
-    protocol: "Unknown",
-    signature_id: "Unknown"
-})
-
-// 從字符串手動解析
-const parseManuallyFromString = (str: string): Partial<AlertLog> => {
-    const result: any = {}
-    const cleanStr = str.replace(/^\{|\}$/g, '')
-    const fields = cleanStr.split(',')
-
-    fields.forEach(field => {
-        const matches = field.match(/(\\?)(\w+)(\\?):(\\?)([^,]+)/)
-        if (matches && matches.length >= 6) {
-            const key = matches[2]
-            const value = matches[5].trim().replace(/^\\|\\$/g, '').replace(/^"|"$/g, '')
-            result[key] = value
-        }
-    })
-
-    return result
-}
-
-// 解析 AI 日誌數據
-const parseAILogData = (rawData: any): AlertLog => {
-    try {
-        const dataStr = typeof rawData === 'string' ? rawData : JSON.stringify(rawData)
-        let parsedData: any
-
-        try {
-            parsedData = JSON.parse(dataStr)
-        } catch (initialError) {
-            if (dataStr.includes('\\')) {
-                try {
-                    const cleanedData = dataStr.replace(/\\/g, "")
-                    parsedData = JSON.parse(cleanedData)
-                } catch (innerError) {
-                    parsedData = parseManuallyFromString(dataStr)
-                }
-            } else {
-                parsedData = parseManuallyFromString(dataStr)
-            }
-        }
-
-        // 確保返回一個標準化格式的物件
-        return {
-            timestamp: parsedData.timestamp || "N/A",
-            message: parsedData.message || "No message",
-            source_ip: parsedData.source_ip || "Unknown",
-            source_port: parsedData.source_port || "Unknown",
-            destination_ip: parsedData.destination_ip || "Unknown",
-            destination_port: parsedData.destination_port || "Unknown",
-            classification: parsedData.classification || "Unknown",
-            priority: parsedData.priority || "Unknown",
-            protocol: parsedData.protocol || "Unknown",
-            signature_id: parsedData.signature_id || "Unknown"
-        }
-    } catch (error) {
-        console.error("AI WebSocket 資料解析錯誤：", error, "原始資料：", rawData)
-        return createEmptyLogEntry()
+// 協議號對應名稱
+const getProtocolName = (protocol: number): string => {
+    switch (protocol) {
+        case 1: return 'ICMP'
+        case 6: return 'TCP'
+        case 17: return 'UDP'
+        case 47: return 'GRE'
+        case 50: return 'ESP'
+        case 51: return 'AH'
+        case 58: return 'ICMPv6'
+        default: return `Proto ${protocol}`
     }
 }
 
-// 根據優先級獲取對應的顏色和圖標
-const getPriorityInfo = (priority: string): PriorityInfo => {
-    const level = typeof priority === 'string' ? parseInt(priority, 10) : priority
+// 更新频率选項 (毫秒)
+const UPDATE_INTERVALS = [
+    { label: "immediate", value: 0 },
+    { label: "1s", value: 1000 },
+    { label: "3s", value: 3000 },
+    { label: "5s", value: 5000 },
+    { label: "10s", value: 10000 }
+]
+
+// 格式化時間戳
+const formatTimestamp = (timestamp: number): string => {
+    if (!timestamp) return 'N/A'
+    const date = new Date(timestamp * 1000)
+    return date.toLocaleString('zh-TW', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    })
+}
+
+// 解析 AI 日誌數據
+const parseAILogData = (rawData: any): AlertLog | null => {
+    try {
+        const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData
+        if (!data || typeof data !== 'object') return null
+
+        return {
+            timestamp: data.timestamp || 0,
+            flow_key: data.flow_key || '',
+            src_ip: data.src_ip || 'Unknown',
+            dst_ip: data.dst_ip || 'Unknown',
+            src_port: data.src_port || 0,
+            dst_port: data.dst_port || 0,
+            protocol: data.protocol || 0,
+            is_attack: data.is_attack ?? false,
+            attack_type: data.attack_type || 'Unknown',
+            confidence: data.confidence || 0,
+            ae_score: data.ae_score || 0,
+            rf_score: data.rf_score || 0,
+            ensemble_score: data.ensemble_score || 0
+        }
+    } catch (error) {
+        return null
+    }
+}
+
+// 根據 confidence 獲取威脅等級
+const getThreatLevel = (confidence: number): 'critical' | 'high' | 'medium' | 'low' => {
+    if (confidence >= 0.9) return 'critical'
+    if (confidence >= 0.7) return 'high'
+    if (confidence >= 0.5) return 'medium'
+    return 'low'
+}
+
+// 根據威脅等級獲取對應的顏色和圖標
+const getPriorityInfo = (confidence: number): PriorityInfo => {
+    const level = getThreatLevel(confidence)
 
     switch (level) {
-        case 1:
-            return { 
-                color: '#e53e3e', 
-                bgColor: 'rgba(239, 68, 68, 0.1)', 
-                icon: faExclamationTriangle, 
-                label: 'Critical' 
+        case 'critical':
+            return {
+                color: '#e53e3e',
+                bgColor: 'rgba(239, 68, 68, 0.1)',
+                icon: faExclamationTriangle,
+                label: 'Critical'
             }
-        case 2:
-            return { 
-                color: '#dd6b20', 
-                bgColor: 'rgba(251, 146, 60, 0.1)', 
-                icon: faExclamationTriangle, 
-                label: 'High' 
+        case 'high':
+            return {
+                color: '#dd6b20',
+                bgColor: 'rgba(251, 146, 60, 0.1)',
+                icon: faExclamationTriangle,
+                label: 'High'
             }
-        case 3:
-            return { 
-                color: '#d69e2e', 
-                bgColor: 'rgba(251, 191, 36, 0.1)', 
-                icon: faExclamationTriangle, 
-                label: 'Medium' 
+        case 'medium':
+            return {
+                color: '#d69e2e',
+                bgColor: 'rgba(251, 191, 36, 0.1)',
+                icon: faExclamationTriangle,
+                label: 'Medium'
             }
-        case 4:
-            return { 
-                color: '#38a169', 
-                bgColor: 'rgba(34, 197, 94, 0.1)', 
-                icon: faExclamationTriangle, 
-                label: 'Low' 
-            }
-        default:
-            return { 
-                color: '#718096', 
-                bgColor: 'rgba(107, 114, 128, 0.1)', 
-                icon: faExclamationTriangle, 
-                label: 'Unknown' 
+        case 'low':
+            return {
+                color: '#38a169',
+                bgColor: 'rgba(34, 197, 94, 0.1)',
+                icon: faExclamationTriangle,
+                label: 'Low'
             }
     }
 }
@@ -188,14 +181,16 @@ const Notification: React.FC<NotificationProps> = ({ message, type, onClose }) =
 
 // 警報詳情組件
 const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotification }) => {
-    const priorityInfo = getPriorityInfo(log.priority)
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+    const priorityInfo = getPriorityInfo(log.confidence)
 
     // 判斷 IP 是 IPv4 還是 IPv6
-    const isIPv6Source = log.source_ip.includes(':') && !log.source_ip.includes('.')
-    const isIPv6Dest = log.destination_ip.includes(':') && !log.destination_ip.includes('.')
+    const isIPv6Source = log.src_ip.includes(':') && !log.src_ip.includes('.')
+    const isIPv6Dest = log.dst_ip.includes(':') && !log.dst_ip.includes('.')
 
     // 處理添加到黑名單
-    const handleBlockIP = useCallback((ip: string, port: string, isSource: boolean, blockAllPorts = false) => {
+    const handleBlockIP = useCallback((ip: string, port: number, isSource: boolean, blockAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest
         const formattedIp = isIPv6 ? `[${ip}]` : ip
         const listType = "black_list"
@@ -203,23 +198,23 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType]
 
-        const portToSend = blockAllPorts ? "0" : port
-        const displayPort = blockAllPorts ? "*" : port
+        const portToSend = blockAllPorts ? "0" : String(port)
+        const displayPort = blockAllPorts ? "*" : String(port)
 
         putData(
             url,
             `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`已成功添加到黑名單: ${ip}:${displayPort}`, "success")
+                showNotification(`Successfully added to blacklist: ${ip}:${displayPort}`, "success")
             },
             (error) => {
-                showNotification(`添加到黑名單失敗: ${error.message}`, "error")
+                showNotification(`Failed to add to blacklist: ${error.message}`, "error")
             }
         )
     }, [isIPv6Source, isIPv6Dest, showNotification])
 
     // 處理添加到白名單
-    const handleAllowIP = useCallback((ip: string, port: string, isSource: boolean, allowAllPorts = false) => {
+    const handleAllowIP = useCallback((ip: string, port: number, isSource: boolean, allowAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest
         const formattedIp = isIPv6 ? `[${ip}]` : ip
         const listType = "white_list"
@@ -227,17 +222,17 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
             ? urls.access_control.ipv6[listType]
             : urls.access_control.ipv4[listType]
 
-        const portToSend = allowAllPorts ? "0" : port
-        const displayPort = allowAllPorts ? "*" : port
+        const portToSend = allowAllPorts ? "0" : String(port)
+        const displayPort = allowAllPorts ? "*" : String(port)
 
         putData(
             url,
             `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`已成功添加到白名單: ${ip}:${displayPort}`, "success")
+                showNotification(`Successfully added to whitelist: ${ip}:${displayPort}`, "success")
             },
             (error) => {
-                showNotification(`添加到白名單失敗: ${error.message}`, "error")
+                showNotification(`Failed to add to whitelist: ${error.message}`, "error")
             }
         )
     }, [isIPv6Source, isIPv6Dest, showNotification])
@@ -248,17 +243,17 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
-                className="bg-white rounded-lg shadow-md p-6 max-h-[calc(100vh-2rem)] overflow-y-auto"
+                className={`rounded-lg shadow-md p-6 max-h-[600px] overflow-y-auto ${isDark ? 'bg-gray-600' : 'bg-white'}`}
             >
                 {/* 標題 */}
                 <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-xl font-semibold text-gray-900 flex items-center">
+                    <h3 className={`text-xl font-semibold flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                         <FontAwesomeIcon icon={faEye} className="mr-2 text-blue-600" />
-                        警報詳情
+                        Alert Details
                     </h3>
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
+                        className={`transition-colors ${isDark ? 'text-gray-400 hover:text-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
                     >
                         <FontAwesomeIcon icon={faTimes} />
                     </button>
@@ -267,129 +262,166 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                 {/* 基本信息 */}
                 <div className="space-y-4 mb-6">
                     <div className="flex justify-between">
-                        <span className="text-sm font-medium text-gray-600">時間戳:</span>
-                        <span className="text-sm text-gray-900">{log.timestamp}</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Timestamp:</span>
+                        <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatTimestamp(log.timestamp)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-sm font-medium text-gray-600">優先級:</span>
-                        <span 
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Threat Level:</span>
+                        <span
                             className="inline-flex px-2 py-1 text-xs font-medium rounded-full"
                             style={{ backgroundColor: priorityInfo.bgColor, color: priorityInfo.color }}
                         >
                             <FontAwesomeIcon icon={priorityInfo.icon} className="mr-1" />
-                            {priorityInfo.label} ({log.priority})
+                            {priorityInfo.label} ({(log.confidence * 100).toFixed(1)}%)
                         </span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-sm font-medium text-gray-600">分類:</span>
-                        <span className="text-sm text-gray-900">{log.classification}</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Attack Type:</span>
+                        <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{log.attack_type}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-sm font-medium text-gray-600">協議:</span>
-                        <span className="text-sm text-gray-900">{log.protocol}</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Protocol:</span>
+                        <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{getProtocolName(log.protocol)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-sm font-medium text-gray-600">簽名ID:</span>
-                        <span className="text-sm text-gray-900">{log.signature_id}</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Is Attack:</span>
+                        <span className={`text-sm font-medium ${log.is_attack ? 'text-red-500' : 'text-green-500'}`}>
+                            {log.is_attack ? 'Yes' : 'No'}
+                        </span>
                     </div>
                 </div>
 
-                {/* 訊息 */}
+                {/* 評分詳情 */}
                 <div className="mb-6">
-                    <span className="text-sm font-medium text-gray-600">訊息:</span>
-                    <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                        <p className="text-sm text-gray-900">{log.message}</p>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>AI Score Details:</span>
+                    <div className={`mt-2 p-3 rounded-lg space-y-2 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                        <div className="flex justify-between items-center">
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Confidence:</span>
+                            <div className="flex items-center space-x-2">
+                                <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
+                                    <div className="h-2 rounded-full bg-blue-500" style={{ width: `${log.confidence * 100}%` }}></div>
+                                </div>
+                                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{(log.confidence * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>AE Score:</span>
+                            <div className="flex items-center space-x-2">
+                                <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
+                                    <div className="h-2 rounded-full bg-purple-500" style={{ width: `${log.ae_score * 100}%` }}></div>
+                                </div>
+                                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{(log.ae_score * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>RF Score:</span>
+                            <div className="flex items-center space-x-2">
+                                <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
+                                    <div className="h-2 rounded-full bg-green-500" style={{ width: `${log.rf_score * 100}%` }}></div>
+                                </div>
+                                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{(log.rf_score * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Ensemble Score:</span>
+                            <div className="flex items-center space-x-2">
+                                <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
+                                    <div className="h-2 rounded-full bg-orange-500" style={{ width: `${log.ensemble_score * 100}%` }}></div>
+                                </div>
+                                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{(log.ensemble_score * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 {/* 連接詳情 */}
                 <div className="mb-6">
-                    <h4 className="text-lg font-medium text-gray-900 mb-3">連接詳情</h4>
-                    <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
+                    <h4 className={`text-lg font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Connection Details</h4>
+                    <div className={`flex items-center justify-between rounded-lg p-4 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
                         <div className="text-center">
-                            <div className="text-sm font-medium text-gray-600">來源</div>
-                            <div className="text-lg font-semibold text-blue-600">{log.source_ip}</div>
-                            <div className="text-sm text-gray-500">Port: {log.source_port}</div>
+                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Source</div>
+                            <div className="text-lg font-semibold text-blue-600">{log.src_ip}</div>
+                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Port: {log.src_port}</div>
                         </div>
-                        <FontAwesomeIcon icon={faArrowRight} className="text-gray-400" />
+                        <FontAwesomeIcon icon={faArrowRight} className={isDark ? 'text-gray-500' : 'text-gray-400'} />
                         <div className="text-center">
-                            <div className="text-sm font-medium text-gray-600">目標</div>
-                            <div className="text-lg font-semibold text-red-600">{log.destination_ip}</div>
-                            <div className="text-sm text-gray-500">Port: {log.destination_port}</div>
+                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Destination</div>
+                            <div className="text-lg font-semibold text-red-600">{log.dst_ip}</div>
+                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Port: {log.dst_port}</div>
                         </div>
                     </div>
                 </div>
 
                 {/* IP 管理操作 */}
                 <div className="space-y-6">
-                    <h4 className="text-lg font-medium text-gray-900">IP 管理操作</h4>
-                    
+                    <h4 className={`text-lg font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>IP Management</h4>
+
                     {/* 來源 IP 操作 */}
-                    <div className="bg-blue-50 rounded-lg p-4">
-                        <h5 className="font-medium text-gray-900 mb-3">來源 IP: {log.source_ip}</h5>
+                    <div className={`rounded-lg p-4 ${isDark ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
+                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Source IP: {log.src_ip}</h5>
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 className="px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
-                                onClick={() => handleBlockIP(log.source_ip, log.source_port, true)}
+                                onClick={() => handleBlockIP(log.src_ip, log.src_port, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                封鎖端口 {log.source_port}
+                                Block Port {log.src_port}
                             </button>
                             <button
                                 className="px-3 py-2 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
-                                onClick={() => handleBlockIP(log.source_ip, log.source_port, true, true)}
+                                onClick={() => handleBlockIP(log.src_ip, log.src_port, true, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                封鎖所有端口
+                                Block All Ports
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
-                                onClick={() => handleAllowIP(log.source_ip, log.source_port, true)}
+                                onClick={() => handleAllowIP(log.src_ip, log.src_port, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                允許端口 {log.source_port}
+                                Allow Port {log.src_port}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-700 text-white text-sm rounded-lg hover:bg-green-800 transition-colors"
-                                onClick={() => handleAllowIP(log.source_ip, log.source_port, true, true)}
+                                onClick={() => handleAllowIP(log.src_ip, log.src_port, true, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                允許所有端口
+                                Allow All Ports
                             </button>
                         </div>
                     </div>
 
                     {/* 目標 IP 操作 */}
-                    <div className="bg-red-50 rounded-lg p-4">
-                        <h5 className="font-medium text-gray-900 mb-3">目標 IP: {log.destination_ip}</h5>
+                    <div className={`rounded-lg p-4 ${isDark ? 'bg-red-900/30' : 'bg-red-50'}`}>
+                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Destination IP: {log.dst_ip}</h5>
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 className="px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
-                                onClick={() => handleBlockIP(log.destination_ip, log.destination_port, false)}
+                                onClick={() => handleBlockIP(log.dst_ip, log.dst_port, false)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                封鎖端口 {log.destination_port}
+                                Block Port {log.dst_port}
                             </button>
                             <button
                                 className="px-3 py-2 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
-                                onClick={() => handleBlockIP(log.destination_ip, log.destination_port, false, true)}
+                                onClick={() => handleBlockIP(log.dst_ip, log.dst_port, false, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                封鎖所有端口
+                                Block All Ports
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
-                                onClick={() => handleAllowIP(log.destination_ip, log.destination_port, false)}
+                                onClick={() => handleAllowIP(log.dst_ip, log.dst_port, false)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                允許端口 {log.destination_port}
+                                Allow Port {log.dst_port}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-700 text-white text-sm rounded-lg hover:bg-green-800 transition-colors"
-                                onClick={() => handleAllowIP(log.destination_ip, log.destination_port, false, true)}
+                                onClick={() => handleAllowIP(log.dst_ip, log.dst_port, false, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                允許所有端口
+                                Allow All Ports
                             </button>
                         </div>
                     </div>
@@ -401,7 +433,9 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
 
 // 警報項目組件
 const AlertItem: React.FC<AlertItemProps> = ({ log, index, onClick }) => {
-    const priorityInfo = getPriorityInfo(log.priority)
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+    const priorityInfo = getPriorityInfo(log.confidence)
 
     const handleClick = useCallback(() => {
         onClick(index)
@@ -412,34 +446,50 @@ const AlertItem: React.FC<AlertItemProps> = ({ log, index, onClick }) => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.05 }}
-            className="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-shadow duration-200"
+            className={`border rounded-lg p-4 cursor-pointer hover:shadow-md transition-shadow duration-200 ${
+                isDark
+                    ? 'bg-gray-700 border-gray-600 hover:bg-gray-650'
+                    : 'bg-white border-gray-200'
+            }`}
             onClick={handleClick}
         >
             <div className="flex items-start space-x-4">
-                <div 
+                <div
                     className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
                     style={{ backgroundColor: priorityInfo.bgColor }}
                 >
-                    <FontAwesomeIcon 
-                        icon={priorityInfo.icon} 
+                    <FontAwesomeIcon
+                        icon={priorityInfo.icon}
                         style={{ color: priorityInfo.color }}
                         className="text-sm"
                     />
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs text-gray-500">{log.timestamp}</span>
-                        <span className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
-                            {log.classification}
+                        <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                            {formatTimestamp(log.timestamp)}
+                        </span>
+                        <span className={`text-xs px-2 py-1 rounded-full ${
+                            isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-800'
+                        }`}>
+                            {log.attack_type}
                         </span>
                     </div>
-                    <div className="text-sm text-gray-900 mb-2 line-clamp-2">
-                        {log.message}
+                    <div className={`text-sm mb-2 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                        <span>{log.src_ip}:{log.src_port} </span>
+                        <FontAwesomeIcon icon={faArrowRight} className={isDark ? 'text-gray-500' : 'text-gray-400'} />
+                        <span> {log.dst_ip}:{log.dst_port}</span>
+                        <span> (proto {log.protocol})</span>
                     </div>
-                    <div className="flex items-center text-xs text-gray-600 space-x-2">
-                        <span>{log.source_ip}:{log.source_port}</span>
-                        <FontAwesomeIcon icon={faArrowRight} className="text-gray-400" />
-                        <span>{log.destination_ip}:{log.destination_port}</span>
+                    <div className="flex items-center justify-between">
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            log.confidence >= 0.9 ? 'bg-red-100 text-red-700' :
+                                log.confidence >= 0.7 ? 'bg-orange-100 text-orange-700' :
+                                    log.confidence >= 0.5 ? 'bg-yellow-100 text-yellow-700' :
+                                        'bg-green-100 text-green-700'
+                        }`}>
+                            {(log.confidence * 100).toFixed(0)}%
+                        </span>
                     </div>
                 </div>
             </div>
@@ -447,35 +497,54 @@ const AlertItem: React.FC<AlertItemProps> = ({ log, index, onClick }) => {
     )
 }
 
-const FilterButton: React.FC<FilterButtonProps> = ({ 
-    isActive, 
-    onClick, 
-    children, 
-    className = "", 
-    activeClassName = "",
-    activeHoverClassName = ""
-}) => (
-    <button
-        className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${
-            isActive 
-                ? `${activeClassName || "bg-blue-600 text-white shadow-lg"} ${activeHoverClassName}` 
-                : `bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 ${className}`
-        }`}
-        onClick={onClick}
-    >
-        {children}
-    </button>
-)
+const FilterButton: React.FC<FilterButtonProps> = ({
+                                                       isActive,
+                                                       onClick,
+                                                       children,
+                                                       className = "",
+                                                       activeClassName = "",
+                                                       activeHoverClassName = ""
+                                                   }) => {
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+
+    return (
+        <button
+            className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${
+                isActive
+                    ? `${activeClassName || "bg-blue-600 text-white shadow-lg"} ${activeHoverClassName}`
+                    : `${isDark ? 'bg-gray-700 text-gray-300 border border-gray-600 hover:bg-gray-650' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'} ${className}`
+            }`}
+            onClick={onClick}
+        >
+            {children}
+        </button>
+    )
+}
 
 // 主要 AI 檢測組件
 const AIDetection: React.FC = () => {
     const { getAiAlertStream } = useContext(WebsocketContext)
+    const { actualTheme } = useTheme()
+    const isDark = actualTheme === 'dark'
+
     const [logs, setLogs] = useState<AlertLog[]>([])
     const [selectedLogIndex, setSelectedLogIndex] = useState<number | null>(null)
     const [filterStatus, setFilterStatus] = useState<string>("all")
     const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' | 'warning' | 'info' } | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [isPaused, setIsPaused] = useState(false)
+    const [updateInterval, setUpdateInterval] = useState(0)
+    const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
+
+    // 用於緩衝的 refs
+    const bufferRef = useRef<AlertLog[]>([])
+    const lastFlushRef = useRef<number>(Date.now())
+    const updateIntervalRef = useRef<number>(updateInterval)
+
+    useEffect(() => {
+        updateIntervalRef.current = updateInterval
+    }, [updateInterval])
 
     // 添加通知功能 - 使用 useCallback 保持穩定引用
     const showNotification = useCallback((message: string, type: 'success' | 'error' | 'warning' | 'info' = "success") => {
@@ -486,13 +555,46 @@ const AIDetection: React.FC = () => {
         setNotification(null)
     }, [])
 
+    // 將緩衝區的數據刷入 logs
+    const flushBuffer = useCallback(() => {
+        if (bufferRef.current.length === 0) return
+
+        const newEntries = [...bufferRef.current]
+        bufferRef.current = []
+        lastFlushRef.current = Date.now()
+
+        setLogs(prevLogs => [...newEntries, ...prevLogs].slice(0, 200))
+        setLastUpdateTime(new Date())
+    }, [])
+
+    // 定時刷新緩衝區
+    useEffect(() => {
+        if (updateInterval === 0 || isPaused) return
+
+        const timer = setInterval(() => {
+            flushBuffer()
+        }, updateInterval)
+
+        return () => clearInterval(timer)
+    }, [updateInterval, isPaused, flushBuffer])
+
     // 處理新的警報數據 - 使用 useCallback 保持穩定引用
     const processNewLogData = useCallback((rawData: any) => {
         if (isPaused) return
 
         try {
             const logEntry = parseAILogData(rawData)
-            setLogs(prevLogs => [logEntry, ...prevLogs.slice(0, 199)]) // 保留最近的200條記錄
+            if (logEntry) {
+                const currentInterval = updateIntervalRef.current
+                if (currentInterval === 0) {
+                    // immediate 模式：直接更新
+                    setLogs(prevLogs => [logEntry, ...prevLogs.slice(0, 199)])
+                    setLastUpdateTime(new Date())
+                } else {
+                    // 有間隔：放入緩衝區
+                    bufferRef.current.push(logEntry)
+                }
+            }
         } catch (error) {
             console.error("Error processing AI alert data:", error)
         }
@@ -538,17 +640,17 @@ const AIDetection: React.FC = () => {
         if (filterStatus === "all") return logs
 
         return logs.filter(log => {
-            const priority = parseInt(log.priority, 10)
+            const level = getThreatLevel(log.confidence)
 
             switch (filterStatus) {
                 case "critical":
-                    return priority === 1
+                    return level === 'critical'
                 case "high":
-                    return priority === 2
+                    return level === 'high'
                 case "medium":
-                    return priority === 3
+                    return level === 'medium'
                 case "low":
-                    return priority === 4
+                    return level === 'low'
                 default:
                     return true
             }
@@ -568,6 +670,7 @@ const AIDetection: React.FC = () => {
     // 處理切換過濾狀態
     const handleFilterChange = useCallback((status: string) => {
         setFilterStatus(status)
+        setSelectedLogIndex(null)
     }, [])
 
     // 切換暫停狀態
@@ -578,9 +681,9 @@ const AIDetection: React.FC = () => {
     // 統計資料
     const stats = useMemo(() => {
         const totalAlerts = logs.length
-        const criticalAlerts = logs.filter(log => parseInt(log.priority) === 1).length
-        const highAlerts = logs.filter(log => parseInt(log.priority) === 2).length
-        const uniqueIPs = new Set([...logs.map(log => log.source_ip), ...logs.map(log => log.destination_ip)]).size
+        const criticalAlerts = logs.filter(log => getThreatLevel(log.confidence) === 'critical').length
+        const highAlerts = logs.filter(log => getThreatLevel(log.confidence) === 'high').length
+        const uniqueIPs = new Set([...logs.map(log => log.src_ip), ...logs.map(log => log.dst_ip)]).size
 
         return { totalAlerts, criticalAlerts, highAlerts, uniqueIPs }
     }, [logs])
@@ -589,7 +692,7 @@ const AIDetection: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>AI 威脅檢測 - NetGuardia</title>
+                    <title>AI Threat Detection - NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -605,8 +708,8 @@ const AIDetection: React.FC = () => {
     return (
         <>
             <Head>
-                <title>AI 威脅檢測 - NetGuardia</title>
-                <meta name="description" content="NetGuardia AI 威脅檢測系統" />
+                <title>AI Threat Detection - NetGuardia</title>
+                <meta name="description" content="NetGuardia AI Threat Detection System" />
             </Head>
 
             <Layout>
@@ -628,67 +731,76 @@ const AIDetection: React.FC = () => {
                     className="mb-8"
                 >
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2 flex items-center">
+                        <h1 className={`text-3xl font-bold mb-2 flex items-center ${isDark ? 'text-white' : 'text-gray-900'}`}>
                             <FontAwesomeIcon icon={faRobot} className="mr-3 text-purple-600" />
-                            AI 威脅檢測
+                            AI Threat Detection
                         </h1>
-                        <p className="text-gray-600">
-                            智能檢測網路威脅，實時監控異常行為
+                        <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
+                            Intelligent network threat detection with real-time anomaly monitoring
                         </p>
                     </div>
                 </motion.div>
 
                 {/* 過濾控制 */}
-                <motion.div 
+                <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-lg shadow-md p-6 mb-6"
+                    className={`rounded-lg shadow-md p-6 mb-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                 >
                     {/* 系統控制區域 */}
-                    <div className="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-lg">
+                    <div className={`flex flex-wrap items-center gap-4 p-3 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                        {/* 更新频率 */}
+                        <div className="flex items-center space-x-2">
+                            <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Update Interval:</span>
+                            <select
+                                value={updateInterval}
+                                onChange={(e) => setUpdateInterval(Number(e.target.value))}
+                                className={`px-3 py-1 border rounded-md text-sm focus:outline-none focus:border-blue-500 ${
+                                    isDark ? 'bg-gray-600 border-gray-500 text-gray-300' : 'bg-white border-gray-300 text-gray-700'
+                                }`}
+                            >
+                                {UPDATE_INTERVALS.map(interval => (
+                                    <option key={interval.value} value={interval.value}>
+                                        {interval.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
                         {/* 暫停/恢復按鈕 */}
                         <button
                             onClick={togglePause}
                             className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                                isPaused 
-                                    ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                                isPaused
+                                    ? "bg-green-100 text-green-700 hover:bg-green-200"
                                     : "bg-orange-100 text-orange-700 hover:bg-orange-200"
                             }`}
                         >
                             <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                            {isPaused ? "恢復" : "暫停"}
+                            {isPaused ? "Resume" : "Pause"}
                         </button>
-                        
-                        {/* 運行狀態指示 */}
-                        <div className="flex items-center space-x-2">
-                            <div className={`w-3 h-3 rounded-full ${
-                                isPaused ? 'bg-orange-500' : 'bg-green-500 animate-pulse'
-                            }`}></div>
-                            <span className={`text-sm font-medium ${
-                                isPaused ? 'text-orange-600' : 'text-green-600'
-                            }`}>
-                                {isPaused ? 'AI 檢測已暫停' : 'AI 檢測運行中'}
-                            </span>
-                        </div>
-                        
+
                         {/* 最後更新時間 */}
-                        <div className="text-xs text-gray-500 ml-auto">
-                            最後更新: {new Date().toLocaleTimeString('zh-TW')}
-                        </div>
+                        {lastUpdateTime && (
+                            <div className={`text-xs ml-auto ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                Last Update: {lastUpdateTime.toLocaleTimeString()}
+                            </div>
+                        )}
                     </div>
-                    
-                    <div className="flex flex-wrap items-center gap-4 mb-4">
+
+                    <div className="flex flex-wrap items-center gap-4 mb-4 mt-4">
                         <div className="flex items-center space-x-2">
-                            <FontAwesomeIcon icon={faFilter} className="text-gray-500" />
-                            <span className="text-sm font-medium text-gray-600">過濾條件:</span>
+                            <FontAwesomeIcon icon={faFilter} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Filter:</span>
                         </div>
-                        
+
                         <div className="flex flex-wrap gap-2">
                             <FilterButton
                                 isActive={filterStatus === "all"}
                                 onClick={() => handleFilterChange("all")}
                             >
-                                全部 ({logs.length})
+                                All ({logs.length})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "critical"}
@@ -697,7 +809,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-red-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-red-700"
                             >
-                                嚴重 ({stats.criticalAlerts})
+                                Critical ({stats.criticalAlerts})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "high"}
@@ -706,7 +818,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-orange-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-orange-700"
                             >
-                                高 ({stats.highAlerts})
+                                High ({stats.highAlerts})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "medium"}
@@ -715,7 +827,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-yellow-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-yellow-700"
                             >
-                                中 ({logs.filter(log => parseInt(log.priority) === 3).length})
+                                Medium ({logs.filter(log => getThreatLevel(log.confidence) === 'medium').length})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "low"}
@@ -724,7 +836,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-green-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-green-700"
                             >
-                                低 ({logs.filter(log => parseInt(log.priority) === 4).length})
+                                Low ({logs.filter(log => getThreatLevel(log.confidence) === 'low').length})
                             </FilterButton>
                         </div>
                     </div>
@@ -735,63 +847,63 @@ const AIDetection: React.FC = () => {
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-white rounded-lg shadow-md p-6"
+                        className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-gray-600 mb-1">總警報數</p>
-                                <p className="text-2xl font-bold text-gray-900">{stats.totalAlerts}</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Total Alerts</p>
+                                <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.totalAlerts}</p>
                             </div>
                             <div className="bg-blue-500 p-3 rounded-lg">
                                 <FontAwesomeIcon icon={faList} className="text-white text-xl" />
                             </div>
                         </div>
                     </motion.div>
-                    
+
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="bg-white rounded-lg shadow-md p-6"
+                        className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-gray-600 mb-1">嚴重警報</p>
-                                <p className="text-2xl font-bold text-gray-900">{stats.criticalAlerts}</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Critical Alerts</p>
+                                <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.criticalAlerts}</p>
                             </div>
                             <div className="bg-red-500 p-3 rounded-lg">
                                 <FontAwesomeIcon icon={faExclamationTriangle} className="text-white text-xl" />
                             </div>
                         </div>
                     </motion.div>
-                    
+
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.2 }}
-                        className="bg-white rounded-lg shadow-md p-6"
+                        className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-gray-600 mb-1">高優先級</p>
-                                <p className="text-2xl font-bold text-gray-900">{stats.highAlerts}</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>High Priority</p>
+                                <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.highAlerts}</p>
                             </div>
                             <div className="bg-orange-500 p-3 rounded-lg">
                                 <FontAwesomeIcon icon={faExclamationTriangle} className="text-white text-xl" />
                             </div>
                         </div>
                     </motion.div>
-                    
+
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
-                        className="bg-white rounded-lg shadow-md p-6"
+                        className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-gray-600 mb-1">涉及 IP 數</p>
-                                <p className="text-2xl font-bold text-gray-900">{stats.uniqueIPs}</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Unique IPs</p>
+                                <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.uniqueIPs}</p>
                             </div>
                             <div className="bg-purple-500 p-3 rounded-lg">
                                 <FontAwesomeIcon icon={faGlobe} className="text-white text-xl" />
@@ -807,42 +919,34 @@ const AIDetection: React.FC = () => {
                         initial={{ opacity: 0, x: -50 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.1, duration: 0.25, ease: "linear" }}
-                        className={selectedLogIndex !== null ? 'lg:col-span-7' : 'lg:col-span-12'}
+                        className={selectedLogIndex !== null && filteredLogs[selectedLogIndex] ? 'lg:col-span-7' : 'lg:col-span-12'}
                     >
-                        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                            <div className="px-6 py-4 border-b border-gray-200">
+                        <div className={`rounded-lg shadow-md overflow-hidden flex flex-col max-h-[600px] ${isDark ? 'bg-gray-600' : 'bg-white'}`}>
+                            <div className={`px-6 py-4 border-b flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
                                 <div className="flex justify-between items-center">
-                                    <h2 className="text-xl font-semibold text-gray-900 flex items-center">
+                                    <h2 className={`text-xl font-semibold flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                                         <FontAwesomeIcon icon={faShieldAlt} className="mr-2 text-blue-600" />
-                                        安全警報
+                                        Security Alerts
                                     </h2>
-                                    <span className="text-sm text-gray-500">
-                                        {filteredLogs.length} 條警報
+                                    <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                        {filteredLogs.length} Alerts
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="max-h-[600px] overflow-y-auto">
+                            <div className="flex-1 overflow-y-auto">
                                 {filteredLogs.length === 0 ? (
                                     <div className="p-12 text-center">
-                                        <FontAwesomeIcon icon={faShieldAlt} className="text-6xl text-gray-300 mb-4" />
-                                        <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                                            {logs.length === 0 ? '未檢測到警報' : '沒有符合條件的警報'}
+                                        <FontAwesomeIcon icon={faShieldAlt} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
+                                        <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                            {logs.length === 0 ? 'No Alerts Detected' : 'No Matching Alerts'}
                                         </h3>
-                                        <p className="text-gray-500">
-                                            {logs.length === 0 
-                                                ? '當系統偵測到警報時，警報將顯示在此處' 
-                                                : '請嘗試調整過濾條件'
+                                        <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>
+                                            {logs.length === 0
+                                                ? 'Alerts will appear here when threats are detected'
+                                                : 'Try adjusting filter criteria'
                                             }
                                         </p>
-                                        {isPaused && logs.length === 0 && (
-                                            <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                                                <div className="flex items-center justify-center space-x-2 text-orange-700">
-                                                    <FontAwesomeIcon icon={faPause} />
-                                                    <span className="text-sm">檢測目前已暫停</span>
-                                                </div>
-                                            </div>
-                                        )}
                                     </div>
                                 ) : (
                                     <div className="p-4 space-y-4">
@@ -861,7 +965,7 @@ const AIDetection: React.FC = () => {
                     </motion.div>
 
                     {/* 警報詳情 */}
-                    {selectedLogIndex !== null && (
+                    {selectedLogIndex !== null && filteredLogs[selectedLogIndex] && (
                         <motion.div
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
