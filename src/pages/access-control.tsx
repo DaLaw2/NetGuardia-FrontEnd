@@ -454,7 +454,7 @@ const AccessControl: React.FC = () => {
     return (
         <>
             <Head>
-                <title>Access Control - NetGuardia</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia Access Control Management - IP Whitelist and Blacklist" />
             </Head>
 
@@ -478,10 +478,7 @@ const AccessControl: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className={`text-3xl font-bold mb-2 flex items-center ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                <FontAwesomeIcon icon={faShieldAlt} className="mr-3 text-blue-600" />
-                                Access Control Management
-                            </h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Access Control Management</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Manage IPv4 and IPv6 network access whitelists and blacklists
                             </p>

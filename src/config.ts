@@ -1,8 +1,10 @@
-const httpProtocol = "http";
-const websocketProtocol = "ws";
-const hostname = "140.130.34.65";
-const port = 2048;
-export const host = `${hostname}:${port}`;
+// Auto-detect protocol and host from browser location
+const isServer = typeof window === 'undefined'
+const httpProtocol = isServer ? 'https' : window.location.protocol.replace(':', '')
+const websocketProtocol = httpProtocol === 'https' ? 'wss' : 'ws'
+const hostname = isServer ? 'localhost' : window.location.hostname
+const port = isServer ? '8080' : window.location.port
+export const host = port ? `${hostname}:${port}` : hostname
 export const siteUrl = `${httpProtocol}://${host}`
 const apiBase = `${httpProtocol}://${host}/api`
 const wsBase = `${websocketProtocol}://${host}/ws`

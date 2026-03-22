@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faTachometerAlt } from '@fortawesome/free-solid-svg-icons'
 import Layout from '../components/Layout'
 import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
@@ -59,12 +61,12 @@ export default function RateLimitPage() {
   ]
 
   return (
-    <Layout title="速率限制 — NetGuardia">
+    <Layout>
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-100">速率限制</h1>
-            <p className="text-sm text-slate-400 mt-1">設定封包速率限制以防止 DDoS 攻擊</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">速率限制</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">設定封包速率限制以防止 DDoS 攻擊</p>
           </div>
           {isAdmin && !isEditing && (
             <button
@@ -79,12 +81,12 @@ export default function RateLimitPage() {
         {isLoading ? (
           <TableSkeleton columns={2} rows={5} />
         ) : (
-          <div className="bg-slate-800 rounded-md border border-slate-700">
-            <div className="divide-y divide-slate-700">
+          <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+            <div className="divide-y divide-slate-200 dark:divide-slate-700">
               {fields.map(field => (
                 <div key={field.key} className="flex items-center justify-between px-4 py-3">
                   <div>
-                    <div className="text-sm font-medium text-slate-200">{field.label}</div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{field.label}</div>
                     <div className="text-xs text-slate-500">{field.desc}</div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -97,12 +99,12 @@ export default function RateLimitPage() {
                             ...prev,
                             [field.key]: e.target.value ? Number(e.target.value) : undefined,
                           }))}
-                          className="w-32 px-3 py-1.5 bg-slate-700 border border-slate-600 rounded text-sm text-slate-100 text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-32 px-3 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-sm text-slate-900 dark:text-slate-100 text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <span className="text-xs text-slate-500 w-8">{field.unit}</span>
                       </>
                     ) : (
-                      <span className="font-mono text-sm text-slate-300">
+                      <span className="font-mono text-sm text-slate-700 dark:text-slate-300">
                         {config[field.key] != null
                           ? `${config[field.key]?.toLocaleString()} ${field.unit}`
                           : '—'
@@ -115,14 +117,14 @@ export default function RateLimitPage() {
             </div>
 
             {isEditing && (
-              <div className="px-4 py-3 border-t border-slate-700 flex items-center justify-between">
+              <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                  {error && <span className="text-sm text-red-400">{error}</span>}
+                  {error && <span className="text-sm text-red-600 dark:text-red-400">{error}</span>}
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setIsEditing(false); setEditConfig(config) }}
-                    className="px-4 py-1.5 text-sm rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors"
+                    className="px-4 py-1.5 text-sm rounded bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                   >
                     取消
                   </button>

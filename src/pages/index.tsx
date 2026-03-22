@@ -947,7 +947,7 @@ export default function Home() {
     const {bootTime, getSystemHealthStream} = useContext(WebsocketContext)
     const [currentTime, setCurrentTime] = useState(new Date())
     const [systemHealth, setSystemHealth] = useState<SystemHealthData | null>(null)
-    const [isLoading, setIsLoading] = useState(true)
+    const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [isPaused, setIsPaused] = useState(false)
     const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
@@ -1064,6 +1064,7 @@ export default function Home() {
         // 訂閱系統健康串流
         const subscription = getSystemHealthStream().subscribe({
             next: (data: any) => {
+                if (data === null || data === undefined) return // Skip BehaviorSubject initial null
                 processSystemHealthData(data)
                 setConnectionStatus('connected')
                 setIsLoading(false)
@@ -1214,7 +1215,7 @@ export default function Home() {
         return (
             <>
                 <Head>
-                    <title>Dashboard - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -1230,7 +1231,7 @@ export default function Home() {
     return (
         <>
             <Head>
-                <title>NetGuardia - Network Security Monitoring System</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia - Network Security Monitoring System"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <link rel="icon" href="/favicon.ico"/>
@@ -1253,9 +1254,7 @@ export default function Home() {
                 >
                     <div className="flex items-center justify-between flex-wrap gap-4">
                         <div>
-                            <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                Welcome to NetGuardia
-                            </h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Welcome to NetGuardia</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Network Security Monitoring System - Protecting your network environment with
                                 comprehensive security monitoring
@@ -1435,11 +1434,11 @@ export default function Home() {
                                 animate={{opacity: 1, y: 0}}
                                 transition={{delay: 1.3 + index * 0.1}}
                                 whileHover={{y: -4}}
-                                className="group"
+                                className="group h-full"
                             >
-                                <Link href={item.href}>
+                                <Link href={item.href} className="block h-full">
                                     <div
-                                        className={`rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border-l-4 border-transparent hover:border-blue-500 ${
+                                        className={`h-full rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border-l-4 border-transparent hover:border-blue-500 ${
                                             isDark ? 'bg-gray-600' : 'bg-white'
                                         }`}>
                                         <div className="flex items-start justify-between mb-4">

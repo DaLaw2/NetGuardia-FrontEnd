@@ -87,7 +87,7 @@ const Custom404: React.FC = () => {
   return (
     <>
       <Head>
-        <title>404 - Page Not Found | NetGuardia</title>
+        <title>NetGuardia</title>
         <meta name="description" content="The page you are looking for does not exist." />
       </Head>
 

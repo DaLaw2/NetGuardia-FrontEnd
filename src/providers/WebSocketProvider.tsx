@@ -203,10 +203,9 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     channels.forEach(ch => setupWebSocket(ch))
 
     return () => {
-      // Cleanup
       Object.entries(wsRefs.current).forEach(([, ws]) => {
         if (ws) {
-          ws.onclose = null // Prevent reconnection
+          ws.onclose = null
           ws.close()
         }
       })

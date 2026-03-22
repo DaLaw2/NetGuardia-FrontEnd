@@ -54,9 +54,8 @@ export default function LoginPage() {
     if (result.success) {
       if (result.forcePasswordChange) {
         setShowChangePassword(true)
-      } else {
-        router.replace('/')
       }
+      // Navigation handled by useEffect watching isAuthenticated
     } else {
       if (result.retryAfterSecs) {
         setLockoutSeconds(result.retryAfterSecs)
@@ -87,9 +86,7 @@ export default function LoginPage() {
 
     const result = await changePassword(password, newPassword)
 
-    if (result.success) {
-      router.replace('/')
-    } else {
+    if (!result.success) {
       setChangeError(result.error || '密碼變更失敗')
     }
 
@@ -107,7 +104,7 @@ export default function LoginPage() {
   return (
     <>
       <Head>
-        <title>NetGuardia — Login</title>
+        <title>NetGuardia</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 

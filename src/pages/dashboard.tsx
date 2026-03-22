@@ -172,8 +172,25 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
 
     // 获取图表配置
     const getOption = useCallback(() => {
-        if (!data.ingressSource.length || !data.egressSource.length) {
-            return {}
+        if (!data.ingressSource.length && !data.egressSource.length) {
+            // Show empty chart with 0 baseline instead of blank
+            const now = new Date()
+            const emptyLabels = Array.from({ length: 5 }, (_, i) => {
+                const t = new Date(now.getTime() - (4 - i) * 5000)
+                return t.toLocaleTimeString()
+            })
+            const colors = type === 'ipv4'
+                ? ['#3B82F6', '#EF4444']
+                : ['#10B981', '#F59E0B']
+            return {
+                grid: { top: 40, right: 15, bottom: 30, left: 60, containLabel: false },
+                xAxis: { type: 'category', data: emptyLabels, axisLabel: { color: isDark ? '#9CA3AF' : '#6B7280', fontSize: 10 }, axisLine: { lineStyle: { color: isDark ? '#374151' : '#E5E7EB' } } },
+                yAxis: { type: 'value', min: 0, axisLabel: { color: isDark ? '#9CA3AF' : '#6B7280', fontSize: 10, formatter: '0 B' }, splitLine: { lineStyle: { color: isDark ? 'rgba(55, 65, 81, 0.5)' : 'rgba(229, 231, 235, 0.8)' } } },
+                series: [
+                    { name: 'Ingress', type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[0] }, lineStyle: { width: 2 } },
+                    { name: 'Egress', type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[1] }, lineStyle: { width: 2 } },
+                ],
+            }
         }
 
         // 验证資料完整性
@@ -478,7 +495,7 @@ const DonutChart: React.FC<{
                             {
                                 type: 'text',
                                 style: {
-                                    text: 'Waiting for Data...',
+                                    text: '無威脅事件',
                                     fontSize: 14,
                                     fill: isDark ? '#6B7280' : '#9CA3AF',
                                     textAlign: 'center'
@@ -599,12 +616,27 @@ const DonutChart: React.FC<{
     )
 }
 
+// Module-level cache to persist chart data across page navigations
+const _chartCache: {
+    trendIPv4: TrendData
+    trendIPv6: TrendData
+    attackTypes: Record<string, number>
+    protocols: Record<string, number>
+    networkData: any
+} = {
+    trendIPv4: { ingressSource: [], egressSource: [] },
+    trendIPv6: { ingressSource: [], egressSource: [] },
+    attackTypes: {},
+    protocols: {},
+    networkData: {},
+}
+
 const Dashboard: React.FC = () => {
     const { actualTheme } = useTheme()
     const { getFlowStream, getAlertStream, updateFlowSubscription } = useContext(WebsocketContext)
-    const [isLoading, setIsLoading] = useState(true)
-    const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
-    const [networkData, setNetworkData] = useState<any>({})
+    const [isLoading, setIsLoading] = useState(false)
+    const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connected')
+    const [networkData, setNetworkData] = useState<any>(_chartCache.networkData)
 
     // 更新频率控制和暂停功能
     const [updateInterval, setUpdateInterval] = useState<number>(2000)
@@ -615,8 +647,8 @@ const Dashboard: React.FC = () => {
     const [apiTimeRange, setApiTimeRange] = useState<string>("1min")
 
     // 攻擊類型與協議統計
-    const [attackTypeCounts, setAttackTypeCounts] = useState<Record<string, number>>({})
-    const [protocolCounts, setProtocolCounts] = useState<Record<string, number>>({})
+    const [attackTypeCounts, setAttackTypeCounts] = useState<Record<string, number>>(_chartCache.attackTypes)
+    const [protocolCounts, setProtocolCounts] = useState<Record<string, number>>(_chartCache.protocols)
 
     // 用于存储最新資料的 refs
     const latestDataRef = useRef<any>({})
@@ -635,16 +667,16 @@ const Dashboard: React.FC = () => {
         isPausedRef.current = isPaused
     }, [isPaused])
 
-    // IPv4 和 IPv6 趨勢資料
-    const [trendDataIPv4, setTrendDataIPv4] = useState<TrendData>({
-        ingressSource: [],
-        egressSource: []
-    })
+    // IPv4 和 IPv6 趨勢資料 — initialize from cache
+    const [trendDataIPv4, setTrendDataIPv4] = useState<TrendData>(_chartCache.trendIPv4)
+    const [trendDataIPv6, setTrendDataIPv6] = useState<TrendData>(_chartCache.trendIPv6)
 
-    const [trendDataIPv6, setTrendDataIPv6] = useState<TrendData>({
-        ingressSource: [],
-        egressSource: []
-    })
+    // Sync state to module-level cache for persistence across navigations
+    useEffect(() => { _chartCache.trendIPv4 = trendDataIPv4 }, [trendDataIPv4])
+    useEffect(() => { _chartCache.trendIPv6 = trendDataIPv6 }, [trendDataIPv6])
+    useEffect(() => { _chartCache.attackTypes = attackTypeCounts }, [attackTypeCounts])
+    useEffect(() => { _chartCache.protocols = protocolCounts }, [protocolCounts])
+    useEffect(() => { _chartCache.networkData = networkData }, [networkData])
 
     // 當前流量資料
     const [trafficData, setTrafficData] = useState<TrafficData>({
@@ -830,7 +862,7 @@ const Dashboard: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Dashboard - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -847,7 +879,7 @@ const Dashboard: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Dashboard - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center min-h-[60vh]">
@@ -873,7 +905,7 @@ const Dashboard: React.FC = () => {
     return (
         <>
             <Head>
-                <title>Dashboard - NetGuardia</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia Network Traffic Monitoring Dashboard" />
             </Head>
 
@@ -886,9 +918,7 @@ const Dashboard: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                Network Traffic Monitoring
-                            </h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Monitoring</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Real-time monitoring of IPv4 and IPv6 network traffic status
                             </p>

@@ -680,7 +680,7 @@ const AIDetection: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>AI Threat Detection - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -696,7 +696,7 @@ const AIDetection: React.FC = () => {
     return (
         <>
             <Head>
-                <title>AI Threat Detection - NetGuardia</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia AI Threat Detection System" />
             </Head>
 
@@ -719,10 +719,7 @@ const AIDetection: React.FC = () => {
                     className="mb-8"
                 >
                     <div>
-                        <h1 className={`text-3xl font-bold mb-2 flex items-center ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                            <FontAwesomeIcon icon={faRobot} className="mr-3 text-purple-600" />
-                            AI Threat Detection
-                        </h1>
+                        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">AI Threat Detection</h1>
                         <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                             Intelligent network threat detection with real-time anomaly monitoring
                         </p>

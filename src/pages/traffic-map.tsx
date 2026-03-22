@@ -681,7 +681,7 @@ const TrafficMap: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Traffic Map - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -695,7 +695,7 @@ const TrafficMap: React.FC = () => {
     return (
         <>
             <Head>
-                <title>Traffic Map - NetGuardia</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia Network Traffic Geographic Map" />
                 <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
             </Head>
@@ -706,10 +706,7 @@ const TrafficMap: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-8"
                 >
-                    <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                        <FontAwesomeIcon icon={faMapMarkedAlt} className="mr-3 text-blue-600" />
-                        Network Traffic Map
-                    </h1>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Map</h1>
                     <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                         Visualize network traffic geographic distribution in real-time
                     </p>

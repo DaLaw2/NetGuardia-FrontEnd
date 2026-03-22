@@ -823,7 +823,7 @@ const Statistics: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Statistics - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -840,7 +840,7 @@ const Statistics: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Statistics - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center min-h-[60vh]">
@@ -864,7 +864,7 @@ const Statistics: React.FC = () => {
     return (
         <>
             <Head>
-                <title>Statistics - NetGuardia</title>
+                <title>NetGuardia</title>
                 <meta name="description" content="NetGuardia Network Traffic Statistics" />
             </Head>
 
@@ -877,9 +877,7 @@ const Statistics: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                Network Traffic Statistics
-                            </h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Statistics</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                                 Analyze and monitor network traffic data, view detailed connection statistics
                             </p>

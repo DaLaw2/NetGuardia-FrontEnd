@@ -35,14 +35,25 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="text-slate-400">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-900">
+        <div className="text-slate-500 dark:text-slate-400">Loading...</div>
       </div>
     )
   }
 
   if (!isAuthenticated && !isPublicRoute) {
     return null
+  }
+
+  // Only mount WS and AccessControl providers when authenticated
+  if (isAuthenticated) {
+    return (
+      <WebSocketProvider>
+        <AccessControlProvider>
+          {children}
+        </AccessControlProvider>
+      </WebSocketProvider>
+    )
   }
 
   return <>{children}</>
@@ -55,11 +66,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <ToastProvider>
           <AuthProvider>
             <AuthGate>
-              <WebSocketProvider>
-                <AccessControlProvider>
-                  <Component {...pageProps} />
-                </AccessControlProvider>
-              </WebSocketProvider>
+              <Component {...pageProps} />
             </AuthGate>
           </AuthProvider>
         </ToastProvider>
