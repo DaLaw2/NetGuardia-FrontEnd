@@ -1,32 +1,92 @@
-let httpProtocol = "http";
-let websocketProtocol = "ws";
-const hostname = "140.130.34.65";
-const port = 59182;
-export const host = `${hostname}:${port}`;
+// Auto-detect protocol and host from browser location
+const isServer = typeof window === 'undefined'
+const httpProtocol = isServer ? 'https' : window.location.protocol.replace(':', '')
+const websocketProtocol = httpProtocol === 'https' ? 'wss' : 'ws'
+const hostname = isServer ? 'localhost' : window.location.hostname
+const port = isServer ? '8080' : window.location.port
+export const host = port ? `${hostname}:${port}` : hostname
 export const siteUrl = `${httpProtocol}://${host}`
+const apiBase = `${httpProtocol}://${host}/api`
+const wsBase = `${websocketProtocol}://${host}/ws`
 
 export const urls = {
-    bootTime: `${httpProtocol}://${host}/misc/boot_time`,
-    access_control: {
-        ipv4: {
-            white_list: `${httpProtocol}://${host}/control/access_control/ipv4/source/white_list`,
-            black_list: `${httpProtocol}://${host}/control/access_control/ipv4/source/black_list`,
+    auth: {
+        login: `${apiBase}/auth/login`,
+        register: `${apiBase}/auth/register`,
+        me: `${apiBase}/auth/me`,
+        changePassword: `${apiBase}/auth/change-password`,
+        users: `${apiBase}/auth/users`,
+        userById: (id: number) => `${apiBase}/auth/users/${id}`,
+        userRole: (id: number) => `${apiBase}/auth/users/${id}/role`,
+        userResetPassword: (id: number) => `${apiBase}/auth/users/${id}/reset-password`,
+        groups: `${apiBase}/auth/groups`,
+        groupById: (id: number) => `${apiBase}/auth/groups/${id}`,
+        userGroups: (id: number) => `${apiBase}/auth/users/${id}/groups`,
+    },
+    acl: {
+        ipv4: (direction: string, listType: string) =>
+            `${apiBase}/acl/ipv4/${direction}/${listType}`,
+        ipv6: (direction: string, listType: string) =>
+            `${apiBase}/acl/ipv6/${direction}/${listType}`,
+        geo: {
+            blocked: `${apiBase}/acl/geo/blocked`,
+            block: `${apiBase}/acl/geo/block`,
+            unblock: `${apiBase}/acl/geo/unblock`,
         },
-        ipv6: {
-            white_list: `${httpProtocol}://${host}/control/access_control/ipv6/source/white_list`,
-            black_list: `${httpProtocol}://${host}/control/access_control/ipv6/source/black_list`,
-        }
-    }
+    },
+    filter: {
+        dns: {
+            blacklist: `${apiBase}/filter/dns/blacklist`,
+        },
+        http: {
+            ipv4: `${apiBase}/filter/http/ipv4`,
+            ipv6: `${apiBase}/filter/http/ipv6`,
+        },
+        ssh: {
+            ipv4: `${apiBase}/filter/ssh/ipv4`,
+            ipv6: `${apiBase}/filter/ssh/ipv6`,
+            whitelist: {
+                status: `${apiBase}/filter/ssh/whitelist/status`,
+                enable: `${apiBase}/filter/ssh/whitelist/enable`,
+                disable: `${apiBase}/filter/ssh/whitelist/disable`,
+                ipv4: `${apiBase}/filter/ssh/whitelist/ipv4`,
+                ipv6: `${apiBase}/filter/ssh/whitelist/ipv6`,
+            },
+            blacklist: {
+                ipv4: `${apiBase}/filter/ssh/blacklist/ipv4`,
+                ipv6: `${apiBase}/filter/ssh/blacklist/ipv6`,
+            },
+        },
+    },
+    rateLimit: {
+        config: `${apiBase}/rate-limit/config`,
+    },
+    stats: {
+        flows: `${apiBase}/stats/flows`,
+        topFlows: (n: number) => `${apiBase}/stats/flows/top/${n}`,
+        summary: `${apiBase}/stats/summary`,
+        drops: `${apiBase}/stats/drops`,
+    },
+    health: {
+        metrics: `${apiBase}/health/metrics`,
+        status: `${apiBase}/health/status`,
+    },
+    ml: {
+        status: `${apiBase}/ml/status`,
+    },
+    system: {
+        bootTime: `${apiBase}/system/boot-time`,
+        enforceMode: `${apiBase}/system/enforce-mode`,
+        xdpMode: `${apiBase}/system/xdp-mode`,
+        license: `${apiBase}/system/license`,
+    },
 } as const;
 
 export const websocketUrl = {
-    ipv4FlowStats: (direction: string, flow_direction: string, timeType: string) =>
-        `${websocketProtocol}://${host}/statistics/websocket/ipv4/${direction}/${flow_direction}/${timeType}`,
-    ipv6FlowStats: (direction: string, flow_direction: string, timeType: string) =>
-        `${websocketProtocol}://${host}/statistics/websocket/ipv6/${direction}/${flow_direction}/${timeType}`,
-
-    systemHealth: `${websocketProtocol}://${host}/health/websocket/system_health`,
-    aiAlert: `${websocketProtocol}://${host}/ai/websocket/alert`
+    health: (token: string) => `${wsBase}/health?token=${token}`,
+    alerts: (token: string) => `${wsBase}/alerts?token=${token}`,
+    flows: (token: string) => `${wsBase}/flows?token=${token}`,
+    drops: (token: string) => `${wsBase}/drops?token=${token}`,
 } as const;
 
 export const REFRESH_INTERVAL = 50000;

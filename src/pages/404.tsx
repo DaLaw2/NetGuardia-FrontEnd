@@ -13,37 +13,33 @@ import {
   faTachometerAlt,
   faChartBar
 } from '@fortawesome/free-solid-svg-icons';
+import { useTranslation } from 'react-i18next';
 
 const Custom404: React.FC = () => {
+  const { t } = useTranslation();
+
   const navigationCards = [
     {
       href: "/dashboard",
       icon: faTachometerAlt,
-      title: "Dashboard",
-      description: "系統儀表板總覽",
+      titleKey: "not_found.dashboard_title",
+      descKey: "not_found.dashboard_desc",
       color: "blue"
     },
     {
       href: "/statistics",
       icon: faChartBar,
-      title: "Statistics",
-      description: "數據統計與分析",
+      titleKey: "not_found.statistics_title",
+      descKey: "not_found.statistics_desc",
       color: "green"
     },
     {
       href: "/access_control",
       icon: faShieldAlt,
-      title: "Access Control",
-      description: "存取控制管理",
+      titleKey: "not_found.access_control_title",
+      descKey: "not_found.access_control_desc",
       color: "red"
     },
-    {
-      href: "/detection",
-      icon: faRobot,
-      title: "Detection",
-      description: "威脅檢測系統",
-      color: "purple"
-    }
   ];
 
   const getColorClasses = (color: string) => {
@@ -87,15 +83,14 @@ const Custom404: React.FC = () => {
   return (
     <>
       <Head>
-        <title>404 - 頁面未找到 | NetGuardia</title>
-        <meta name="description" content="您要找的頁面不存在。" />
+        <title>NetGuardia</title>
+        <meta name="description" content={t('not_found.description')} />
       </Head>
 
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
         <div className="container mx-auto px-4 py-16">
           <div className="max-w-4xl mx-auto">
-            
-            {/* 主要錯誤區域 */}
+
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -105,18 +100,16 @@ const Custom404: React.FC = () => {
               <h1 className="text-7xl font-bold bg-gradient-to-r from-gray-700 to-gray-900 bg-clip-text text-transparent mb-4">
                 404
               </h1>
-              
+
               <h2 className="text-3xl font-semibold text-gray-800 mb-4">
-                頁面未找到
+                {t('not_found.title')}
               </h2>
-              
+
               <p className="text-lg text-gray-600 max-w-lg mx-auto leading-relaxed">
-                抱歉，您要訪問的頁面不存在或已被移動。<br />
-                請選擇以下選項繼續使用 NetGuardia 系統。
+                {t('not_found.description')}
               </p>
             </motion.div>
 
-            {/* 導航卡片區域 */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -124,9 +117,9 @@ const Custom404: React.FC = () => {
               className="mb-12"
             >
               <h3 className="text-xl font-semibold text-gray-800 mb-6 text-center">
-                快速導航到主要功能
+                {t('not_found.quick_nav')}
               </h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {navigationCards.map((card, index) => {
                   const colors = getColorClasses(card.color);
@@ -146,10 +139,10 @@ const Custom404: React.FC = () => {
                             </div>
                             <div className="flex-1">
                               <h4 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-gray-700 transition-colors">
-                                {card.title}
+                                {t(card.titleKey)}
                               </h4>
                               <p className="text-gray-600 leading-relaxed">
-                                {card.description}
+                                {t(card.descKey)}
                               </p>
                             </div>
                           </div>
@@ -161,7 +154,6 @@ const Custom404: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* 操作按鈕 */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -175,10 +167,10 @@ const Custom404: React.FC = () => {
                   className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-4 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all duration-300 flex items-center justify-center gap-3 shadow-lg"
                 >
                   <FontAwesomeIcon icon={faHome} />
-                  返回首頁
+                  {t('not_found.back_home')}
                 </motion.button>
               </Link>
-              
+
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -186,11 +178,10 @@ const Custom404: React.FC = () => {
                 className="w-full sm:w-auto bg-gray-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-gray-700 transition-all duration-300 flex items-center justify-center gap-3 shadow-lg"
               >
                 <FontAwesomeIcon icon={faArrowLeft} />
-                返回上一頁
+                {t('not_found.back_previous')}
               </motion.button>
             </motion.div>
 
-            {/* 底部信息 */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -199,10 +190,10 @@ const Custom404: React.FC = () => {
             >
               <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
                 <p className="text-gray-600 mb-2">
-                  <strong>需要幫助？</strong>
+                  <strong>{t('not_found.need_help')}</strong>
                 </p>
                 <p className="text-sm text-gray-500">
-                  如果您認為這是一個系統錯誤，請聯繫技術支援團隊或系統管理員。
+                  {t('not_found.help_desc')}
                 </p>
               </div>
             </motion.div>

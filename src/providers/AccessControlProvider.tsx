@@ -1,5 +1,5 @@
 import React, { createContext, useState, useCallback, useMemo, useRef } from 'react'
-import { fetchData } from '../utils/connectionUtils'
+import { fetchJson } from '../utils/connectionUtils'
 import { urls } from '../config'
 
 interface AccessControlItem {
@@ -107,32 +107,18 @@ export const AccessControlProvider: React.FC<AccessControlProviderProps> = ({ ch
         }));
 
         try {
-            const url = isIPv6
-                ? urls.access_control.ipv6[listType as keyof typeof urls.access_control.ipv6]
-                : urls.access_control.ipv4[listType as keyof typeof urls.access_control.ipv4];
+            const ipVersion = isIPv6 ? 'ipv6' : 'ipv4';
+            // Map old names (black_list/white_list) to new API names (blacklist/whitelist)
+            const apiListType = listType.replace('_', '');
+            const url = urls.acl[ipVersion]('source', apiListType);
 
-            const data = await new Promise<AccessControlItem[]>((resolve, reject) => {
-                fetchData(
-                    url,
-                    (response) => {
-                        try {
-                            const parsedData = JSON.parse(response);
-                            const dataArray: AccessControlItem[] = Object.entries(parsedData).map(([ip, ports]) => ({
-                                ip,
-                                ports: ports as (string | number)[],
-                            }));
-                            resolve(dataArray);
-                        } catch (error) {
-                            console.error("Error parsing data:", error);
-                            reject(new Error("Invalid data format"));
-                        }
-                    },
-                    (error) => {
-                        console.error(`Error fetching from ${url}:`, error);
-                        reject(new Error("Network error: Please check your connection"));
-                    }
-                );
-            });
+            const parsedData = await fetchJson(url);
+            const data: AccessControlItem[] = Array.isArray(parsedData)
+                ? parsedData
+                : Object.entries(parsedData).map(([ip, ports]) => ({
+                    ip,
+                    ports: ports as (string | number)[],
+                  }));
 
             // 更新缓存
             setCache(prev => ({
@@ -231,9 +217,9 @@ export const AccessControlProvider: React.FC<AccessControlProviderProps> = ({ ch
     // 预加载常用数据（IPv4 黑名单）
     React.useEffect(() => {
         // 在组件挂载时预加载 IPv4 黑名单，这是最常用的
-        const preloadKey = getCacheKey(false, 'black_list');
+        const preloadKey = getCacheKey(false, 'blacklist');
         if (!cache[preloadKey]) {
-            fetchCachedData(false, 'black_list').catch(error => {
+            fetchCachedData(false, 'blacklist').catch(error => {
                 console.warn('Failed to preload IPv4 blacklist:', error);
             });
         }

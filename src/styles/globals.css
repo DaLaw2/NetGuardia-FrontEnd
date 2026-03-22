@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Prevent FOUC: match initial bg to theme before JS loads */
+html { background-color: #F1F5F9; }
+html.dark { background-color: #0F172A; }
+
 ::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
+    height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {

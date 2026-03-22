@@ -2,10 +2,10 @@ import React, { useContext, useState, useEffect, useCallback, useMemo, useRef } 
 import Head from 'next/head';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-    faChartBar, 
-    faNetworkWired, 
-    faGlobe, 
+import {
+    faChartBar,
+    faNetworkWired,
+    faGlobe,
     faSearch,
     faFilter,
     faSortUp,
@@ -19,10 +19,20 @@ import {
     faClock
 } from '@fortawesome/free-solid-svg-icons';
 import { WebsocketContext } from "../providers/WebSocketProvider";
+import { useTheme } from '../providers/ThemeProvider';
+import { useTranslation } from 'react-i18next';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { combineLatest, of } from 'rxjs';
-import { map, catchError, throttleTime, distinctUntilChanged } from 'rxjs/operators';
+import { } from 'rxjs';
+import {
+    ToggleButtonProps,
+    TableHeaderProps,
+    UpdateControlProps,
+    ControlPanelProps,
+    DataTableProps,
+    NoDataStateProps,
+    StatsOverviewProps
+} from '../types/StatisticsTypes';
 
 // 常量定義
 const TRAFFIC_TYPES = ["source", "destination"];
@@ -31,11 +41,11 @@ const TIME_RANGES = ["1min", "10min", "1hour"];
 
 // 更新频率选項 (毫秒)
 const UPDATE_INTERVALS = [
-    { label: "即時", value: 0 },
-    { label: "1秒", value: 1000 },
-    { label: "3秒", value: 3000 },
-    { label: "5秒", value: 5000 },
-    { label: "10秒", value: 10000 }
+    { label: "immediate", value: 0 },
+    { label: "1s", value: 1000 },
+    { label: "3s", value: 3000 },
+    { label: "5s", value: 5000 },
+    { label: "10s", value: 10000 }
 ];
 
 // 格式化時間戳
@@ -63,15 +73,15 @@ const parseFlowData = (rawData: any): any => {
 const formatBytes = (bytes: number): string => {
     const units = ["B", "KB", "MB", "GB", "TB"];
     if (bytes < 1024) return `${bytes} B`;
-    
+
     let i = 0;
     let value = bytes;
-    
+
     while (value >= 1024 && i < units.length - 1) {
         value /= 1024;
         i++;
     }
-    
+
     return `${value.toFixed(2)} ${units[i]}`;
 };
 
@@ -106,81 +116,75 @@ const getIPSortValue = (ip: string, isIPv6: boolean): any => {
     }
 };
 
-// 切換按鈕組件
-interface ToggleButtonProps {
-    isActive: boolean;
-    onClick: () => void;
-    children: React.ReactNode;
-    className?: string;
-}
+const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
 
-const ToggleButton: React.FC<ToggleButtonProps> = ({ isActive, onClick, children, className = "" }) => (
-    <button
-        className={`px-4 py-2 rounded-lg transition-all duration-200 font-medium ${className} ${
-            isActive 
-                ? "bg-blue-600 text-white shadow-lg" 
-                : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
-        }`}
-        onClick={onClick}
-    >
-        {children}
-    </button>
-);
-
-// 表格標題組件
-interface TableHeaderProps {
-    column: { key: string; label: string };
-    sortConfig: { key: string | null; direction: string };
-    onSort: (key: string) => void;
-}
-
-const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort }) => (
-    <th
-        onClick={() => onSort(column.key)}
-        className={`px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors ${
-            sortConfig.key === column.key ? "bg-blue-50" : ""
-        }`}
-    >
-        <div className="flex items-center space-x-1">
-            <span>{column.label}</span>
-            <FontAwesomeIcon 
-                icon={
-                    sortConfig.key === column.key 
-                        ? sortConfig.direction === "asc" ? faSortUp : faSortDown
-                        : faSort
-                } 
-                className="text-xs"
-            />
-        </div>
-    </th>
-);
-
-// 更新控制面板组件
-interface UpdateControlProps {
-    updateInterval: number;
-    setUpdateInterval: (value: number) => void;
-    isPaused: boolean;
-    setIsPaused: (value: boolean) => void;
-    lastUpdateTime: Date | null;
-}
-
-const UpdateControl: React.FC<UpdateControlProps> = ({ 
-    updateInterval, 
-    setUpdateInterval, 
-    isPaused, 
-    setIsPaused, 
-    lastUpdateTime 
-}) => {
     return (
-        <div className="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-lg">
+        <button
+            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${className} ${
+                isActive
+                    ? "bg-blue-600 text-white"
+                    : `${isDark ? 'bg-gray-700 text-gray-300 hover:bg-gray-650' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`
+            }`}
+            onClick={onClick}
+        >
+            {children}
+        </button>
+    );
+};
+
+const TableHeader: React.FC<TableHeaderProps> = ({ column, sortConfig, onSort }) => {
+    const { actualTheme } = useTheme();
+    const isDark = actualTheme === 'dark';
+
+    return (
+        <th
+            onClick={() => onSort(column.key)}
+            className={`px-4 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors ${
+                sortConfig.key === column.key
+                    ? (isDark ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-gray-500')
+                    : (isDark ? 'text-gray-400 hover:bg-gray-700' : 'text-gray-500 hover:bg-gray-100')
+            }`}
+        >
+            <div className="flex items-center space-x-1">
+                <span>{column.label}</span>
+                <FontAwesomeIcon
+                    icon={
+                        sortConfig.key === column.key
+                            ? sortConfig.direction === "asc" ? faSortUp : faSortDown
+                            : faSort
+                    }
+                    className="text-xs"
+                />
+            </div>
+        </th>
+    );
+};
+
+const UpdateControl: React.FC<UpdateControlProps> = ({
+                                                         updateInterval,
+                                                         setUpdateInterval,
+                                                         isPaused,
+                                                         setIsPaused,
+                                                         lastUpdateTime
+                                                     }) => {
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
+
+    return (
+        <div className={`flex flex-wrap items-center gap-4 p-3 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
             {/* 更新频率 */}
             <div className="flex items-center space-x-2">
-                <FontAwesomeIcon icon={faClock} className="text-gray-500" />
-                <span className="text-sm font-medium text-gray-600">更新頻率:</span>
+                <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
+                {<span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.update_interval')}</span>}
                 <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
-                    className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:border-blue-500"
+                    className={`px-3 py-1 border rounded-md text-sm focus:outline-none focus:border-blue-500 ${
+                        isDark ? 'bg-gray-600 border-gray-500 text-gray-300' : 'bg-white border-gray-300 text-gray-700'
+                    }`}
                 >
                     {UPDATE_INTERVALS.map(interval => (
                         <option key={interval.value} value={interval.value}>
@@ -189,73 +193,58 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                     ))}
                 </select>
             </div>
-            
+
             {/* 暂停/恢复按钮 */}
             <button
                 onClick={() => setIsPaused(!isPaused)}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                    isPaused 
-                        ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                    isPaused
+                        ? "bg-green-100 text-green-700 hover:bg-green-200"
                         : "bg-orange-100 text-orange-700 hover:bg-orange-200"
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                {isPaused ? "恢复" : "暂停"}
+                {isPaused ? t('statistics.resume') : t('statistics.pause')}
             </button>
-            
+
             {/* 更新資料按钮 */}
-            <button 
+            <button
                 onClick={() => window.location.reload()}
                 className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
             >
                 <FontAwesomeIcon icon={faRefresh} className="text-xs" />
-                <span>更新</span>
+                <span>{t('statistics.update')}</span>
             </button>
-            
+
             {/* 最后更新时间 */}
             {lastUpdateTime && (
-                <div className="text-xs text-gray-500 ml-auto">
-                    最後更新: {lastUpdateTime.toLocaleTimeString()}
+                <div className={`text-xs ml-auto ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    {t('statistics.last_update', { time: lastUpdateTime.toLocaleTimeString() })}
                 </div>
             )}
         </div>
     );
 };
 
-// 控制面板組件
-interface ControlPanelProps {
-    isIPv6: boolean;
-    setIsIPv6: (value: boolean) => void;
-    direction: string;
-    setDirection: (value: string) => void;
-    trafficType: string;
-    setTrafficType: (value: string) => void;
-    timeRange: string;
-    setTimeRange: (value: string) => void;
-    searchTerm: string;
-    setSearchTerm: (value: string) => void;
-    updateInterval: number;
-    setUpdateInterval: (value: number) => void;
-    isPaused: boolean;
-    setIsPaused: (value: boolean) => void;
-    lastUpdateTime: Date | null;
-}
-
 const ControlPanel: React.FC<ControlPanelProps> = ({
-    isIPv6, setIsIPv6,
-    direction, setDirection,
-    trafficType, setTrafficType,
-    timeRange, setTimeRange,
-    searchTerm, setSearchTerm,
-    updateInterval, setUpdateInterval,
-    isPaused, setIsPaused,
-    lastUpdateTime
-}) => {
+                                                       isIPv6, setIsIPv6,
+                                                       direction, setDirection,
+                                                       trafficType, setTrafficType,
+                                                       timeRange, setTimeRange,
+                                                       searchTerm, setSearchTerm,
+                                                       updateInterval, setUpdateInterval,
+                                                       isPaused, setIsPaused,
+                                                       lastUpdateTime
+                                                   }) => {
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
+
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-lg shadow-md p-6 mb-6 space-y-4"
+            className={`rounded-lg shadow-md p-6 mb-6 space-y-4 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
         >
             {/* 更新控制 */}
             <UpdateControl
@@ -265,28 +254,30 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 setIsPaused={setIsPaused}
                 lastUpdateTime={lastUpdateTime}
             />
-            
+
             <div className="flex flex-wrap items-center gap-4">
                 {/* 搜索框 */}
                 <div className="flex-1 min-w-64">
                     <div className="relative">
-                        <FontAwesomeIcon 
-                            icon={faSearch} 
-                            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" 
+                        <FontAwesomeIcon
+                            icon={faSearch}
+                            className={`absolute left-2.5 top-1/2 transform -translate-y-1/2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'}`}
                         />
                         <input
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="搜索 IP 地址..."
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                            placeholder={t('statistics.search_ip')}
+                            className={`w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ${
+                                isDark ? 'bg-gray-700 border-gray-500 text-gray-300 placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
+                            }`}
                         />
                     </div>
                 </div>
 
-                {/* IP 版本選擇 */}
+                {/* IP Version Selection */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">IP 版本:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.ip_version')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={!isIPv6}
@@ -305,39 +296,45 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量方向 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">方向:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.direction')}</span>
                     <div className="flex space-x-1">
-                        {DIRECTIONS.map((dir) => (
-                            <ToggleButton
-                                key={dir}
-                                isActive={direction === dir}
-                                onClick={() => setDirection(dir)}
-                            >
-                                {dir === "ingress" ? "入站" : "出站"}
-                            </ToggleButton>
-                        ))}
+                        <ToggleButton
+                            isActive={direction === "ingress"}
+                            onClick={() => setDirection("ingress")}
+                        >
+                            Ingress
+                        </ToggleButton>
+                        <ToggleButton
+                            isActive={direction === "egress"}
+                            onClick={() => setDirection("egress")}
+                        >
+                            Egress
+                        </ToggleButton>
                     </div>
                 </div>
 
                 {/* 流量類型 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">類型:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.traffic_type')}</span>
                     <div className="flex space-x-1">
-                        {TRAFFIC_TYPES.map((type) => (
-                            <ToggleButton
-                                key={type}
-                                isActive={trafficType === type}
-                                onClick={() => setTrafficType(type)}
-                            >
-                                {type === "source" ? "來源" : "目標"}
-                            </ToggleButton>
-                        ))}
+                        <ToggleButton
+                            isActive={trafficType === "source"}
+                            onClick={() => setTrafficType("source")}
+                        >
+                            Source
+                        </ToggleButton>
+                        <ToggleButton
+                            isActive={trafficType === "destination"}
+                            onClick={() => setTrafficType("destination")}
+                        >
+                            Destination
+                        </ToggleButton>
                     </div>
                 </div>
 
                 {/* 時間範圍 */}
                 <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-600">時間:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.time')}</span>
                     <div className="flex space-x-1">
                         {TIME_RANGES.map((range) => (
                             <ToggleButton
@@ -355,77 +352,98 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     );
 };
 
-// 資料表格組件
-interface DataTableProps {
-    data: any[];
-    sortConfig: { key: string | null; direction: string };
-    handleSort: (key: string) => void;
-    bootTime: number | null;
-    isUpdating: boolean;
-}
-
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
+
     const columns = [
-        { key: "ip", label: "IP 地址" },
-        { key: "bytes", label: "位元組數" },
-        { key: "packets", label: "封包數" },
-        { key: "last_seen", label: "最後見到時間 (GMT+8)" }
+        { key: "ip", label: t('statistics.col_ip') },
+        { key: "geo", label: t('statistics.col_location') },
+        { key: "bytes", label: t('statistics.col_bytes') },
+        { key: "packets", label: t('statistics.col_packets') },
+        { key: "last_seen", label: t('statistics.col_last_seen') }
     ];
 
+    const formatGeoLocation = (geo: any) => {
+        if (!geo) {
+            return (
+                <span className={`text-sm px-2 py-1 rounded font-medium ${
+                    isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700'
+                }`}>
+                    Unknown
+                </span>
+            );
+        }
+
+        return (
+            <div className="flex items-center space-x-2">
+                <span className={`text-sm px-2 py-1 rounded font-medium ${
+                    isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700'
+                }`}>
+                    {geo.country_code || 'Unknown'}
+                </span>
+            </div>
+        );
+    };
+
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-lg shadow-md overflow-hidden"
+            className={`rounded-lg shadow-md overflow-hidden ${isDark ? 'bg-gray-600' : 'bg-white'}`}
         >
             {/* 表格容器 - 设置最大高度和滚动 */}
             <div className="max-h-[600px] overflow-y-auto">
-                <table className="min-w-full divide-y divide-gray-200">
+                <table className={`min-w-full divide-y ${isDark ? 'divide-gray-700' : 'divide-gray-200'}`}>
                     {/* 固定表头 */}
-                    <thead className="bg-gray-50 sticky top-0 z-10">
-                        <tr>
-                            {columns.map((column) => (
-                                <TableHeader
-                                    key={column.key}
-                                    column={column}
-                                    sortConfig={sortConfig}
-                                    onSort={handleSort}
-                                />
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                        {data.map((row, index) => (
-                            <motion.tr 
-                                key={`${row.ip}-${index}`}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: Math.min(index * 0.01, 0.5) }}
-                                className="hover:bg-gray-50 transition-colors"
-                            >
-                                <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                                    {row.ip}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                    {formatBytes(row.bytes)}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                    {row.packets.toLocaleString()}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                                    {formatTimestamp(row.last_seen, bootTime)}
-                                </td>
-                            </motion.tr>
+                    <thead className={`sticky top-0 z-10 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                    <tr>
+                        {columns.map((column) => (
+                            <TableHeader
+                                key={column.key}
+                                column={column}
+                                sortConfig={sortConfig}
+                                onSort={handleSort}
+                            />
                         ))}
+                    </tr>
+                    </thead>
+                    <tbody className={`divide-y ${isDark ? 'bg-gray-600 divide-gray-700' : 'bg-white divide-gray-200'}`}>
+                    {data.map((row, index) => (
+                        <motion.tr
+                            key={`${row.ip}-${index}`}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: Math.min(index * 0.01, 0.5) }}
+                            className={`transition-colors ${isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}`}
+                        >
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                                {row.ip}
+                            </td>
+                            <td className="px-4 py-3 text-sm">
+                                {formatGeoLocation(row.geo)}
+                            </td>
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                                {formatBytes(row.bytes)}
+                            </td>
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
+                                {row.packets.toLocaleString()}
+                            </td>
+                            <td className={`px-4 py-3 whitespace-nowrap text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                {formatTimestamp(row.last_seen, bootTime)}
+                            </td>
+                        </motion.tr>
+                    ))}
                     </tbody>
                 </table>
             </div>
-            
+
             {/* 資料条数显示 */}
             {data.length > 0 && (
-                <div className="bg-gray-50 px-4 py-2 border-t border-gray-200">
-                    <div className="flex justify-between items-center text-sm text-gray-600">
-                        <span>顯示 {data.length} 條記錄</span>
+                <div className={`px-4 py-2 border-t ${isDark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
+                    <div className={`flex justify-between items-center text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                        <span>{t('statistics.showing_records', { count: data.length })}</span>
                     </div>
                 </div>
             )}
@@ -433,41 +451,38 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
     );
 };
 
-// 空資料狀態組件
-interface NoDataStateProps {
-    isSearchFiltered: boolean;
-}
+const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => {
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
 
-const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => (
-    <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="bg-white rounded-lg shadow-md p-12 text-center"
-    >
-        <FontAwesomeIcon icon={faInfoCircle} className="text-6xl text-gray-300 mb-4" />
-        {isSearchFiltered ? (
-            <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">沒有找到匹配的結果</h3>
-                <p className="text-gray-500">請嘗試調整搜索條件</p>
-            </>
-        ) : (
-            <>
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">沒有找到資料</h3>
-                <p className="text-gray-500">請嘗試更改篩選條件或時間範圍</p>
-            </>
-        )}
-    </motion.div>
-);
-
-// 統計信息組件
-interface StatsOverviewProps {
-    data: any[];
-    isIPv6: boolean;
-    direction: string;
-    trafficType: string;
-}
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className={`rounded-lg shadow-md p-12 text-center ${isDark ? 'bg-gray-600' : 'bg-white'}`}
+        >
+            <FontAwesomeIcon icon={faInfoCircle} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
+            {isSearchFiltered ? (
+                <>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{t('statistics.no_match')}</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>{t('statistics.no_match_desc')}</p>
+                </>
+            ) : (
+                <>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{t('statistics.no_data')}</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>{t('statistics.no_data_desc')}</p>
+                </>
+            )}
+        </motion.div>
+    );
+};
 
 const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, trafficType }) => {
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
+
     const totalBytes = data.reduce((sum, item) => sum + item.bytes, 0);
     const totalPackets = data.reduce((sum, item) => sum + item.packets, 0);
     const uniqueIPs = new Set(
@@ -477,7 +492,7 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
                 // IPv6: [ip]:port -> ip
                 return item.ip.split(']:')[0] + ']';
             } else if (item.ip.includes(':') && !item.ip.includes('[')) {
-                // IPv4: ip:port -> ip  
+                // IPv4: ip:port -> ip
                 return item.ip.split(':').slice(0, -1).join(':');
             }
             return item.ip;
@@ -486,19 +501,19 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 
     const stats = [
         {
-            title: '總流量',
+            title: t('statistics.total_traffic'),
             value: formatBytes(totalBytes),
             icon: faNetworkWired,
             color: 'bg-blue-500'
         },
         {
-            title: '總封包數',
+            title: t('statistics.total_packets'),
             value: totalPackets.toLocaleString(),
             icon: faChartBar,
             color: 'bg-green-500'
         },
         {
-            title: '唯一 IP 數',
+            title: t('statistics.unique_ips'),
             value: uniqueIPs.toLocaleString(),
             icon: faGlobe,
             color: 'bg-purple-500'
@@ -506,7 +521,7 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
     ];
 
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6"
@@ -517,20 +532,20 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
-                    className="bg-white rounded-lg shadow-md p-6"
+                    className={`rounded-lg shadow-md p-6 ${isDark ? 'bg-gray-600' : 'bg-white'}`}
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-medium text-gray-600 mb-1">
+                            <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                                 {stat.title}
                             </p>
-                            <p className="text-2xl font-bold text-gray-900">
+                            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                 {stat.value}
                             </p>
                         </div>
                         <div className={`${stat.color} p-3 rounded-lg`}>
-                            <FontAwesomeIcon 
-                                icon={stat.icon} 
+                            <FontAwesomeIcon
+                                icon={stat.icon}
                                 className="text-white text-xl"
                             />
                         </div>
@@ -543,7 +558,12 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 
 // 主要統計組件
 const Statistics: React.FC = () => {
-    const { bootTime, getIPv4FlowStream, getIPv6FlowStream } = useContext(WebsocketContext);
+    const { bootTime, getFlowStream, updateFlowSubscription } = useContext(WebsocketContext);
+    const { actualTheme } = useTheme();
+    const { t } = useTranslation();
+    const isDark = actualTheme === 'dark';
+
+    // 狀態管理
     const [isIPv6, setIsIPv6] = useState(false);
     const [trafficType, setTrafficType] = useState("source");
     const [direction, setDirection] = useState("ingress");
@@ -553,20 +573,20 @@ const Statistics: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [flowData, setFlowData] = useState<any>({});
     const [error, setError] = useState<string | null>(null);
-    
-    // 更新控制状态
+
+    // 更新控制狀態
     const [updateInterval, setUpdateInterval] = useState(3000);
     const [isPaused, setIsPaused] = useState(false);
     const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
-    
-    // 用于存储最新資料和控制更新的 refs
+
+    // 用於存儲最新資料和控制更新的 refs
     const latestDataRef = useRef<any>({});
     const lastUpdateRef = useRef<number>(0);
     const updateIntervalRef = useRef<number>(updateInterval);
     const isPausedRef = useRef<boolean>(isPaused);
 
-    // 同步 refs 与 state
+    // 同步 refs 與 state
     useEffect(() => {
         updateIntervalRef.current = updateInterval;
     }, [updateInterval]);
@@ -574,6 +594,157 @@ const Statistics: React.FC = () => {
     useEffect(() => {
         isPausedRef.current = isPaused;
     }, [isPaused]);
+
+    // 解析流量資料 - 使用 useCallback 保持穩定引用
+    const parseFlowData = useCallback((rawData: any): any => {
+        try {
+            if (typeof rawData === 'object' && rawData !== null) {
+                return rawData;
+            }
+            return JSON.parse(rawData);
+        } catch (error) {
+            console.error("Error parsing flow data:", error);
+            return {};
+        }
+    }, []);
+
+    // 處理 WebSocket 資料 - 使用 useCallback 保持穩定引用
+    const processWebSocketData = useCallback((results: any[]) => {
+        const validResults = results.filter(result => result !== null);
+        if (validResults.length === 0) return;
+
+        const newData: any = {};
+        validResults.forEach(result => {
+            if (!result) return;
+            const { key, protocol, data } = result;
+            if (!newData[key]) {
+                newData[key] = {};
+            }
+            newData[key][protocol] = data;
+        });
+
+        if (Object.keys(newData).length > 0) {
+            latestDataRef.current = newData;
+
+            // 根據當前狀態決定是否立即更新 UI
+            const now = Date.now();
+            const currentUpdateInterval = updateIntervalRef.current;
+            const currentIsPaused = isPausedRef.current;
+
+            const shouldUpdate = !currentIsPaused &&
+                (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval);
+
+            if (shouldUpdate) {
+                setIsUpdating(true);
+                setFlowData(newData);
+                setLastUpdateTime(new Date());
+                lastUpdateRef.current = now;
+                setTimeout(() => setIsUpdating(false), 300);
+            }
+        }
+    }, []);
+
+    // Update flow subscription when direction changes
+    useEffect(() => {
+        const directionMap: Record<string, 'ingress' | 'egress'> = { ingress: 'ingress', egress: 'egress' };
+        const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 };
+        updateFlowSubscription({
+            direction: directionMap[direction],
+            window_secs: windowMap[timeRange] || 60,
+            interval_secs: Math.max(1, Math.floor(updateInterval / 1000)) || 5,
+        });
+    }, [direction, timeRange, updateInterval, updateFlowSubscription]);
+
+    useEffect(() => {
+        setError(null);
+        setIsLoading(true);
+
+        const subscription = getFlowStream().subscribe({
+            next: (flows: any) => {
+                if (!flows || !Array.isArray(flows)) return;
+
+                // Convert FlowStatsEntry[] to the old keyed format for compatibility
+                // Build data keyed by direction_trafficType_timeRange → protocol → { ip: details }
+                const newData: any = {};
+                const key = `${direction}_${trafficType}_${timeRange}`;
+                const protocol = isIPv6 ? 'ipv6' : 'ipv4';
+                if (!newData[key]) newData[key] = {};
+
+                const ipMap: Record<string, any> = {};
+                flows.forEach((flow: any) => {
+                    // Use src_ip for source, dst_ip for destination
+                    const ip = trafficType === 'source'
+                        ? `${flow.src_ip}:${flow.src_port}`
+                        : `${flow.dst_ip}:${flow.dst_port}`;
+
+                    if (!ipMap[ip]) {
+                        ipMap[ip] = { bytes: 0, packets: 0, last_seen: flow.last_seen_us || 0 };
+                    }
+                    ipMap[ip].bytes += (flow.fwd_bytes || 0) + (flow.bwd_bytes || 0);
+                    ipMap[ip].packets += (flow.fwd_packets || 0) + (flow.bwd_packets || 0);
+                    if (flow.last_seen_us > ipMap[ip].last_seen) {
+                        ipMap[ip].last_seen = flow.last_seen_us;
+                    }
+                });
+
+                newData[key][protocol] = ipMap;
+                latestDataRef.current = { ...latestDataRef.current, ...newData };
+
+                // Throttled UI update
+                const now = Date.now();
+                const shouldUpdate = !isPausedRef.current &&
+                    (updateIntervalRef.current === 0 || (now - lastUpdateRef.current) >= updateIntervalRef.current);
+
+                if (shouldUpdate) {
+                    setIsUpdating(true);
+                    setFlowData({ ...latestDataRef.current });
+                    setLastUpdateTime(new Date());
+                    lastUpdateRef.current = now;
+                    setTimeout(() => setIsUpdating(false), 300);
+                }
+
+                setIsLoading(false);
+            },
+            error: (err) => {
+                console.error("Flow stream error:", err);
+                setError("WebSocket connection error");
+                setIsLoading(false);
+            }
+        });
+
+        return () => subscription.unsubscribe();
+    }, [getFlowStream, direction, trafficType, timeRange, isIPv6]);
+
+    useEffect(() => {
+        if (!isPaused && Object.keys(latestDataRef.current).length > 0) {
+            // 恢復時立即更新一次
+            setFlowData(latestDataRef.current);
+            setLastUpdateTime(new Date());
+            lastUpdateRef.current = Date.now();
+        }
+    }, [isPaused]);
+
+    useEffect(() => {
+        // 即時模式或暫停時不需要定時器
+        if (updateInterval === 0 || isPaused) {
+            return;
+        }
+
+        const intervalId = setInterval(() => {
+            const now = Date.now();
+            if (Object.keys(latestDataRef.current).length > 0 &&
+                (now - lastUpdateRef.current) >= updateInterval &&
+                !isPausedRef.current) {
+                setIsUpdating(true);
+                setFlowData(latestDataRef.current);
+                setLastUpdateTime(new Date());
+                lastUpdateRef.current = now;
+                setTimeout(() => setIsUpdating(false), 300);
+            }
+        }, Math.min(updateInterval / 4, 1000)); // 檢查頻率為更新間隔的 1/4，最少 1 秒
+
+        return () => clearInterval(intervalId);
+    }, [updateInterval, isPaused]);
 
     // 提取當前選擇的資料
     const parseCurrentData = useCallback(() => {
@@ -586,6 +757,7 @@ const Statistics: React.FC = () => {
         return Object.entries(data).map(([ip, details]: [string, any]) => ({
             ip,
             bytes: details.bytes || 0,
+            geo: details.geo || null,
             packets: details.packets || 0,
             last_seen: details.last_seen || 0,
         }));
@@ -624,7 +796,7 @@ const Statistics: React.FC = () => {
             return 0;
         });
 
-        // 过滤
+        // 過濾
         if (searchTerm.trim()) {
             return sortedData.filter((row) =>
                 row.ip.toLowerCase().includes(searchTerm.trim().toLowerCase())
@@ -639,6 +811,8 @@ const Statistics: React.FC = () => {
         return searchTerm.trim() !== "" && parseCurrentData() !== null;
     }, [searchTerm, parseCurrentData]);
 
+    // ============ 事件處理函數 ============
+
     // 處理排序
     const handleSort = useCallback((key: string) => {
         setSortConfig(prevConfig => {
@@ -647,137 +821,16 @@ const Statistics: React.FC = () => {
         });
     }, []);
 
-    // 核心資料处理函数 - 移除依赖，避免重复订阅
-    const processWebSocketData = useCallback((results: any[]) => {
-        const validResults = results.filter(result => result !== null);
-        if (validResults.length === 0) return;
-
-        const newData: any = {};
-        validResults.forEach(result => {
-            if (!result) return;
-            const { key, protocol, data } = result;
-            if (!newData[key]) {
-                newData[key] = {};
-            }
-            newData[key][protocol] = data;
-        });
-
-        if (Object.keys(newData).length > 0) {
-            latestDataRef.current = newData;
-            
-            // 根据当前状态决定是否立即更新UI
-            const now = Date.now();
-            const currentUpdateInterval = updateIntervalRef.current;
-            const currentIsPaused = isPausedRef.current;
-            
-            const shouldUpdate = !currentIsPaused && 
-                (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval);
-            
-            if (shouldUpdate) {
-                setIsUpdating(true);
-                setFlowData(newData);
-                setLastUpdateTime(new Date());
-                lastUpdateRef.current = now;
-                setTimeout(() => setIsUpdating(false), 300);
-            }
-        }
-    }, []); // 移除所有依赖
-
-    // WebSocket 資料订阅
-    useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            setError("WebSocket 服務不可用");
-            setIsLoading(false);
-            return;
-        }
-
-        setError(null);
-        setIsLoading(true);
-
-        // 創建要訂閱的所有資料流配置
-        const streamConfigs: any[] = [];
-        DIRECTIONS.forEach(dir => {
-            TRAFFIC_TYPES.forEach(type => {
-                TIME_RANGES.forEach(range => {
-                    streamConfigs.push({ dir, type, range, protocol: "ipv4" });
-                    streamConfigs.push({ dir, type, range, protocol: "ipv6" });
-                });
-            });
-        });
-
-        // 創建所有資料流
-        const streams = streamConfigs.map(config => {
-            const { dir, type, range, protocol } = config;
-            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream;
-
-            return getStream(dir, type, range).pipe(
-                map((rawData: any) => ({
-                    key: `${dir}_${type}_${range}`,
-                    protocol,
-                    data: parseFlowData(rawData)
-                })),
-                catchError(error => {
-                    console.error(`Error in ${protocol} stream (${dir}, ${type}, ${range}):`, error);
-                    return of(null);
-                })
-            );
-        });
-
-        // 訂閱合併的資料流
-        const subscription = combineLatest(streams).subscribe({
-            next: (results) => {
-                processWebSocketData(results);
-                setIsLoading(false);
-            },
-            error: (error) => {
-                console.error("WebSocket subscription error:", error);
-                setError("WebSocket 連接錯誤");
-                setIsLoading(false);
-            }
-        });
-
-        return () => {
-            subscription.unsubscribe();
-        };
-    }, [getIPv4FlowStream, getIPv6FlowStream, processWebSocketData]);
-
-    // 处理暂停/恢复切换
-    useEffect(() => {
-        if (!isPaused && Object.keys(latestDataRef.current).length > 0) {
-            // 恢复时立即更新一次
-            setFlowData(latestDataRef.current);
-            setLastUpdateTime(new Date());
-            lastUpdateRef.current = Date.now();
-        }
-    }, [isPaused]);
-
-    // 定时更新控制器 - 仅在非即時模式且未暂停时工作
-    useEffect(() => {
-        if (updateInterval === 0 || isPaused) {
-            return;
-        }
-
-        const intervalId = setInterval(() => {
-            const now = Date.now();
-            if (Object.keys(latestDataRef.current).length > 0 && 
-                (now - lastUpdateRef.current) >= updateInterval &&
-                !isPausedRef.current) {
-                setIsUpdating(true);
-                setFlowData(latestDataRef.current);
-                setLastUpdateTime(new Date());
-                lastUpdateRef.current = now;
-                setTimeout(() => setIsUpdating(false), 300);
-            }
-        }, Math.min(updateInterval / 4, 1000)); // 检查频率为更新间隔的1/4，最少1秒
-
-        return () => clearInterval(intervalId);
-    }, [updateInterval, isPaused]);
+    // 搜索處理
+    const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        setSearchTerm(e.target.value);
+    }, []);
 
     if (isLoading) {
         return (
             <>
                 <Head>
-                    <title>Statistics - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
@@ -794,19 +847,19 @@ const Statistics: React.FC = () => {
         return (
             <>
                 <Head>
-                    <title>Statistics - NetGuardia</title>
+                    <title>NetGuardia</title>
                 </Head>
                 <Layout>
                     <div className="flex items-center justify-center min-h-[60vh]">
                         <div className="text-center">
                             <div className="text-red-500 text-6xl mb-4">⚠️</div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-2">載入錯誤</h2>
-                            <p className="text-gray-600 mb-4">{error}</p>
-                            <button 
-                                onClick={() => window.location.reload()} 
+                            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-800'}`}>{t('statistics.loading_error')}</h2>
+                            <p className={`mb-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{error}</p>
+                            <button
+                                onClick={() => window.location.reload()}
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                             >
-                                重新載入
+                                Reload
                             </button>
                         </div>
                     </div>
@@ -818,8 +871,8 @@ const Statistics: React.FC = () => {
     return (
         <>
             <Head>
-                <title>Statistics - NetGuardia</title>
-                <meta name="description" content="NetGuardia 網路流量統計分析" />
+                <title>NetGuardia</title>
+                <meta name="description" content="NetGuardia Network Traffic Statistics" />
             </Head>
 
             <Layout>
@@ -831,11 +884,9 @@ const Statistics: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                                網路流量統計
-                            </h1>
-                            <p className="text-gray-600">
-                                分析和監控網路流量資料，查看詳細的連接統計
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('statistics.title')}</h1>
+                            <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
+                                {t('statistics.subtitle')}
                             </p>
                         </div>
                     </div>

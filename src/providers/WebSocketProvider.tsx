@@ -1,158 +1,245 @@
-import React, { createContext, useState, useEffect, useRef } from 'react'
-import { websocketUrl, urls } from '../config'
-import { createWebSocket, fetchData } from '../utils/connectionUtils'
-import { Subject } from 'rxjs'
+import React, { createContext, useEffect, useRef, useCallback, useState } from 'react'
+import { websocketUrl } from '../config'
+import { fetchJson } from '../utils/connectionUtils'
+import { urls } from '../config'
+import { getStoredToken } from './AuthProvider'
+import { BehaviorSubject, Observable } from 'rxjs'
+import { share } from 'rxjs/operators'
+
+// --- Types ---
+
+interface FlowSubscription {
+  direction?: 'ingress' | 'egress'
+  window_secs?: number
+  top_n?: number
+  interval_secs?: number
+}
 
 interface WebSocketContextType {
-    bootTime: number | null;
-    getAiAlertStream: () => any;
-    getIPv4FlowStream: (direction: string, flow_direction: string, timeType: string) => any;
-    getIPv6FlowStream: (direction: string, flow_direction: string, timeType: string) => any;
-    getSystemHealthStream: () => any;
+  bootTime: number | null
+  getAlertStream: () => Observable<any>
+  getFlowStream: () => Observable<any>
+  getSystemHealthStream: () => Observable<any>
+  getDropStream: () => Observable<any>
+  updateFlowSubscription: (sub: FlowSubscription) => void
+  getLatestFlowData: () => any
+  getLatestSystemHealth: () => any
 }
 
 export const WebsocketContext = createContext<WebSocketContextType>({
-    bootTime: null,
-    getAiAlertStream: () => null,
-    getIPv4FlowStream: () => null,
-    getIPv6FlowStream: () => null,
-    getSystemHealthStream: () => null,
+  bootTime: null,
+  getAlertStream: () => new Observable(),
+  getFlowStream: () => new Observable(),
+  getSystemHealthStream: () => new Observable(),
+  getDropStream: () => new Observable(),
+  updateFlowSubscription: () => {},
+  getLatestFlowData: () => null,
+  getLatestSystemHealth: () => null,
 })
 
-interface WebSocketProviderProps {
-    children: React.ReactNode
-}
+// --- Channel names ---
+type Channel = 'health' | 'alerts' | 'flows' | 'drops'
 
-export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }) => {
-    const wsRefs = useRef<{ [key: string]: WebSocket }>({})
-    const [bootTime, setBootTime] = useState<number | null>(null)
-    const retryDelays = useRef<{ [key: string]: number }>({})
-    const dataSubjects = useRef<{ [key: string]: Subject<any> }>({})
+export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const wsRefs = useRef<Record<Channel, WebSocket | null>>({
+    health: null,
+    alerts: null,
+    flows: null,
+    drops: null,
+  })
 
-    const fetchBootTime = async () => {
-        try {
-            const data = await fetchData(
-                urls.bootTime,
-                (data) => setBootTime(Number(data.trim())),
-                (error) => {
-                    throw new Error(`Failed to fetch boot_time: ${error?.message || 'Unknown error'}`)
-                }
-            )
-        } catch (error) {
-            console.error('Boot time fetch error:', error)
+  const subjects = useRef<Record<Channel, BehaviorSubject<any>>>({
+    health: new BehaviorSubject(null),
+    alerts: new BehaviorSubject(null),
+    flows: new BehaviorSubject(null),
+    drops: new BehaviorSubject(null),
+  })
+
+  const latestData = useRef<Record<Channel, any>>({
+    health: null,
+    alerts: null,
+    flows: null,
+    drops: null,
+  })
+
+  const retryDelays = useRef<Record<Channel, number>>({
+    health: 1000,
+    alerts: 1000,
+    flows: 1000,
+    drops: 1000,
+  })
+
+  const [bootTime, setBootTime] = useState<number | null>(null)
+
+  // Pending flow subscription to send after connection opens
+  const pendingFlowSub = useRef<FlowSubscription | null>(null)
+
+  const getWsUrl = useCallback((channel: Channel): string | null => {
+    const token = getStoredToken()
+    if (!token) return null
+    return websocketUrl[channel](token)
+  }, [])
+
+  const setupWebSocket = useCallback((channel: Channel, initialMessage?: string) => {
+    // Close existing
+    const existing = wsRefs.current[channel]
+    if (existing && existing.readyState === WebSocket.OPEN) {
+      // If just sending a message, do it on existing connection
+      if (initialMessage) {
+        existing.send(initialMessage)
+        return
+      }
+      return // Already connected
+    }
+
+    if (existing) {
+      existing.close()
+    }
+
+    const url = getWsUrl(channel)
+    if (!url) {
+      console.warn(`No token available for WebSocket ${channel}`)
+      return
+    }
+
+    const ws = new WebSocket(url)
+
+    ws.onopen = () => {
+      console.log(`WS connected: ${channel}`)
+      retryDelays.current[channel] = 1000
+
+      // Send pending subscription for flows
+      if (channel === 'flows' && pendingFlowSub.current) {
+        ws.send(JSON.stringify(pendingFlowSub.current))
+      }
+
+      // Send initial message if provided
+      if (initialMessage) {
+        ws.send(initialMessage)
+      }
+    }
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        // Skip error messages from server
+        if (data.error) {
+          console.warn(`WS ${channel} error:`, data.error)
+          return
         }
+        latestData.current[channel] = data
+        subjects.current[channel].next(data)
+      } catch (err) {
+        console.error(`Failed to parse WS message (${channel}):`, err)
+      }
     }
 
-    const getWebSocketStream = (url: string) => {
-        if (!dataSubjects.current[url]) {
-            dataSubjects.current[url] = new Subject()
+    ws.onerror = (error) => {
+      console.error(`WS error (${channel}):`, error)
+    }
+
+    ws.onclose = () => {
+      wsRefs.current[channel] = null
+      const delay = retryDelays.current[channel]
+      retryDelays.current[channel] = Math.min(delay * 2, 30000)
+
+      // Only retry if we still have a token
+      if (getStoredToken()) {
+        setTimeout(() => setupWebSocket(channel), delay)
+      }
+    }
+
+    wsRefs.current[channel] = ws
+  }, [getWsUrl])
+
+  // --- Public API ---
+
+  const getAlertStream = useCallback((): Observable<any> => {
+    return subjects.current.alerts.asObservable().pipe(share())
+  }, [])
+
+  const getFlowStream = useCallback((): Observable<any> => {
+    return subjects.current.flows.asObservable().pipe(share())
+  }, [])
+
+  const getSystemHealthStream = useCallback((): Observable<any> => {
+    return subjects.current.health.asObservable().pipe(share())
+  }, [])
+
+  const getDropStream = useCallback((): Observable<any> => {
+    return subjects.current.drops.asObservable().pipe(share())
+  }, [])
+
+  const updateFlowSubscription = useCallback((sub: FlowSubscription) => {
+    pendingFlowSub.current = sub
+    const ws = wsRefs.current.flows
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(sub))
+    }
+  }, [])
+
+  const getLatestFlowData = useCallback(() => {
+    return latestData.current.flows
+  }, [])
+
+  const getLatestSystemHealth = useCallback(() => {
+    return latestData.current.health
+  }, [])
+
+  // --- Lifecycle ---
+
+  useEffect(() => {
+    // Fetch boot time via HTTP
+    fetchJson(urls.system.bootTime)
+      .then((data: any) => {
+        if (typeof data === 'number') setBootTime(data)
+        else if (typeof data === 'string') setBootTime(Number(data))
+        else if (data?.boot_time) setBootTime(data.boot_time)
+      })
+      .catch((err: Error) => console.error('Failed to fetch boot time:', err))
+
+    // Initialize 4 WebSocket connections
+    const channels: Channel[] = ['health', 'alerts', 'flows', 'drops']
+    channels.forEach(ch => setupWebSocket(ch))
+
+    return () => {
+      Object.entries(wsRefs.current).forEach(([, ws]) => {
+        if (ws) {
+          ws.onclose = null
+          ws.close()
         }
-        return dataSubjects.current[url].asObservable()
+      })
     }
+  }, [setupWebSocket])
 
-    const setupWebSocket = (url: string, retryCount: number = 0) => {
-        if (wsRefs.current[url]) {
-            wsRefs.current[url].close()
+  // Listen for auth:expired to close all connections
+  useEffect(() => {
+    const handleExpired = () => {
+      Object.entries(wsRefs.current).forEach(([, ws]) => {
+        if (ws) {
+          ws.onclose = null
+          ws.close()
         }
-
-        const ws = createWebSocket(
-            url,
-            (data) => {
-                if (dataSubjects.current[url]) {
-                    dataSubjects.current[url].next(data)
-                }
-            },
-            (error) => console.error(`WebSocket error for ${url}:`, error)
-        )
-
-        ws.onclose = () => {
-            console.warn(`WebSocket for ${url} closed. Retrying...`)
-            let delay = retryDelays.current[url] || 1000
-            retryDelays.current[url] = Math.min(delay * 2, 30000)
-            setTimeout(() => setupWebSocket(url, retryCount + 1), delay)
-        }
-
-        ws.onopen = () => {
-            console.log(`WebSocket connected: ${url}`)
-            // 重置重試延遲
-            retryDelays.current[url] = 1000
-        }
-
-        wsRefs.current[url] = ws
-        return ws
+      })
     }
+    window.addEventListener('auth:expired', handleExpired)
+    return () => window.removeEventListener('auth:expired', handleExpired)
+  }, [])
 
-    const getAiAlertStream = () => {
-        return getWebSocketStream(websocketUrl.aiAlert)
-    }
+  const contextValue: WebSocketContextType = {
+    bootTime,
+    getAlertStream,
+    getFlowStream,
+    getSystemHealthStream,
+    getDropStream,
+    updateFlowSubscription,
+    getLatestFlowData,
+    getLatestSystemHealth,
+  }
 
-    const getIPv4FlowStream = (direction: string, flow_direction: string, timeType: string) => {
-        const url = websocketUrl.ipv4FlowStats(direction, flow_direction, timeType)
-        return getWebSocketStream(url)
-    }
-
-    const getIPv6FlowStream = (direction: string, flow_direction: string, timeType: string) => {
-        const url = websocketUrl.ipv6FlowStats(direction, flow_direction, timeType)
-        return getWebSocketStream(url)
-    }
-
-    const getSystemHealthStream = () => {
-        return getWebSocketStream(websocketUrl.systemHealth)
-    }
-
-    const initializeWebSockets = () => {
-        setupWebSocket(websocketUrl.aiAlert)
-        
-        setupWebSocket(websocketUrl.systemHealth)
-
-        const directions = ["ingress", "egress"]
-        const flowDirections = ["source", "destination"]
-        const timeTypes = ["1min", "10min", "1hour"]
-
-        directions.forEach(direction => {
-            flowDirections.forEach(flow_direction => {
-                timeTypes.forEach(timeType => {
-                    setupWebSocket(websocketUrl.ipv4FlowStats(direction, flow_direction, timeType))
-                    setupWebSocket(websocketUrl.ipv6FlowStats(direction, flow_direction, timeType))
-                })
-            })
-        })
-    }
-
-    const closeWebSockets = () => {
-        Object.entries(wsRefs.current).forEach(([url, ws]) => {
-            try {
-                ws.close()
-                delete wsRefs.current[url]
-            } catch (error) {
-                console.error(`Failed to close WebSocket ${url}:`, error)
-            }
-        })
-
-        Object.values(dataSubjects.current).forEach(subject => {
-            subject.complete()
-        })
-        dataSubjects.current = {}
-    }
-
-    useEffect(() => {
-        fetchBootTime()
-        initializeWebSockets()
-
-        return () => closeWebSockets()
-    }, [])
-
-    const contextValue: WebSocketContextType = {
-        bootTime,
-        getAiAlertStream,
-        getIPv4FlowStream,
-        getIPv6FlowStream,
-        getSystemHealthStream,
-    }
-
-    return (
-        <WebsocketContext.Provider value={contextValue}>
-            {children}
-        </WebsocketContext.Provider>
-    )
+  return (
+    <WebsocketContext.Provider value={contextValue}>
+      {children}
+    </WebsocketContext.Provider>
+  )
 }
