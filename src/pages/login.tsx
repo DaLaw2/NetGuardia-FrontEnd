@@ -1,6 +1,8 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faShieldAlt } from '@fortawesome/free-solid-svg-icons'
 import { useAuth } from '../providers/AuthProvider'
 
 export default function LoginPage() {
@@ -113,6 +115,7 @@ export default function LoginPage() {
         <div className="w-full max-w-sm">
           {/* Logo / Title */}
           <div className="text-center mb-8">
+            <FontAwesomeIcon icon={faShieldAlt} className="text-slate-700 text-3xl mb-3" />
             <h1 className="text-2xl font-bold text-slate-100 tracking-tight">
               NetGuardia
             </h1>
@@ -244,7 +247,7 @@ export default function LoginPage() {
 
           {/* Footer */}
           <p className="text-center text-xs text-slate-500 mt-6">
-            eBPF XDP Network Security
+            eBPF XDP Network Security &middot; v1.0.0
           </p>
         </div>
       </div>

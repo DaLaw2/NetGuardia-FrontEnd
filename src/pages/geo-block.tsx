@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
+import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData, deleteData } from '../utils/connectionUtils'
 import { urls } from '../config'
 
 export default function GeoBlockPage() {
   const { isAdmin } = useAuth()
+  const { success: toastSuccess, error: toastError } = useToast()
   const [blockedCountries, setBlockedCountries] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [newCode, setNewCode] = useState('')
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
 
   const loadBlocked = async () => {
     setIsLoading(true)
@@ -35,23 +37,21 @@ export default function GeoBlockPage() {
     setError('')
     putData(urls.acl.geo.block, { country_codes: codes },
       () => {
-        setSuccess(`已封鎖 ${codes.join(', ')}`)
+        toastSuccess(`已封鎖 ${codes.join(', ')}`)
         setNewCode('')
         loadBlocked()
-        setTimeout(() => setSuccess(''), 3000)
       },
-      (err) => setError(err.message)
+      (err) => { setError(err.message); toastError(err.message) }
     )
   }
 
   const handleUnblock = async (code: string) => {
     deleteData(urls.acl.geo.unblock, { country_codes: [code] },
       () => {
-        setSuccess(`已解除封鎖 ${code}`)
+        toastSuccess(`已解除封鎖 ${code}`)
         loadBlocked()
-        setTimeout(() => setSuccess(''), 3000)
       },
-      (err) => setError(err.message)
+      (err) => { setError(err.message); toastError(err.message) }
     )
   }
 
@@ -83,15 +83,12 @@ export default function GeoBlockPage() {
               </button>
             </div>
             {error && <p className="text-sm text-red-400 mt-2">{error}</p>}
-            {success && <p className="text-sm text-emerald-400 mt-2">{success}</p>}
           </div>
         )}
 
         {/* Blocked list */}
         {isLoading ? (
-          <div className="bg-slate-800 rounded-md border border-slate-700 p-8 text-center text-slate-400">
-            載入中...
-          </div>
+          <TableSkeleton columns={2} rows={3} />
         ) : blockedCountries.length === 0 ? (
           <div className="bg-slate-800 rounded-md border border-slate-700 p-12 text-center">
             <div className="text-slate-300 text-lg font-medium mb-2">未封鎖任何國家</div>

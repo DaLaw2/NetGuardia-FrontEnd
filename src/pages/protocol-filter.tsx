@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
+import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData, deleteData, postData } from '../utils/connectionUtils'
 import { urls } from '../config'
 
@@ -9,12 +11,12 @@ type IpVersion = 'ipv4' | 'ipv6'
 
 export default function ProtocolFilterPage() {
   const { isAdmin } = useAuth()
+  const { success: toastSuccess, error: toastError } = useToast()
   const [tab, setTab] = useState<Tab>('http')
   const [ipVersion, setIpVersion] = useState<IpVersion>('ipv4')
   const [rules, setRules] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
 
   // SSH whitelist state
   const [sshWhitelistEnabled, setSshWhitelistEnabled] = useState(false)
@@ -61,9 +63,8 @@ export default function ProtocolFilterPage() {
   useEffect(() => { loadData() }, [tab, ipVersion])
 
   const showToast = (msg: string, isError = false) => {
-    if (isError) setError(msg)
-    else setSuccess(msg)
-    setTimeout(() => { setError(''); setSuccess('') }, 3000)
+    if (isError) { setError(msg); toastError(msg) }
+    else toastSuccess(msg)
   }
 
   const toggleSshWhitelist = async () => {
@@ -121,7 +122,6 @@ export default function ProtocolFilterPage() {
 
         {/* Status messages */}
         {error && <div className="text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded">{error}</div>}
-        {success && <div className="text-sm text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded">{success}</div>}
 
         {/* SSH whitelist toggle */}
         {tab === 'ssh' && isAdmin && (
@@ -145,9 +145,7 @@ export default function ProtocolFilterPage() {
 
         {/* Rules list */}
         {isLoading ? (
-          <div className="bg-slate-800 rounded-md border border-slate-700 p-8 text-center text-slate-400">
-            載入中...
-          </div>
+          <TableSkeleton columns={2} rows={5} />
         ) : rules.length === 0 ? (
           <div className="bg-slate-800 rounded-md border border-slate-700 p-12 text-center">
             <div className="text-slate-300 text-lg font-medium mb-2">

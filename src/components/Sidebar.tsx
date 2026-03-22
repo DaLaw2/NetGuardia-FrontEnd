@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faHome,
@@ -73,6 +73,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const { actualTheme } = useTheme()
   const { user, logout, isAdmin } = useAuth()
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+
+  // Close mobile sidebar on route change
+  useEffect(() => {
+    setIsMobileOpen(false)
+  }, [router.pathname])
+
+  // Close on Escape
+  useEffect(() => {
+    if (!isMobileOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsMobileOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isMobileOpen])
 
   const isDark = actualTheme === 'dark'
 
@@ -86,42 +108,89 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
     collapsed: { width: '64px' },
   }
 
+  // Determine effective collapsed state: on mobile, sidebar is always expanded when open
+  const effectiveCollapsed = isMobile ? false : isCollapsed
+
   return (
     <div className={`flex min-h-screen ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
+      {/* Mobile hamburger button */}
+      {isMobile && (
+        <button
+          onClick={() => setIsMobileOpen(true)}
+          className={`fixed top-3 left-3 z-[60] p-2 rounded-md transition-colors ${
+            isDark
+              ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+          aria-label="開啟導航"
+        >
+          <FontAwesomeIcon icon={faBars} className="text-sm" />
+        </button>
+      )}
+
+      {/* Mobile overlay backdrop */}
+      <AnimatePresence>
+        {isMobile && isMobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[55] bg-black/50"
+            onClick={() => setIsMobileOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Sidebar */}
       <motion.aside
-        className={`fixed top-0 left-0 h-screen flex flex-col z-50 overflow-hidden border-r ${
+        className={`fixed top-0 left-0 h-screen flex flex-col z-[60] overflow-hidden border-r ${
           isDark
             ? 'bg-slate-800 text-slate-300 border-slate-700'
             : 'bg-white text-slate-700 border-slate-200'
-        }`}
-        initial="expanded"
-        animate={isCollapsed ? 'collapsed' : 'expanded'}
+        } ${isMobile && !isMobileOpen ? '-translate-x-full' : 'translate-x-0'}`}
+        initial={false}
+        animate={isMobile ? { width: '240px' } : (isCollapsed ? 'collapsed' : 'expanded')}
         variants={sidebarVariants}
         transition={{ duration: 0.2, ease: 'easeInOut' }}
+        style={isMobile ? { transition: 'transform 0.2s ease-out' } : undefined}
       >
         {/* Header */}
         <div className={`flex items-center justify-between px-3 py-3 min-h-[52px] border-b ${
           isDark ? 'border-slate-700' : 'border-slate-200'
         }`}>
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <Link href="/" className="no-underline">
               <span className="text-lg font-bold text-blue-500 whitespace-nowrap">
                 NetGuardia
               </span>
             </Link>
           )}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className={`p-2 rounded transition-colors ${
-              isDark
-                ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-            }`}
-            aria-label={isCollapsed ? '展開導航' : '收起導航'}
-          >
-            <FontAwesomeIcon icon={faBars} className="text-sm" />
-          </button>
+          {isMobile ? (
+            <button
+              onClick={() => setIsMobileOpen(false)}
+              className={`p-2 rounded transition-colors ${
+                isDark
+                  ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+              }`}
+              aria-label="關閉導航"
+            >
+              <FontAwesomeIcon icon={faBars} className="text-sm" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className={`p-2 rounded transition-colors ${
+                isDark
+                  ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+              }`}
+              aria-label={isCollapsed ? '展開導航' : '收起導航'}
+            >
+              <FontAwesomeIcon icon={faBars} className="text-sm" />
+            </button>
+          )}
         </div>
 
         {/* Navigation Groups */}
@@ -129,14 +198,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
           {menuGroups.map((group) => (
             <div key={group.title} className="mb-1">
               {/* Group Title */}
-              {!isCollapsed && (
+              {!effectiveCollapsed && (
                 <div className={`px-4 py-1.5 text-[10px] font-medium uppercase tracking-widest ${
                   isDark ? 'text-slate-500' : 'text-slate-400'
                 }`}>
                   {group.title}
                 </div>
               )}
-              {isCollapsed && <div className="h-px mx-2 my-1 bg-slate-700/50" />}
+              {effectiveCollapsed && <div className="h-px mx-2 my-1 bg-slate-700/50" />}
 
               {/* Menu Items */}
               {group.items.map((item) => (
@@ -145,7 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                   href={item.href}
                   className={`
                     flex items-center mx-1.5 rounded transition-colors duration-150 no-underline
-                    ${isCollapsed ? 'px-2 py-2 justify-center' : 'px-3 py-1.5'}
+                    ${effectiveCollapsed ? 'px-2 py-2 justify-center' : 'px-3 py-1.5'}
                     ${isActive(item.href)
                       ? `border-l-2 ${isDark
                           ? 'border-blue-500 bg-blue-500/10 text-blue-400'
@@ -157,12 +226,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                         }`
                     }
                   `}
-                  title={isCollapsed ? item.label : undefined}
+                  title={effectiveCollapsed ? item.label : undefined}
                 >
                   <div className="flex items-center justify-center w-5 h-5 flex-shrink-0">
                     <FontAwesomeIcon icon={item.icon} className="text-xs" />
                   </div>
-                  {!isCollapsed && (
+                  {!effectiveCollapsed && (
                     <span className="ml-2.5 text-sm font-medium whitespace-nowrap overflow-hidden">
                       {item.label}
                     </span>
@@ -175,12 +244,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
 
         {/* Bottom: Theme + User */}
         <div className={`mt-auto border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-          <ThemeToggle isCollapsed={isCollapsed} />
+          <ThemeToggle isCollapsed={effectiveCollapsed} />
 
           {/* User Info & Logout */}
           {user && (
             <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-              {!isCollapsed ? (
+              {!effectiveCollapsed ? (
                 <div className="flex items-center justify-between">
                   <div className="min-w-0">
                     <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
@@ -230,7 +299,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
 
       {/* Main Content */}
       <div className={`flex-1 flex flex-col transition-all duration-200 ${
-        isCollapsed ? 'ml-16' : 'ml-60'
+        isMobile ? 'ml-0' : (isCollapsed ? 'ml-16' : 'ml-60')
       }`}>
         <section className="flex-1 p-4">
           <div className="max-w-full mx-auto">

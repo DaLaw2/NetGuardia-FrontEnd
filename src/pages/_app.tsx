@@ -5,6 +5,7 @@ import { ThemeProvider } from '../providers/ThemeProvider'
 import { AuthProvider, useAuth } from '../providers/AuthProvider'
 import { WebSocketProvider } from '../providers/WebSocketProvider'
 import { AccessControlProvider } from '../providers/AccessControlProvider'
+import { ToastProvider } from '../providers/ToastProvider'
 import ErrorDialog from '../components/ErrorDialog'
 import '../styles/globals.css'
 import { useEffect } from 'react'
@@ -51,15 +52,17 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <ErrorBoundary FallbackComponent={ErrorDialog}>
       <ThemeProvider>
-        <AuthProvider>
-          <AuthGate>
-            <WebSocketProvider>
-              <AccessControlProvider>
-                <Component {...pageProps} />
-              </AccessControlProvider>
-            </WebSocketProvider>
-          </AuthGate>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <AuthGate>
+              <WebSocketProvider>
+                <AccessControlProvider>
+                  <Component {...pageProps} />
+                </AccessControlProvider>
+              </WebSocketProvider>
+            </AuthGate>
+          </AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </ErrorBoundary>
   )

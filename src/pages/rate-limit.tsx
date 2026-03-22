@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
+import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData } from '../utils/connectionUtils'
 import { urls } from '../config'
 
@@ -14,12 +16,12 @@ interface RateLimitConfig {
 
 export default function RateLimitPage() {
   const { isAdmin } = useAuth()
+  const { success: toastSuccess, error: toastError } = useToast()
   const [config, setConfig] = useState<RateLimitConfig>({})
   const [editConfig, setEditConfig] = useState<RateLimitConfig>({})
   const [isLoading, setIsLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
 
   const loadConfig = async () => {
     setIsLoading(true)
@@ -42,10 +44,9 @@ export default function RateLimitPage() {
       () => {
         setConfig(editConfig)
         setIsEditing(false)
-        setSuccess('設定已儲存')
-        setTimeout(() => setSuccess(''), 3000)
+        toastSuccess('設定已儲存')
       },
-      (err) => setError(err.message)
+      (err) => { setError(err.message); toastError(err.message) }
     )
   }
 
@@ -76,9 +77,7 @@ export default function RateLimitPage() {
         </div>
 
         {isLoading ? (
-          <div className="bg-slate-800 rounded-md border border-slate-700 p-8 text-center text-slate-400">
-            載入中...
-          </div>
+          <TableSkeleton columns={2} rows={5} />
         ) : (
           <div className="bg-slate-800 rounded-md border border-slate-700">
             <div className="divide-y divide-slate-700">
@@ -119,7 +118,6 @@ export default function RateLimitPage() {
               <div className="px-4 py-3 border-t border-slate-700 flex items-center justify-between">
                 <div>
                   {error && <span className="text-sm text-red-400">{error}</span>}
-                  {success && <span className="text-sm text-emerald-400">{success}</span>}
                 </div>
                 <div className="flex gap-2">
                   <button

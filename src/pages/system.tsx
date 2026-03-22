@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
+import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData } from '../utils/connectionUtils'
 import { urls } from '../config'
 
@@ -15,12 +17,12 @@ interface XdpMode {
 
 export default function SystemPage() {
   const { isAdmin } = useAuth()
+  const { success: toastSuccess } = useToast()
   const [enforceMode, setEnforceMode] = useState<EnforceMode | null>(null)
   const [xdpMode, setXdpMode] = useState<XdpMode | null>(null)
   const [license, setLicense] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [switching, setSwitching] = useState(false)
-  const [success, setSuccess] = useState('')
 
   useEffect(() => {
     const load = async () => {
@@ -53,8 +55,7 @@ export default function SystemPage() {
     putData(urls.system.enforceMode, { mode: newMode },
       (data) => {
         setEnforceMode({ mode: data?.mode || newMode })
-        setSuccess(`已切換至${newMode === 'monitor' ? '監控' : '執行'}模式`)
-        setTimeout(() => setSuccess(''), 3000)
+        toastSuccess(`已切換至${newMode === 'monitor' ? '監控' : '執行'}模式`)
         setSwitching(false)
       },
       () => setSwitching(false)
@@ -69,14 +70,8 @@ export default function SystemPage() {
           <p className="text-sm text-slate-400 mt-1">系統模式與運行資訊</p>
         </div>
 
-        {success && (
-          <div className="text-sm text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded">{success}</div>
-        )}
-
         {isLoading ? (
-          <div className="bg-slate-800 rounded-md border border-slate-700 p-8 text-center text-slate-400">
-            載入中...
-          </div>
+          <TableSkeleton columns={2} rows={3} />
         ) : (
           <div className="space-y-4">
             {/* Enforce Mode */}

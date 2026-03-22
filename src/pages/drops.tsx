@@ -1,4 +1,5 @@
 import { useEffect, useState, useContext } from 'react'
+import Link from 'next/link'
 import Layout from '../components/Layout'
 import { WebsocketContext } from '../providers/WebSocketProvider'
 import { useAuth } from '../providers/AuthProvider'
@@ -11,6 +12,38 @@ interface DropEvent {
   dst_port: number
   protocol: number
   reason: string
+}
+
+// Map drop reasons to related rule pages
+const reasonPageMap: Record<string, { href: string; label: string }> = {
+  rate_limit: { href: '/rate-limit', label: '速率限制' },
+  acl: { href: '/access-control', label: '存取控制' },
+  geo_block: { href: '/geo-block', label: 'GeoIP 封鎖' },
+  dns_filter: { href: '/dns-filter', label: 'DNS 過濾' },
+  protocol_filter: { href: '/protocol-filter', label: '協定過濾' },
+}
+
+function ReasonLink({ reason }: { reason: string }) {
+  const key = Object.keys(reasonPageMap).find(k => reason.toLowerCase().includes(k))
+  const target = key ? reasonPageMap[key] : null
+
+  if (target) {
+    return (
+      <Link
+        href={target.href}
+        className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors no-underline"
+        title={`前往${target.label}頁面`}
+      >
+        {reason} →
+      </Link>
+    )
+  }
+
+  return (
+    <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/10 text-red-400">
+      {reason}
+    </span>
+  )
 }
 
 export default function DropsPage() {
@@ -75,15 +108,15 @@ export default function DropsPage() {
             <p className="text-slate-400 text-sm">當 eBPF 丟棄封包時會即時顯示在此</p>
           </div>
         ) : (
-          <div className="bg-slate-800 rounded-md border border-slate-700 overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="bg-slate-800 rounded-md border border-slate-700 overflow-hidden" aria-live="polite">
+            <table className="w-full text-sm" role="table">
               <thead>
                 <tr className="border-b border-slate-700">
-                  <th className="text-left px-3 py-2 text-xs font-medium text-slate-400">時間</th>
-                  <th className="text-left px-3 py-2 text-xs font-medium text-slate-400">來源</th>
-                  <th className="text-left px-3 py-2 text-xs font-medium text-slate-400">目的</th>
-                  <th className="text-left px-3 py-2 text-xs font-medium text-slate-400">協定</th>
-                  <th className="text-left px-3 py-2 text-xs font-medium text-slate-400">原因</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-400">時間</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-400">來源</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-400">目的</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-400">協定</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-400">原因</th>
                 </tr>
               </thead>
               <tbody>
@@ -102,9 +135,7 @@ export default function DropsPage() {
                       {protocolName(drop.protocol)}
                     </td>
                     <td className="px-3 py-1.5">
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/10 text-red-400">
-                        {drop.reason}
-                      </span>
+                      <ReasonLink reason={drop.reason} />
                     </td>
                   </tr>
                 ))}

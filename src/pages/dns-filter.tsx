@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { TableSkeleton } from '../components/Skeleton'
 import { useAuth } from '../providers/AuthProvider'
+import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData, deleteData } from '../utils/connectionUtils'
 import { urls } from '../config'
 
 export default function DnsFilterPage() {
   const { isAdmin } = useAuth()
+  const { success: toastSuccess, error: toastError } = useToast()
   const [domains, setDomains] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [newDomain, setNewDomain] = useState('')
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
 
   const loadDomains = async () => {
     setIsLoading(true)
@@ -36,23 +38,21 @@ export default function DnsFilterPage() {
     setError('')
     putData(urls.filter.dns.blacklist, { domains: newDomains },
       (data) => {
-        setSuccess(`已新增 ${data?.added || newDomains.length} 個域名`)
+        toastSuccess(`已新增 ${data?.added || newDomains.length} 個域名`)
         setNewDomain('')
         loadDomains()
-        setTimeout(() => setSuccess(''), 3000)
       },
-      (err) => setError(err.message)
+      (err) => { setError(err.message); toastError(err.message) }
     )
   }
 
   const handleRemove = async (domain: string) => {
     deleteData(urls.filter.dns.blacklist, { domains: [domain] },
       () => {
-        setSuccess(`已移除 ${domain}`)
+        toastSuccess(`已移除 ${domain}`)
         loadDomains()
-        setTimeout(() => setSuccess(''), 3000)
       },
-      (err) => setError(err.message)
+      (err) => { setError(err.message); toastError(err.message) }
     )
   }
 
@@ -82,7 +82,6 @@ export default function DnsFilterPage() {
             <div className="flex items-center justify-between mt-2">
               <div>
                 {error && <p className="text-sm text-red-400">{error}</p>}
-                {success && <p className="text-sm text-emerald-400">{success}</p>}
               </div>
               <button
                 onClick={handleAdd}
@@ -107,9 +106,7 @@ export default function DnsFilterPage() {
 
         {/* Domain list */}
         {isLoading ? (
-          <div className="bg-slate-800 rounded-md border border-slate-700 p-8 text-center text-slate-400">
-            載入中...
-          </div>
+          <TableSkeleton columns={2} rows={5} />
         ) : domains.length === 0 ? (
           <div className="bg-slate-800 rounded-md border border-slate-700 p-12 text-center">
             <div className="text-slate-300 text-lg font-medium mb-2">尚未設定 DNS 黑名單</div>
