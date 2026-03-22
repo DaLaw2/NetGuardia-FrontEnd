@@ -193,10 +193,8 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
     const handleBlockIP = useCallback((ip: string, port: number, isSource: boolean, blockAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest
         const formattedIp = isIPv6 ? `[${ip}]` : ip
-        const listType = "black_list"
-        const url = isIPv6
-            ? urls.access_control.ipv6[listType]
-            : urls.access_control.ipv4[listType]
+        const ipVersion = isIPv6 ? 'ipv6' : 'ipv4'
+        const url = urls.acl[ipVersion]('source', 'blacklist')
 
         const portToSend = blockAllPorts ? "0" : String(port)
         const displayPort = blockAllPorts ? "*" : String(port)
@@ -217,10 +215,8 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
     const handleAllowIP = useCallback((ip: string, port: number, isSource: boolean, allowAllPorts = false) => {
         const isIPv6 = isSource ? isIPv6Source : isIPv6Dest
         const formattedIp = isIPv6 ? `[${ip}]` : ip
-        const listType = "white_list"
-        const url = isIPv6
-            ? urls.access_control.ipv6[listType]
-            : urls.access_control.ipv4[listType]
+        const ipVersion = isIPv6 ? 'ipv6' : 'ipv4'
+        const url = urls.acl[ipVersion]('source', 'whitelist')
 
         const portToSend = allowAllPorts ? "0" : String(port)
         const displayPort = allowAllPorts ? "*" : String(port)
@@ -524,7 +520,7 @@ const FilterButton: React.FC<FilterButtonProps> = ({
 
 // 主要 AI 檢測組件
 const AIDetection: React.FC = () => {
-    const { getAiAlertStream } = useContext(WebsocketContext)
+    const { getAlertStream } = useContext(WebsocketContext)
     const { actualTheme } = useTheme()
     const isDark = actualTheme === 'dark'
 
@@ -602,20 +598,12 @@ const AIDetection: React.FC = () => {
 
     // 設置 WebSocket 訂閱 - 主要訂閱邏輯
     useEffect(() => {
-        if (!getAiAlertStream) {
-            console.warn("AI Alert stream not available")
-            setIsLoading(false)
-            return
-        }
-
-        console.log("Subscribing to AI Alert stream...")
-
         // 設置初始加載超時，3秒後無論如何都停止加載狀態
         const loadingTimeout = setTimeout(() => {
             setIsLoading(false)
         }, 3000)
 
-        const subscription = getAiAlertStream().subscribe({
+        const subscription = getAlertStream().subscribe({
             next: (data: any) => {
                 clearTimeout(loadingTimeout)
                 processNewLogData(data)
@@ -633,7 +621,7 @@ const AIDetection: React.FC = () => {
             clearTimeout(loadingTimeout)
             subscription.unsubscribe()
         }
-    }, [getAiAlertStream, processNewLogData])
+    }, [getAlertStream, processNewLogData])
 
     // 過濾後的日誌數據
     const filteredLogs = useMemo(() => {

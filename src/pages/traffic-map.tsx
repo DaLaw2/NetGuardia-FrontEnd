@@ -466,7 +466,7 @@ const StatsCard: React.FC<{
 
 const TrafficMap: React.FC = () => {
     const { actualTheme } = useTheme();
-    const { getIPv4FlowStream, getIPv6FlowStream, bootTime } = useContext(WebsocketContext);
+    const { getFlowStream, updateFlowSubscription, bootTime } = useContext(WebsocketContext);
     const isDark = actualTheme === 'dark';
 
     // 狀態管理
@@ -527,78 +527,57 @@ const TrafficMap: React.FC = () => {
         }
     }, []);
 
+    // Update flow subscription when filters change
     useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            setError("WebSocket service unavailable");
-            setIsLoading(false);
-            return;
-        }
+        const dirMap: Record<string, 'ingress' | 'egress'> = { ingress: 'ingress', egress: 'egress' };
+        const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 };
+        updateFlowSubscription({
+            direction: dirMap[direction],
+            window_secs: windowMap[timeRange] || 60,
+            interval_secs: 5,
+        });
+    }, [direction, timeRange, updateFlowSubscription]);
 
-        console.log("Initializing Traffic Map WebSocket subscriptions...");
+    useEffect(() => {
         setError(null);
         setIsLoading(true);
 
-        // 定義所有需要訂閱的配置
-        const DIRECTIONS = ['ingress', 'egress'] as const;
-        const TRAFFIC_TYPES = ['source', 'destination'] as const;
-        const TIME_RANGES = ['1min', '10min', '1hour'] as const;
+        const subscription = getFlowStream().subscribe({
+            next: (flows: any) => {
+                if (!flows || !Array.isArray(flows) || isPausedRef.current) return;
 
-        const streamConfigs: Array<{
-            dir: typeof DIRECTIONS[number];
-            type: typeof TRAFFIC_TYPES[number];
-            range: typeof TIME_RANGES[number];
-            protocol: 'ipv4' | 'ipv6';
-        }> = [];
+                // Convert FlowStatsEntry[] to old keyed format for map compatibility
+                const key = `${direction}_${trafficType}_${timeRange}`;
+                const protocol = isIPv6 ? 'ipv6' : 'ipv4';
+                const ipMap: Record<string, any> = {};
 
-        // 生成所有組合 (2 directions × 2 types × 3 ranges × 2 protocols = 24 configs)
-        DIRECTIONS.forEach(dir => {
-            TRAFFIC_TYPES.forEach(type => {
-                TIME_RANGES.forEach(range => {
-                    streamConfigs.push({ dir, type, range, protocol: "ipv4" });
-                    streamConfigs.push({ dir, type, range, protocol: "ipv6" });
+                flows.forEach((flow: any) => {
+                    const ip = trafficType === 'source'
+                        ? `${flow.src_ip}:${flow.src_port}`
+                        : `${flow.dst_ip}:${flow.dst_port}`;
+
+                    if (!ipMap[ip]) {
+                        ipMap[ip] = { bytes: 0, packets: 0, geo: null };
+                    }
+                    ipMap[ip].bytes += (flow.fwd_bytes || 0) + (flow.bwd_bytes || 0);
+                    ipMap[ip].packets += (flow.fwd_packets || 0) + (flow.bwd_packets || 0);
                 });
-            });
-        });
 
-        console.log(`Total stream configs for Traffic Map: ${streamConfigs.length}`); // 24
-
-        // 創建所有串流的 Observable
-        const streams = streamConfigs.map(config => {
-            const { dir, type, range, protocol } = config;
-            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream;
-
-            return getStream(dir, type, range).pipe(
-                map((rawData: any) => ({
-                    key: `${dir}_${type}_${range}`,
-                    protocol,
-                    data: parseFlowData(rawData)
-                })),
-                catchError(error => {
-                    console.error(`Error in ${protocol} stream (${dir}/${type}/${range}):`, error);
-                    return of(null);
-                })
-            );
-        });
-
-        // 訂閱合併的串流
-        const subscription = combineLatest(streams).subscribe({
-            next: (results) => {
-                processWebSocketData(results);
+                const newData: any = { [key]: { [protocol]: ipMap } };
+                latestDataRef.current = newData;
+                setFlowData(newData);
+                setLastUpdateTime(new Date());
                 setIsLoading(false);
             },
-            error: (error) => {
-                console.error("WebSocket subscription error:", error);
+            error: (err) => {
+                console.error("Flow stream error:", err);
                 setError("WebSocket connection error");
                 setIsLoading(false);
             }
         });
 
-        // 清理函數：只取消訂閱，不關閉 WebSocket 連線
-        return () => {
-            console.log("Unsubscribing from Traffic Map WebSocket streams");
-            subscription.unsubscribe();
-        };
-    }, [getIPv4FlowStream, getIPv6FlowStream, parseFlowData, processWebSocketData]);
+        return () => subscription.unsubscribe();
+    }, [getFlowStream, direction, trafficType, timeRange, isIPv6]);
 
     useEffect(() => {
         if (!isPaused && Object.keys(latestDataRef.current).length > 0) {

@@ -346,8 +346,8 @@ const AccessControl: React.FC = () => {
 
         const portToSend = blockAllPorts ? "0" : newPort
         const url = isIPv6
-            ? urls.access_control.ipv6[listType]
-            : urls.access_control.ipv4[listType]
+            ? urls.acl.ipv6('source', listType === 'white_list' ? 'whitelist' : 'blacklist')
+            : urls.acl.ipv4('source', listType === 'white_list' ? 'whitelist' : 'blacklist')
 
         setIsSubmitting(true)
 
@@ -399,8 +399,8 @@ const AccessControl: React.FC = () => {
         const { ip, port } = itemToDelete
         const formattedIp = isIPv6 ? `[${ip}]` : ip
         const url = isIPv6
-            ? urls.access_control.ipv6[listType]
-            : urls.access_control.ipv4[listType]
+            ? urls.acl.ipv6('source', listType === 'white_list' ? 'whitelist' : 'blacklist')
+            : urls.acl.ipv4('source', listType === 'white_list' ? 'whitelist' : 'blacklist')
 
         setIsSubmitting(true)
 

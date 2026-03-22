@@ -1,0 +1,253 @@
+import { useState, useEffect, FormEvent } from 'react'
+import { useRouter } from 'next/router'
+import Head from 'next/head'
+import { useAuth } from '../providers/AuthProvider'
+
+export default function LoginPage() {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [lockoutSeconds, setLockoutSeconds] = useState(0)
+
+  // Change password state
+  const [showChangePassword, setShowChangePassword] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changeError, setChangeError] = useState('')
+
+  const { login, changePassword, isAuthenticated, isLoading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace('/')
+    }
+  }, [isAuthenticated, isLoading, router])
+
+  // Lockout countdown
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return
+    const timer = setInterval(() => {
+      setLockoutSeconds(prev => {
+        if (prev <= 1) {
+          setError('')
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [lockoutSeconds])
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault()
+    if (isSubmitting || lockoutSeconds > 0) return
+
+    setError('')
+    setIsSubmitting(true)
+
+    const result = await login(username, password)
+
+    if (result.success) {
+      if (result.forcePasswordChange) {
+        setShowChangePassword(true)
+      } else {
+        router.replace('/')
+      }
+    } else {
+      if (result.retryAfterSecs) {
+        setLockoutSeconds(result.retryAfterSecs)
+        setError(`帳號已被暫時鎖定，請在 ${result.retryAfterSecs} 秒後重試`)
+      } else {
+        setError(result.error || '登入失敗')
+      }
+    }
+
+    setIsSubmitting(false)
+  }
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault()
+    setChangeError('')
+
+    if (newPassword.length < 8) {
+      setChangeError('新密碼至少需要 8 個字元')
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setChangeError('兩次輸入的密碼不一致')
+      return
+    }
+
+    setIsSubmitting(true)
+
+    const result = await changePassword(password, newPassword)
+
+    if (result.success) {
+      router.replace('/')
+    } else {
+      setChangeError(result.error || '密碼變更失敗')
+    }
+
+    setIsSubmitting(false)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-900">
+        <div className="text-slate-400">Loading...</div>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <Head>
+        <title>NetGuardia — Login</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+
+      <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
+        <div className="w-full max-w-sm">
+          {/* Logo / Title */}
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-slate-100 tracking-tight">
+              NetGuardia
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Network Security Monitoring System
+            </p>
+          </div>
+
+          {/* Login Form */}
+          <div className="bg-slate-800 rounded-md border border-slate-700 p-6">
+            {showChangePassword ? (
+              <>
+                <h2 className="text-lg font-semibold text-slate-100 mb-1">
+                  變更密碼
+                </h2>
+                <p className="text-sm text-slate-400 mb-6">
+                  首次登入需要變更預設密碼
+                </p>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label htmlFor="newPassword" className="block text-sm font-medium text-slate-300 mb-1">
+                      新密碼
+                    </label>
+                    <input
+                      id="newPassword"
+                      type="password"
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="至少 8 個字元"
+                      required
+                      minLength={8}
+                      autoFocus
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-1">
+                      確認新密碼
+                    </label>
+                    <input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="再次輸入新密碼"
+                      required
+                      minLength={8}
+                    />
+                  </div>
+
+                  {changeError && (
+                    <p className="text-sm text-red-400">{changeError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full py-2 px-4 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-800"
+                  >
+                    {isSubmitting ? '處理中...' : '變更密碼'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-semibold text-slate-100 mb-6">
+                  登入
+                </h2>
+
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <label htmlFor="username" className="block text-sm font-medium text-slate-300 mb-1">
+                      使用者名稱
+                    </label>
+                    <input
+                      id="username"
+                      type="text"
+                      value={username}
+                      onChange={e => setUsername(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="admin"
+                      required
+                      autoFocus
+                      autoComplete="username"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
+                      密碼
+                    </label>
+                    <input
+                      id="password"
+                      type="password"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="••••••••"
+                      required
+                      autoComplete="current-password"
+                    />
+                  </div>
+
+                  {error && (
+                    <p className="text-sm text-red-400">
+                      {error}
+                      {lockoutSeconds > 0 && (
+                        <span className="block mt-1 text-slate-400">
+                          {lockoutSeconds} 秒後可重試
+                        </span>
+                      )}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || lockoutSeconds > 0}
+                    className="w-full py-2 px-4 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-800"
+                  >
+                    {isSubmitting ? '登入中...' : lockoutSeconds > 0 ? `鎖定中 (${lockoutSeconds}s)` : '登入'}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+
+          {/* Footer */}
+          <p className="text-center text-xs text-slate-500 mt-6">
+            eBPF XDP Network Security
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}

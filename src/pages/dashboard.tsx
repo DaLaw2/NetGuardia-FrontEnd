@@ -17,9 +17,7 @@ import {
 import { WebsocketContext } from '../providers/WebSocketProvider'
 import Layout from '../components/Layout'
 import LoadingSpinner from '../components/LoadingSpinner'
-import { combineLatest } from 'rxjs'
-import { map, catchError } from 'rxjs/operators'
-import { of } from 'rxjs'
+import { } from 'rxjs'
 import ReactEcharts from 'echarts-for-react'
 import * as echarts from 'echarts'
 import {
@@ -603,18 +601,18 @@ const DonutChart: React.FC<{
 
 const Dashboard: React.FC = () => {
     const { actualTheme } = useTheme()
-    const { getIPv4FlowStream, getIPv6FlowStream, getAiAlertStream } = useContext(WebsocketContext)
+    const { getFlowStream, getAlertStream, updateFlowSubscription } = useContext(WebsocketContext)
     const [isLoading, setIsLoading] = useState(true)
     const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connecting')
     const [networkData, setNetworkData] = useState<any>({})
 
     // 更新频率控制和暂停功能
-    const [updateInterval, setUpdateInterval] = useState<number>(2000) // 默认2秒，可调整
+    const [updateInterval, setUpdateInterval] = useState<number>(2000)
     const [isPaused, setIsPaused] = useState<boolean>(false)
     const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null)
 
     // API 时间范围控制
-    const [apiTimeRange, setApiTimeRange] = useState<string>("1min") // 默认1分钟
+    const [apiTimeRange, setApiTimeRange] = useState<string>("1min")
 
     // 攻擊類型與協議統計
     const [attackTypeCounts, setAttackTypeCounts] = useState<Record<string, number>>({})
@@ -660,144 +658,7 @@ const Dashboard: React.FC = () => {
         }
     })
 
-    // 改进的計算吞吐量函数
-    const calculateThroughput = useCallback((
-        ipVersion: string,
-        direction: string,
-        trafficType: string
-    ): number => {
-        try {
-            const key = `${direction}_${trafficType}`
-            const connections = latestDataRef.current[key]?.[ipVersion] || {}
-            let totalBytes = 0
-
-            for (const connection in connections) {
-                const connectionData = connections[connection]
-                if (connectionData && typeof connectionData.bytes === "number" && connectionData.bytes >= 0) {
-                    totalBytes += connectionData.bytes
-                }
-            }
-
-            return Math.max(0, totalBytes)
-        } catch (error) {
-            console.error(`Error calculating throughput for ${ipVersion} ${direction} ${trafficType}:`, error)
-            return 0
-        }
-    }, [])
-
-    // 改进的更新圖表資料函数
-    const updateChartData = useCallback(() => {
-        if (isPausedRef.current) return;
-
-        // 計算各種流量 - 修正參數順序
-        const ipv4IngressSource = calculateThroughput("ipv4", "ingress", "source")
-        const ipv4EgressSource = calculateThroughput("ipv4", "egress", "source")
-        const ipv6IngressSource = calculateThroughput("ipv6", "ingress", "source")
-        const ipv6EgressSource = calculateThroughput("ipv6", "egress", "source")
-
-        // 更新流量資料
-        setTrafficData({
-            ipv4: {
-                ingressSource: ipv4IngressSource,
-                egressSource: ipv4EgressSource
-            },
-            ipv6: {
-                ingressSource: ipv6IngressSource,
-                egressSource: ipv6EgressSource
-            }
-        })
-
-        const currentTime = new Date().toLocaleTimeString('zh-TW', {
-            hour12: false,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        })
-
-        // 统一的資料更新函数
-        const updateTrendArray = (prevArray: TrendDataPoint[], newValue: number) => {
-            const maxPoints = 16
-            const newPoint = {
-                time: currentTime,
-                value: Math.max(0, newValue)
-            }
-
-            if (prevArray.length < maxPoints) {
-                return [...prevArray, newPoint]
-            }
-
-            return [...prevArray.slice(1), newPoint]
-        }
-
-        // 同时更新 IPv4 和 IPv6
-        setTrendDataIPv4(prev => ({
-            ingressSource: updateTrendArray(prev.ingressSource, ipv4IngressSource),
-            egressSource: updateTrendArray(prev.egressSource, ipv4EgressSource)
-        }))
-
-        setTrendDataIPv6(prev => ({
-            ingressSource: updateTrendArray(prev.ingressSource, ipv6IngressSource),
-            egressSource: updateTrendArray(prev.egressSource, ipv6EgressSource)
-        }))
-
-        setLastUpdateTime(new Date())
-    }, [calculateThroughput])
-
-    // 处理 WebSocket 資料的核心函数
-    const processWebSocketData = useCallback((results: any[]) => {
-        const validResults = results.filter(result => result !== null)
-        if (validResults.length === 0) return
-
-        const newData: any = {}
-        validResults.forEach(result => {
-            const { key, protocol, data } = result
-            if (!newData[key]) {
-                newData[key] = {}
-            }
-            newData[key][protocol] = data
-        })
-
-        if (Object.keys(newData).length > 0) {
-            // 更新到 ref 以便其他函数访问最新資料
-            latestDataRef.current = { ...latestDataRef.current, ...newData }
-
-            // 更新显示的网络資料
-            setNetworkData(prevData => {
-                const updatedData = { ...prevData }
-                Object.entries(newData).forEach(([key, protocolData]: [string, any]) => {
-                    if (!updatedData[key]) {
-                        updatedData[key] = {}
-                    }
-                    Object.entries(protocolData).forEach(([protocol, data]) => {
-                        updatedData[key][protocol] = data
-                    })
-                })
-                return updatedData
-            })
-
-            // 根据当前状态决定是否立即更新图表
-            const now = Date.now()
-            const currentUpdateInterval = updateIntervalRef.current
-            const currentIsPaused = isPausedRef.current
-
-            const shouldUpdate = !currentIsPaused &&
-                (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval)
-
-            if (shouldUpdate) {
-                updateChartData()
-                lastUpdateRef.current = now
-            }
-        }
-    }, [updateChartData])
-
-    // 处理暂停/恢复切换
-    useEffect(() => {
-        if (!isPaused && Object.keys(latestDataRef.current).length > 0) {
-            // 恢复时立即更新一次
-            updateChartData()
-            lastUpdateRef.current = Date.now()
-        }
-    }, [isPaused, updateChartData])
+    // Chart updates now happen inline in flow subscription
 
     // 定时更新控制器 - 仅在非即時模式且未暂停时工作
     useEffect(() => {
@@ -810,204 +671,95 @@ const Dashboard: React.FC = () => {
             if (Object.keys(latestDataRef.current).length > 0 &&
                 (now - lastUpdateRef.current) >= updateInterval &&
                 !isPausedRef.current) {
-                updateChartData()
                 lastUpdateRef.current = now
             }
         }, Math.min(updateInterval / 4, 1000)) // 检查频率为更新间隔的1/4，最少1秒
 
         return () => clearInterval(intervalId)
-    }, [updateInterval, isPaused, updateChartData])
+    }, [updateInterval, isPaused])
 
-    // WebSocket 連線效果 - 只在初始化时建立一次连接
+    // Update flow subscription when time range changes
     useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            console.warn("WebSocket streams not available")
-            setConnectionStatus('error')
-            setIsLoading(false)
-            return
-        }
+        const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 }
+        updateFlowSubscription({
+            interval_secs: 5,
+            window_secs: windowMap[apiTimeRange] || 60,
+        })
+    }, [apiTimeRange, updateFlowSubscription])
 
-        console.log("Initializing WebSocket connections (one-time setup)...")
-        setConnectionStatus('connecting')
-
-        // 清理訂閱
-        return () => {
-            console.log("Component unmounting - cleaning up WebSocket subscriptions")
-        }
-    }, [getIPv4FlowStream, getIPv6FlowStream]) // 只依赖WebSocket函数
-
-    // 单独的資料订阅 effect - 根据时间范围获取資料
+    // Subscribe to unified flow stream
     useEffect(() => {
-        if (!getIPv4FlowStream || !getIPv6FlowStream) {
-            console.warn("WebSocket streams not available")
-            setConnectionStatus('error')
-            setIsLoading(false)
-            return
-        }
-
-        console.log(`[TIME RANGE CHANGE] Switching to ${apiTimeRange}`)
-        console.log('[TIME RANGE CHANGE] Clearing existing data...')
-
-        // 清空现有資料，准备新的时间范围資料
         setTrendDataIPv4({ ingressSource: [], egressSource: [] })
         setTrendDataIPv6({ ingressSource: [], egressSource: [] })
-        setNetworkData({})
         latestDataRef.current = {}
         setConnectionStatus('connecting')
 
-        // 使用循環動態生成所有配置
-        const PROTOCOLS = ["ipv4", "ipv6"] as const
-        const DIRECTIONS = ["ingress", "egress"] as const
-        const FLOW_DIRECTIONS = ["source", "destination"] as const
-        const TIME_RANGES = ["1min", "10min", "1hour"] as const
+        const subscription = getFlowStream().subscribe({
+            next: (flows: any) => {
+                if (!flows || !Array.isArray(flows)) return
 
-        const streamConfigs: Array<{
-            protocol: typeof PROTOCOLS[number]
-            direction: typeof DIRECTIONS[number]
-            flowDirection: typeof FLOW_DIRECTIONS[number]
-            range: typeof TIME_RANGES[number]
-        }> = []
+                // Aggregate flows by direction for ingress/egress bytes
+                let ingressBytes = 0
+                let egressBytes = 0
 
-        // 生成所有組合
-        PROTOCOLS.forEach(protocol => {
-            DIRECTIONS.forEach(direction => {
-                FLOW_DIRECTIONS.forEach(flowDirection => {
-                    TIME_RANGES.forEach(range => {
-                        streamConfigs.push({ protocol, direction, flowDirection, range })
-                    })
+                flows.forEach((flow: any) => {
+                    const bytes = (flow.fwd_bytes || 0) + (flow.bwd_bytes || 0)
+                    if (flow.direction === 'ingress') {
+                        ingressBytes += bytes
+                    } else {
+                        egressBytes += bytes
+                    }
                 })
-            })
-        })
 
-        console.log(`Creating ${streamConfigs.length} streams for ${apiTimeRange}`)
-
-        // 創建流量串流 - 使用选定的时间范围
-        const streams = streamConfigs.map(config => {
-            const { protocol, direction, flowDirection } = config
-            const getStream = protocol === "ipv4" ? getIPv4FlowStream : getIPv6FlowStream
-
-            return getStream(direction, flowDirection, apiTimeRange).pipe(
-                map((rawData: any) => {
-                    // 添加原始數據檢查
-                    if (rawData === null || rawData === undefined) {
-                        console.warn(`${protocol} ${direction}_${flowDirection} (${apiTimeRange}): Received null/undefined data`)
-                        return {
-                            key: `${direction}_${flowDirection}`,
-                            protocol,
-                            data: {}
-                        }
-                    }
-
-                    const parsedData = parseFlowData(rawData)
-
-                    // 二次檢查解析後的數據
-                    if (!parsedData || typeof parsedData !== 'object') {
-                        console.warn(`${protocol} ${direction}_${flowDirection} (${apiTimeRange}): Invalid parsed data`)
-                        return {
-                            key: `${direction}_${flowDirection}`,
-                            protocol,
-                            data: {}
-                        }
-                    }
-
-                    const connectionCount = Object.keys(parsedData).length
-
-                    return {
-                        key: `${direction}_${flowDirection}`,
-                        protocol,
-                        data: parsedData
-                    }
-                }),
-                catchError(error => {
-                    console.error(`${protocol} ${direction}/${flowDirection} (${apiTimeRange}):`, error)
-                    return of({
-                        key: `${direction}_${flowDirection}`,
-                        protocol,
-                        data: {}
-                    })
-                })
-            )
-        })
-
-        // 訂閱合併的流量資料
-        const subscription = combineLatest(streams).subscribe({
-            next: (results) => {
-                const validResults = results.filter(result => result !== null && result.data !== null)
-                // console.log(`Received ${validResults.length}/${results.length} valid results for ${apiTimeRange}`)
-
-                if (validResults.length === 0) {
-                    console.warn('No valid results received')
-                    setConnectionStatus('connected')
-                    setIsLoading(false)
-                    return
+                // Store in latestDataRef for calculateThroughput compatibility
+                latestDataRef.current = {
+                    ingress_source: { ipv4: ingressBytes },
+                    egress_source: { ipv4: egressBytes },
                 }
 
-                const newData: any = {}
-                validResults.forEach(result => {
-                    const { key, protocol, data } = result
-                    if (!newData[key]) {
-                        newData[key] = {}
-                    }
-                    newData[key][protocol] = data || {}
+                // Update traffic data
+                setTrafficData({
+                    ipv4: { ingressSource: ingressBytes, egressSource: egressBytes },
+                    ipv6: { ingressSource: 0, egressSource: 0 },
                 })
 
-                if (Object.keys(newData).length > 0) {
+                // Update chart (throttled)
+                const now = Date.now()
+                const shouldUpdate = !isPausedRef.current &&
+                    (updateIntervalRef.current === 0 || (now - lastUpdateRef.current) >= updateIntervalRef.current)
 
-                    // 更新到 ref 以便其他函数访问最新資料
-                    latestDataRef.current = { ...latestDataRef.current, ...newData }
-
-                    // 更新显示的网络資料
-                    setNetworkData(prevData => {
-                        const updatedData = { ...prevData }
-                        Object.entries(newData).forEach(([key, protocolData]: [string, any]) => {
-                            if (!updatedData[key]) {
-                                updatedData[key] = {}
-                            }
-                            Object.entries(protocolData || {}).forEach(([protocol, data]) => {
-                                updatedData[key][protocol] = data
-                            })
-                        })
-                        return updatedData
+                if (shouldUpdate) {
+                    const currentTime = new Date().toLocaleTimeString('zh-TW', {
+                        hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
                     })
-
-                    // 根据当前状态决定是否立即更新图表
-                    const now = Date.now()
-                    const currentUpdateInterval = updateIntervalRef.current
-                    const currentIsPaused = isPausedRef.current
-
-                    const shouldUpdate = !currentIsPaused &&
-                        (currentUpdateInterval === 0 || (now - lastUpdateRef.current) >= currentUpdateInterval)
-
-                    if (shouldUpdate) {
-                        updateChartData()
-                        lastUpdateRef.current = now
+                    const maxPoints = 16
+                    const addPoint = (prev: TrendDataPoint[], value: number) => {
+                        const updated = [...prev, { time: currentTime, value }]
+                        return updated.length > maxPoints ? updated.slice(-maxPoints) : updated
                     }
-
-                    setConnectionStatus('connected')
-                    setIsLoading(false)
+                    setTrendDataIPv4(prev => ({
+                        ingressSource: addPoint(prev.ingressSource, ingressBytes),
+                        egressSource: addPoint(prev.egressSource, egressBytes),
+                    }))
+                    setLastUpdateTime(new Date())
+                    lastUpdateRef.current = now
                 }
+
+                setConnectionStatus('connected')
+                setIsLoading(false)
             },
-            error: (error) => {
-                console.error(`(${apiTimeRange}):`, error)
+            error: () => {
                 setConnectionStatus('error')
                 setIsLoading(false)
             }
         })
 
-        console.log(`Subscription created for ${apiTimeRange}`)
+        return () => subscription.unsubscribe()
+    }, [getFlowStream, apiTimeRange])
 
-        // 清理訂閱
-        return () => {
-            console.log(`Cleaning up subscription for ${apiTimeRange}`)
-            subscription.unsubscribe()
-        }
-    }, [getIPv4FlowStream, getIPv6FlowStream, apiTimeRange, updateChartData])
-
-    // 訂閱 AI Alert Stream 以統計攻擊類型
+    // Subscribe to alert stream
     useEffect(() => {
-        if (!getAiAlertStream) return
-
-        const subscription = getAiAlertStream().subscribe({
+        const subscription = getAlertStream().subscribe({
             next: (rawData: any) => {
                 try {
                     const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData
@@ -1036,7 +788,7 @@ const Dashboard: React.FC = () => {
         })
 
         return () => subscription.unsubscribe()
-    }, [getAiAlertStream])
+    }, [getAlertStream])
 
     // 統計卡片資料
     const statsCards = [

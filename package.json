@@ -41,6 +41,7 @@
     "@tailwindcss/postcss": "^4.1.17",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.6",
+    "@types/maplibre-gl": "^1.13.2",
     "@types/node": "24.10.11",
     "@types/react": "19.2.13",
     "@types/react-dom": "^19.2.3",
