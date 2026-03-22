@@ -5,6 +5,7 @@ import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons'
 import Layout from '../components/Layout'
 import { WebsocketContext } from '../providers/WebSocketProvider'
 import { useAuth } from '../providers/AuthProvider'
+import { useTranslation } from 'react-i18next'
 
 interface DropEvent {
   timestamp: number
@@ -16,16 +17,17 @@ interface DropEvent {
   reason: string
 }
 
-// Map drop reasons to related rule pages
-const reasonPageMap: Record<string, { href: string; label: string }> = {
-  rate_limit: { href: '/rate-limit', label: '速率限制' },
-  acl: { href: '/access-control', label: '存取控制' },
-  geo_block: { href: '/geo-block', label: 'GeoIP 封鎖' },
-  dns_filter: { href: '/dns-filter', label: 'DNS 過濾' },
-  protocol_filter: { href: '/protocol-filter', label: '協定過濾' },
-}
-
 function ReasonLink({ reason }: { reason: string }) {
+  const { t } = useTranslation()
+
+  const reasonPageMap: Record<string, { href: string; labelKey: string }> = {
+    rate_limit: { href: '/rate-limit', labelKey: 'drops.reason_rate_limit' },
+    acl: { href: '/access-control', labelKey: 'drops.reason_acl' },
+    geo_block: { href: '/geo-block', labelKey: 'drops.reason_geo_block' },
+    dns_filter: { href: '/dns-filter', labelKey: 'drops.reason_dns_filter' },
+    protocol_filter: { href: '/protocol-filter', labelKey: 'drops.reason_protocol_filter' },
+  }
+
   const key = Object.keys(reasonPageMap).find(k => reason.toLowerCase().includes(k))
   const target = key ? reasonPageMap[key] : null
 
@@ -34,7 +36,7 @@ function ReasonLink({ reason }: { reason: string }) {
       <Link
         href={target.href}
         className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors no-underline"
-        title={`前往${target.label}頁面`}
+        title={t('drops.go_to_page', { page: t(target.labelKey) })}
       >
         {reason} →
       </Link>
@@ -49,8 +51,9 @@ function ReasonLink({ reason }: { reason: string }) {
 }
 
 export default function DropsPage() {
+  const { t } = useTranslation()
   const { getDropStream } = useContext(WebsocketContext)
-  const { isAdmin } = useAuth()
+  useAuth() // ensure authenticated
   const [drops, setDrops] = useState<DropEvent[]>([])
   const [isPaused, setIsPaused] = useState(false)
 
@@ -80,11 +83,11 @@ export default function DropsPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">丟包監控</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">即時顯示 eBPF 丟棄的封包事件</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('drops.title')}</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('drops.subtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">{drops.length} 筆事件</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{t('drops.events_count', { count: drops.length })}</span>
             <button
               onClick={() => setIsPaused(!isPaused)}
               className={`px-3 py-1.5 text-sm rounded transition-colors ${
@@ -93,32 +96,32 @@ export default function DropsPage() {
                   : 'bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
               }`}
             >
-              {isPaused ? '已暫停' : '暫停'}
+              {isPaused ? t('drops.paused') : t('drops.pause')}
             </button>
             <button
               onClick={() => setDrops([])}
               className="px-3 py-1.5 text-sm rounded bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
             >
-              清除
+              {t('drops.clear')}
             </button>
           </div>
         </div>
 
         {drops.length === 0 ? (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-12 text-center">
-            <div className="text-emerald-600 dark:text-emerald-400 text-lg font-medium mb-2">目前無丟包事件 ✓</div>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">當 eBPF 丟棄封包時會即時顯示在此</p>
+            <div className="text-emerald-600 dark:text-emerald-400 text-lg font-medium mb-2">{t('drops.no_events')}</div>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">{t('drops.no_events_desc')}</p>
           </div>
         ) : (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 overflow-hidden" aria-live="polite">
             <table className="w-full text-sm" role="table">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">時間</th>
-                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">來源</th>
-                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">目的</th>
-                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">協定</th>
-                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">原因</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">{t('drops.col_time')}</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">{t('drops.col_source')}</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">{t('drops.col_dest')}</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">{t('drops.col_protocol')}</th>
+                  <th scope="col" className="text-left px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400">{t('drops.col_reason')}</th>
                 </tr>
               </thead>
               <tbody>

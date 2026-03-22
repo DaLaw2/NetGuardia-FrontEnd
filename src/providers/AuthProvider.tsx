@@ -5,7 +5,9 @@ import { urls } from '../config'
 interface User {
   id: number
   username: string
-  role: 'admin' | 'viewer'
+  role?: string
+  permissions: string[]
+  groups?: string[]
 }
 
 interface AuthContextType {
@@ -17,6 +19,8 @@ interface AuthContextType {
   logout: () => void
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>
   isAdmin: boolean
+  permissions: string[]
+  hasPermission: (resource: string, action: string) => boolean
 }
 
 interface LoginResult {
@@ -147,6 +151,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: meData.id,
           username: meData.username,
           role: meData.role,
+          permissions: meData.permissions || [],
+          groups: meData.groups || [],
         }
         localStorage.setItem(USER_KEY, JSON.stringify(newUser))
         setUser(newUser)
@@ -157,7 +163,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const newUser: User = {
             id: payload.sub,
             username: payload.username,
-            role: role as 'admin' | 'viewer',
+            permissions: [],
+            groups: [],
           }
           localStorage.setItem(USER_KEY, JSON.stringify(newUser))
           setUser(newUser)
@@ -211,6 +218,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [token])
 
+  const hasPermission = useCallback((resource: string, action: string): boolean => {
+    if (!user?.permissions) return false
+    return user.permissions.includes(`${resource}:${action}`)
+  }, [user])
+
   const value: AuthContextType = {
     user,
     token,
@@ -219,7 +231,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login,
     logout,
     changePassword,
-    isAdmin: user?.role === 'admin',
+    isAdmin: user?.permissions?.includes('users:admin') ?? false,
+    permissions: user?.permissions || [],
+    hasPermission,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

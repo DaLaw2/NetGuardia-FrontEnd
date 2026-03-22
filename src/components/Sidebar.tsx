@@ -18,51 +18,24 @@ import {
   faCog,
   faBars,
   faSignOutAlt,
+  faUsers,
+  faLayerGroup,
 } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '../providers/ThemeProvider'
 import { useAuth } from '../providers/AuthProvider'
-import ThemeToggle from './ThemeToggle'
+import { useTranslation } from 'react-i18next'
 
 interface MenuItem {
   href: string
   icon: any
   label: string
+  permission?: string  // e.g. "dashboard:read"
 }
 
 interface MenuGroup {
   title: string
   items: MenuItem[]
 }
-
-const menuGroups: MenuGroup[] = [
-  {
-    title: '監控',
-    items: [
-      { href: '/', icon: faHome, label: '系統健康' },
-      { href: '/dashboard', icon: faTachometerAlt, label: '流量儀表板' },
-      { href: '/statistics', icon: faChartBar, label: '流量統計' },
-      { href: '/traffic-map', icon: faMapMarkedAlt, label: '流量地圖' },
-      { href: '/drops', icon: faExclamationTriangle, label: '丟包監控' },
-    ],
-  },
-  {
-    title: '安全',
-    items: [
-      { href: '/ai-detection', icon: faRobot, label: 'AI 威脅偵測' },
-      { href: '/access-control', icon: faShieldAlt, label: '存取控制' },
-      { href: '/geo-block', icon: faGlobe, label: 'GeoIP 封鎖' },
-      { href: '/dns-filter', icon: faFilter, label: 'DNS 過濾' },
-      { href: '/rate-limit', icon: faGauge, label: '速率限制' },
-      { href: '/protocol-filter', icon: faNetworkWired, label: '協定過濾' },
-    ],
-  },
-  {
-    title: '系統',
-    items: [
-      { href: '/system', icon: faCog, label: '系統設定' },
-    ],
-  },
-]
 
 interface SidebarProps {
   children: React.ReactNode
@@ -71,10 +44,43 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const router = useRouter()
   const { actualTheme } = useTheme()
-  const { user, logout, isAdmin } = useAuth()
+  const { user, logout, hasPermission } = useAuth()
+  const { t } = useTranslation()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+
+  const menuGroups: MenuGroup[] = [
+    {
+      title: t('nav.monitoring'),
+      items: [
+        { href: '/', icon: faHome, label: t('nav.system_health'), permission: 'dashboard:read' },
+        { href: '/dashboard', icon: faTachometerAlt, label: t('nav.dashboard'), permission: 'dashboard:read' },
+        { href: '/statistics', icon: faChartBar, label: t('nav.statistics'), permission: 'statistics:read' },
+        { href: '/traffic-map', icon: faMapMarkedAlt, label: t('nav.traffic_map'), permission: 'traffic_map:read' },
+        { href: '/drops', icon: faExclamationTriangle, label: t('nav.drops'), permission: 'drops:read' },
+      ],
+    },
+    {
+      title: t('nav.security'),
+      items: [
+        { href: '/ai-detection', icon: faRobot, label: t('nav.ai_detection'), permission: 'ai_detection:read' },
+        { href: '/access-control', icon: faShieldAlt, label: t('nav.access_control'), permission: 'access_control:read' },
+        { href: '/geo-block', icon: faGlobe, label: t('nav.geo_block'), permission: 'geo_block:read' },
+        { href: '/dns-filter', icon: faFilter, label: t('nav.dns_filter'), permission: 'dns_filter:read' },
+        { href: '/rate-limit', icon: faGauge, label: t('nav.rate_limit'), permission: 'rate_limit:read' },
+        { href: '/protocol-filter', icon: faNetworkWired, label: t('nav.protocol_filter'), permission: 'protocol_filter:read' },
+      ],
+    },
+    {
+      title: t('nav.system'),
+      items: [
+        { href: '/groups', icon: faLayerGroup, label: t('nav.group_management'), permission: 'users:admin' },
+        { href: '/users', icon: faUsers, label: t('nav.user_management'), permission: 'users:admin' },
+        { href: '/system', icon: faCog, label: t('nav.system_settings'), permission: 'system:read' },
+      ],
+    },
+  ]
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768)
@@ -122,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
               ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
           }`}
-          aria-label="開啟導航"
+          aria-label={t('nav.open_nav')}
         >
           <FontAwesomeIcon icon={faBars} className="text-sm" />
         </button>
@@ -174,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                   ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
                   : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
               }`}
-              aria-label="關閉導航"
+              aria-label={t('nav.close_nav')}
             >
               <FontAwesomeIcon icon={faBars} className="text-sm" />
             </button>
@@ -186,7 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                   ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-200'
                   : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
               }`}
-              aria-label={isCollapsed ? '展開導航' : '收起導航'}
+              aria-label={isCollapsed ? t('nav.expand_nav') : t('nav.collapse_nav')}
             >
               <FontAwesomeIcon icon={faBars} className="text-sm" />
             </button>
@@ -195,7 +201,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
 
         {/* Navigation Groups */}
         <nav className="flex-1 overflow-y-auto py-2" role="navigation" aria-label="主導航">
-          {menuGroups.map((group) => (
+          {menuGroups.map((group) => {
+            const visibleItems = group.items.filter(item => {
+              if (!item.permission) return true
+              const [resource, action] = item.permission.split(':')
+              return hasPermission(resource, action)
+            })
+            if (visibleItems.length === 0) return null
+            return (
             <div key={group.title} className="mb-1">
               {/* Group Title */}
               {!effectiveCollapsed && (
@@ -208,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
               {effectiveCollapsed && <div className="h-px mx-2 my-1 bg-slate-700/50" />}
 
               {/* Menu Items */}
-              {group.items.map((item) => (
+              {visibleItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -239,31 +252,40 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                 </Link>
               ))}
             </div>
-          ))}
+            )
+          })}
         </nav>
 
-        {/* Bottom: Theme + User */}
+        {/* Bottom: User */}
         <div className={`mt-auto border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-          <ThemeToggle isCollapsed={effectiveCollapsed} />
-
           {/* User Info & Logout */}
           {user && (
-            <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+            <div className={`px-3 py-2`}>
               {!effectiveCollapsed ? (
                 <div className="flex items-center justify-between">
                   <div className="min-w-0">
                     <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                       {user.username}
                     </div>
-                    <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${
-                      user.role === 'admin'
-                        ? 'bg-blue-500/15 text-blue-400'
-                        : isDark
-                          ? 'bg-slate-600 text-slate-300'
-                          : 'bg-slate-200 text-slate-600'
-                    }`}>
-                      {user.role}
-                    </span>
+                    <div className="flex flex-wrap gap-0.5">
+                      {(user.groups && user.groups.length > 0) ? user.groups.map(g => (
+                        <span key={g} className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                          g === 'Administrator'
+                            ? 'bg-blue-500/15 text-blue-400'
+                            : isDark
+                              ? 'bg-slate-600 text-slate-300'
+                              : 'bg-slate-200 text-slate-600'
+                        }`}>
+                          {g}
+                        </span>
+                      )) : (
+                        <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                          isDark ? 'bg-slate-600 text-slate-300' : 'bg-slate-200 text-slate-600'
+                        }`}>
+                          {user.role || 'viewer'}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={logout}
@@ -272,8 +294,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                         ? 'text-slate-400 hover:bg-slate-700 hover:text-red-400'
                         : 'text-slate-500 hover:bg-slate-100 hover:text-red-500'
                     }`}
-                    title="登出"
-                    aria-label="登出"
+                    title={t('nav.logout')}
+                    aria-label={t('nav.logout')}
                   >
                     <FontAwesomeIcon icon={faSignOutAlt} className="text-sm" />
                   </button>
@@ -286,8 +308,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
                       ? 'text-slate-400 hover:bg-slate-700 hover:text-red-400'
                       : 'text-slate-500 hover:bg-slate-100 hover:text-red-500'
                   }`}
-                  title="登出"
-                  aria-label="登出"
+                  title={t('nav.logout')}
+                  aria-label={t('nav.logout')}
                 >
                   <FontAwesomeIcon icon={faSignOutAlt} className="text-sm" />
                 </button>

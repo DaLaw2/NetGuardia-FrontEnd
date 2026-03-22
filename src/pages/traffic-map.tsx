@@ -20,6 +20,7 @@ import {
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { useTheme } from '../providers/ThemeProvider';
+import { useTranslation } from 'react-i18next';
 import { WebsocketContext } from '../providers/WebSocketProvider';
 import { combineLatest, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
@@ -108,6 +109,7 @@ const ControlPanel: React.FC<{
           lastUpdateTime
       }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     const TIME_RANGES = ["1min", "10min", "1hour"];
@@ -120,7 +122,7 @@ const ControlPanel: React.FC<{
         >
             <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>IP Version:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('traffic_map.ip_version')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={!isIPv6}
@@ -140,7 +142,7 @@ const ControlPanel: React.FC<{
                 </div>
 
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Direction:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('traffic_map.direction')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={direction === 'ingress'}
@@ -160,7 +162,7 @@ const ControlPanel: React.FC<{
                 </div>
 
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Traffic Type:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('traffic_map.traffic_type')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={trafficType === 'source'}
@@ -180,7 +182,7 @@ const ControlPanel: React.FC<{
                 </div>
 
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Time:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('traffic_map.time')}</span>
                     <div className="flex space-x-1">
                         {TIME_RANGES.map((range) => (
                             <ToggleButton
@@ -205,7 +207,7 @@ const ControlPanel: React.FC<{
                         }`}
                     >
                         <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                        {isPaused ? 'Resume' : 'Pause'}
+                        {isPaused ? t('traffic_map.resume') : t('traffic_map.pause')}
                     </button>
 
                     <button
@@ -218,7 +220,7 @@ const ControlPanel: React.FC<{
 
                     {lastUpdateTime && (
                         <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                            Last Update: {lastUpdateTime.toLocaleTimeString()}
+                            {t('traffic_map.last_update', { time: lastUpdateTime.toLocaleTimeString() })}
                         </div>
                     )}
                 </div>
@@ -466,6 +468,7 @@ const StatsCard: React.FC<{
 
 const TrafficMap: React.FC = () => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const { getFlowStream, updateFlowSubscription, bootTime } = useContext(WebsocketContext);
     const isDark = actualTheme === 'dark';
 
@@ -706,9 +709,9 @@ const TrafficMap: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-8"
                 >
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Map</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('traffic_map.title')}</h1>
                     <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                        Visualize network traffic geographic distribution in real-time
+                        {t('traffic_map.subtitle')}
                     </p>
                 </motion.div>
 
@@ -729,25 +732,25 @@ const TrafficMap: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
                     <StatsCard
-                        title="Total Traffic"
+                        title={t('traffic_map.total_traffic')}
                         value={stats.totalBytes}
                         icon={faNetworkWired}
                         color="bg-blue-500"
                     />
                     <StatsCard
-                        title="Total Packets"
+                        title={t('traffic_map.total_packets')}
                         value={stats.totalPackets}
                         icon={faLayerGroup}
                         color="bg-green-500"
                     />
                     <StatsCard
-                        title="Unique IPs"
+                        title={t('traffic_map.unique_ips')}
                         value={stats.uniqueIPs}
                         icon={faGlobe}
                         color="bg-purple-500"
                     />
                     <StatsCard
-                        title="Regions"
+                        title={t('traffic_map.regions')}
                         value={stats.uniqueRegions}
                         icon={faMapMarkedAlt}
                         color="bg-orange-500"

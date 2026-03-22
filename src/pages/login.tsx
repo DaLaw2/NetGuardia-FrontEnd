@@ -4,8 +4,10 @@ import Head from 'next/head'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faShieldAlt } from '@fortawesome/free-solid-svg-icons'
 import { useAuth } from '../providers/AuthProvider'
+import { useTranslation } from 'react-i18next'
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -59,9 +61,9 @@ export default function LoginPage() {
     } else {
       if (result.retryAfterSecs) {
         setLockoutSeconds(result.retryAfterSecs)
-        setError(`帳號已被暫時鎖定，請在 ${result.retryAfterSecs} 秒後重試`)
+        setError(t('login.lockout_msg', { seconds: result.retryAfterSecs }))
       } else {
-        setError(result.error || '登入失敗')
+        setError(result.error || t('login.login_failed'))
       }
     }
 
@@ -73,12 +75,12 @@ export default function LoginPage() {
     setChangeError('')
 
     if (newPassword.length < 8) {
-      setChangeError('新密碼至少需要 8 個字元')
+      setChangeError(t('login.password_min'))
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setChangeError('兩次輸入的密碼不一致')
+      setChangeError(t('login.password_mismatch'))
       return
     }
 
@@ -87,7 +89,7 @@ export default function LoginPage() {
     const result = await changePassword(password, newPassword)
 
     if (!result.success) {
-      setChangeError(result.error || '密碼變更失敗')
+      setChangeError(result.error || t('login.change_failed'))
     }
 
     setIsSubmitting(false)
@@ -96,7 +98,7 @@ export default function LoginPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="text-slate-400">Loading...</div>
+        <div className="text-slate-400">{t('common.loading')}</div>
       </div>
     )
   }
@@ -117,7 +119,7 @@ export default function LoginPage() {
               NetGuardia
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              Network Security Monitoring System
+              {t('login.subtitle')}
             </p>
           </div>
 
@@ -126,16 +128,16 @@ export default function LoginPage() {
             {showChangePassword ? (
               <>
                 <h2 className="text-lg font-semibold text-slate-100 mb-1">
-                  變更密碼
+                  {t('login.change_password')}
                 </h2>
                 <p className="text-sm text-slate-400 mb-6">
-                  首次登入需要變更預設密碼
+                  {t('login.change_password_desc')}
                 </p>
 
                 <form onSubmit={handleChangePassword} className="space-y-4">
                   <div>
                     <label htmlFor="newPassword" className="block text-sm font-medium text-slate-300 mb-1">
-                      新密碼
+                      {t('login.new_password')}
                     </label>
                     <input
                       id="newPassword"
@@ -143,7 +145,7 @@ export default function LoginPage() {
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="至少 8 個字元"
+                      placeholder={t('login.new_password_placeholder')}
                       required
                       minLength={8}
                       autoFocus
@@ -152,7 +154,7 @@ export default function LoginPage() {
 
                   <div>
                     <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-1">
-                      確認新密碼
+                      {t('login.confirm_password')}
                     </label>
                     <input
                       id="confirmPassword"
@@ -160,7 +162,7 @@ export default function LoginPage() {
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="再次輸入新密碼"
+                      placeholder={t('login.confirm_password_placeholder')}
                       required
                       minLength={8}
                     />
@@ -175,20 +177,20 @@ export default function LoginPage() {
                     disabled={isSubmitting}
                     className="w-full py-2 px-4 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-800"
                   >
-                    {isSubmitting ? '處理中...' : '變更密碼'}
+                    {isSubmitting ? t('login.processing') : t('login.change_password')}
                   </button>
                 </form>
               </>
             ) : (
               <>
                 <h2 className="text-lg font-semibold text-slate-100 mb-6">
-                  登入
+                  {t('login.sign_in')}
                 </h2>
 
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
                     <label htmlFor="username" className="block text-sm font-medium text-slate-300 mb-1">
-                      使用者名稱
+                      {t('login.username')}
                     </label>
                     <input
                       id="username"
@@ -196,7 +198,7 @@ export default function LoginPage() {
                       value={username}
                       onChange={e => setUsername(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="admin"
+                      placeholder={t('login.username_placeholder')}
                       required
                       autoFocus
                       autoComplete="username"
@@ -205,7 +207,7 @@ export default function LoginPage() {
 
                   <div>
                     <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
-                      密碼
+                      {t('login.password')}
                     </label>
                     <input
                       id="password"
@@ -213,7 +215,7 @@ export default function LoginPage() {
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="••••••••"
+                      placeholder={t('login.password_placeholder')}
                       required
                       autoComplete="current-password"
                     />
@@ -224,7 +226,7 @@ export default function LoginPage() {
                       {error}
                       {lockoutSeconds > 0 && (
                         <span className="block mt-1 text-slate-400">
-                          {lockoutSeconds} 秒後可重試
+                          {t('login.retry_in', { seconds: lockoutSeconds })}
                         </span>
                       )}
                     </p>
@@ -235,7 +237,7 @@ export default function LoginPage() {
                     disabled={isSubmitting || lockoutSeconds > 0}
                     className="w-full py-2 px-4 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-800"
                   >
-                    {isSubmitting ? '登入中...' : lockoutSeconds > 0 ? `鎖定中 (${lockoutSeconds}s)` : '登入'}
+                    {isSubmitting ? t('login.submitting') : lockoutSeconds > 0 ? t('login.locked', { seconds: lockoutSeconds }) : t('login.sign_in')}
                   </button>
                 </form>
               </>
@@ -244,7 +246,7 @@ export default function LoginPage() {
 
           {/* Footer */}
           <p className="text-center text-xs text-slate-500 mt-6">
-            eBPF XDP Network Security &middot; v1.0.0
+            {t('login.footer')} &middot; v1.0.0
           </p>
         </div>
       </div>

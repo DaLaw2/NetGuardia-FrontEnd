@@ -7,12 +7,14 @@ import { useAuth } from '../providers/AuthProvider'
 import { useToast } from '../providers/ToastProvider'
 import { fetchJson, putData, deleteData, postData } from '../utils/connectionUtils'
 import { urls } from '../config'
+import { useTranslation } from 'react-i18next'
 
 type Tab = 'http' | 'ssh'
 type IpVersion = 'ipv4' | 'ipv6'
 
 export default function ProtocolFilterPage() {
-  const { isAdmin } = useAuth()
+  const { t } = useTranslation()
+  const { hasPermission } = useAuth()
   const { success: toastSuccess, error: toastError } = useToast()
   const [tab, setTab] = useState<Tab>('http')
   const [ipVersion, setIpVersion] = useState<IpVersion>('ipv4')
@@ -82,11 +84,11 @@ export default function ProtocolFilterPage() {
     const addr = newAddr.trim()
     if (!addr) return
     if (!addr.includes(':')) {
-      showToast('格式錯誤：請輸入 IP:Port（如 192.168.1.1:80）', true)
+      showToast(t('protocol_filter.format_error'), true)
       return
     }
     if (tab === 'http' && newMethods.length === 0) {
-      showToast('請至少選擇一個 HTTP 方法', true)
+      showToast(t('protocol_filter.method_required'), true)
       return
     }
     const url = tab === 'http'
@@ -95,7 +97,7 @@ export default function ProtocolFilterPage() {
     // HTTP: [SocketAddr, methods[]], SSH: just SocketAddr string
     const body = tab === 'http' ? [addr, newMethods] : addr
     putData(url, body,
-      () => { showToast(`已新增規則: ${addr}`); setNewAddr(''); loadData() },
+      () => { showToast(t('protocol_filter.rule_added', { addr })); setNewAddr(''); loadData() },
       (err) => showToast(err.message, true)
     )
   }
@@ -107,7 +109,7 @@ export default function ProtocolFilterPage() {
     // HTTP: [addr, methods[]], SSH: just addr string
     const body = tab === 'http' ? [rule.addr, rule.methods] : rule
     deleteData(url, body,
-      () => { showToast(`已刪除規則`); loadData() },
+      () => { showToast(t('protocol_filter.rule_deleted')); loadData() },
       (err) => showToast(err.message, true)
     )
   }
@@ -117,7 +119,7 @@ export default function ProtocolFilterPage() {
     postData(url, {},
       () => {
         setSshWhitelistEnabled(!sshWhitelistEnabled)
-        showToast(`SSH 白名單已${sshWhitelistEnabled ? '停用' : '啟用'}`)
+        showToast(t('protocol_filter.ssh_whitelist_toggled', { status: sshWhitelistEnabled ? t('protocol_filter.disabled') : t('protocol_filter.enabled') }))
       },
       (err) => showToast(err.message, true)
     )
@@ -128,9 +130,10 @@ export default function ProtocolFilterPage() {
     if (!ip) return
     const urlMap = listType === 'whitelist' ? urls.filter.ssh.whitelist : urls.filter.ssh.blacklist
     const url = ipVersion === 'ipv4' ? urlMap.ipv4 : urlMap.ipv6
+    const listName = listType === 'whitelist' ? t('protocol_filter.white') : t('protocol_filter.black')
     putData(url, ip,
       () => {
-        showToast(`已新增至 SSH ${listType === 'whitelist' ? '白' : '黑'}名單: ${ip}`)
+        showToast(t('protocol_filter.ssh_list_added', { list: listName, ip }))
         if (listType === 'whitelist') setNewWlIp(''); else setNewBlIp('')
         loadData()
       },
@@ -141,9 +144,10 @@ export default function ProtocolFilterPage() {
   const handleRemoveSshList = (ip: string, listType: 'whitelist' | 'blacklist') => {
     const urlMap = listType === 'whitelist' ? urls.filter.ssh.whitelist : urls.filter.ssh.blacklist
     const url = ipVersion === 'ipv4' ? urlMap.ipv4 : urlMap.ipv6
+    const listName = listType === 'whitelist' ? t('protocol_filter.white') : t('protocol_filter.black')
     deleteData(url, ip,
       () => {
-        showToast(`已從 SSH ${listType === 'whitelist' ? '白' : '黑'}名單移除: ${ip}`)
+        showToast(t('protocol_filter.ssh_list_removed', { list: listName, ip }))
         loadData()
       },
       (err) => showToast(err.message, true)
@@ -154,24 +158,24 @@ export default function ProtocolFilterPage() {
     <Layout>
       <div className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">協定過濾</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">管理 HTTP 和 SSH 服務的存取規則</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('protocol_filter.title')}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('protocol_filter.subtitle')}</p>
         </div>
 
         {/* Tabs */}
         <div className="flex items-center gap-4">
           <div className="flex bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
-            {(['http', 'ssh'] as Tab[]).map(t => (
+            {(['http', 'ssh'] as Tab[]).map(t_ => (
               <button
-                key={t}
-                onClick={() => setTab(t)}
+                key={t_}
+                onClick={() => setTab(t_)}
                 className={`px-4 py-1.5 text-sm font-medium transition-colors ${
-                  tab === t
+                  tab === t_
                     ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                {t.toUpperCase()}
+                {t_.toUpperCase()}
               </button>
             ))}
           </div>
@@ -193,11 +197,11 @@ export default function ProtocolFilterPage() {
         </div>
 
         {/* SSH whitelist toggle */}
-        {tab === 'ssh' && isAdmin && (
+        {tab === 'ssh' && hasPermission('protocol_filter', 'write') && (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between">
             <div>
-              <div className="text-sm font-medium text-slate-800 dark:text-slate-200">SSH 白名單模式</div>
-              <div className="text-xs text-slate-500">啟用後只允許白名單中的 IP 進行 SSH 連線</div>
+              <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t('protocol_filter.ssh_whitelist_mode')}</div>
+              <div className="text-xs text-slate-500">{t('protocol_filter.ssh_whitelist_desc')}</div>
             </div>
             <button
               onClick={toggleSshWhitelist}
@@ -207,20 +211,20 @@ export default function ProtocolFilterPage() {
                   : 'bg-slate-50 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600'
               }`}
             >
-              {sshWhitelistEnabled ? '已啟用' : '已停用'}
+              {sshWhitelistEnabled ? t('protocol_filter.enabled') : t('protocol_filter.disabled')}
             </button>
           </div>
         )}
 
         {/* Add rule - admin only */}
-        {isAdmin && (
+        {hasPermission('protocol_filter', 'write') && (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-4 space-y-3">
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={newAddr}
                 onChange={e => setNewAddr(e.target.value)}
-                placeholder={tab === 'http' ? 'IP:Port（如 192.168.1.1:80）' : 'IP:Port（如 10.0.0.1:22）'}
+                placeholder={tab === 'http' ? t('protocol_filter.placeholder_http') : t('protocol_filter.placeholder_ssh')}
                 className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 onKeyDown={e => e.key === 'Enter' && handleAddRule()}
               />
@@ -228,7 +232,7 @@ export default function ProtocolFilterPage() {
                 onClick={handleAddRule}
                 className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded transition-colors"
               >
-                新增規則
+                {t('protocol_filter.add_rule')}
               </button>
             </div>
             {tab === 'http' && (
@@ -259,16 +263,16 @@ export default function ProtocolFilterPage() {
         ) : rules.length === 0 ? (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-12 text-center">
             <div className="text-slate-700 dark:text-slate-300 text-lg font-medium mb-2">
-              尚未設定 {tab.toUpperCase()} 服務規則
+              {t('protocol_filter.no_rules', { protocol: tab.toUpperCase() })}
             </div>
             <p className="text-slate-500 dark:text-slate-400 text-sm">
-              新增服務規則來控制特定協定的存取
+              {t('protocol_filter.no_rules_desc')}
             </p>
           </div>
         ) : (
           <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 overflow-hidden">
             <div className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-              {tab.toUpperCase()} {ipVersion.toUpperCase()} — {rules.length} 條規則
+              {t('protocol_filter.rules_count', { protocol: tab.toUpperCase(), version: ipVersion.toUpperCase(), count: rules.length })}
             </div>
             <div className="max-h-[500px] overflow-y-auto">
               {rules.map((rule, i) => (
@@ -287,12 +291,12 @@ export default function ProtocolFilterPage() {
                       </div>
                     )}
                   </div>
-                  {isAdmin && (
+                  {hasPermission('protocol_filter', 'write') && (
                     <button
                       onClick={() => handleDeleteRule(rule)}
                       className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors px-2 py-1"
                     >
-                      刪除
+                      {t('common.delete')}
                     </button>
                   )}
                 </div>
@@ -306,14 +310,14 @@ export default function ProtocolFilterPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Whitelist */}
             <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-4">
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">SSH 白名單</h3>
-              {isAdmin && (
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">{t('protocol_filter.ssh_whitelist')}</h3>
+              {hasPermission('protocol_filter', 'write') && (
                 <div className="flex items-center gap-2 mb-3">
                   <input
                     type="text"
                     value={newWlIp}
                     onChange={e => setNewWlIp(e.target.value)}
-                    placeholder="IP 位址（如 192.168.1.1）"
+                    placeholder={t('protocol_filter.ip_placeholder_wl')}
                     className="flex-1 px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onKeyDown={e => e.key === 'Enter' && handleAddSshList('whitelist')}
                   />
@@ -321,20 +325,20 @@ export default function ProtocolFilterPage() {
                     onClick={() => handleAddSshList('whitelist')}
                     className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded transition-colors"
                   >
-                    新增
+                    {t('common.add')}
                   </button>
                 </div>
               )}
               {sshWhitelist.length === 0 ? (
-                <p className="text-xs text-slate-500">無白名單 IP</p>
+                <p className="text-xs text-slate-500">{t('protocol_filter.no_whitelist')}</p>
               ) : (
                 <div className="space-y-1">
                   {sshWhitelist.map(ip => (
                     <div key={ip} className="flex items-center justify-between">
                       <span className="font-mono text-sm text-slate-700 dark:text-slate-300">{ip}</span>
-                      {isAdmin && (
+                      {hasPermission('protocol_filter', 'write') && (
                         <button onClick={() => handleRemoveSshList(ip, 'whitelist')} className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors px-1">
-                          移除
+                          {t('common.remove')}
                         </button>
                       )}
                     </div>
@@ -344,14 +348,14 @@ export default function ProtocolFilterPage() {
             </div>
             {/* Blacklist */}
             <div className="bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 p-4">
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">SSH 黑名單</h3>
-              {isAdmin && (
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">{t('protocol_filter.ssh_blacklist')}</h3>
+              {hasPermission('protocol_filter', 'write') && (
                 <div className="flex items-center gap-2 mb-3">
                   <input
                     type="text"
                     value={newBlIp}
                     onChange={e => setNewBlIp(e.target.value)}
-                    placeholder="IP 位址（如 10.0.0.1）"
+                    placeholder={t('protocol_filter.ip_placeholder_bl')}
                     className="flex-1 px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onKeyDown={e => e.key === 'Enter' && handleAddSshList('blacklist')}
                   />
@@ -359,20 +363,20 @@ export default function ProtocolFilterPage() {
                     onClick={() => handleAddSshList('blacklist')}
                     className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded transition-colors"
                   >
-                    新增
+                    {t('common.add')}
                   </button>
                 </div>
               )}
               {sshBlacklist.length === 0 ? (
-                <p className="text-xs text-slate-500">無黑名單 IP</p>
+                <p className="text-xs text-slate-500">{t('protocol_filter.no_blacklist')}</p>
               ) : (
                 <div className="space-y-1">
                   {sshBlacklist.map(ip => (
                     <div key={ip} className="flex items-center justify-between">
                       <span className="font-mono text-sm text-slate-700 dark:text-slate-300">{ip}</span>
-                      {isAdmin && (
+                      {hasPermission('protocol_filter', 'write') && (
                         <button onClick={() => handleRemoveSshList(ip, 'blacklist')} className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors px-1">
-                          移除
+                          {t('common.remove')}
                         </button>
                       )}
                     </div>

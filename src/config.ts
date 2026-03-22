@@ -15,6 +15,13 @@ export const urls = {
         register: `${apiBase}/auth/register`,
         me: `${apiBase}/auth/me`,
         changePassword: `${apiBase}/auth/change-password`,
+        users: `${apiBase}/auth/users`,
+        userById: (id: number) => `${apiBase}/auth/users/${id}`,
+        userRole: (id: number) => `${apiBase}/auth/users/${id}/role`,
+        userResetPassword: (id: number) => `${apiBase}/auth/users/${id}/reset-password`,
+        groups: `${apiBase}/auth/groups`,
+        groupById: (id: number) => `${apiBase}/auth/groups/${id}`,
+        userGroups: (id: number) => `${apiBase}/auth/users/${id}/groups`,
     },
     acl: {
         ipv4: (direction: string, listType: string) =>

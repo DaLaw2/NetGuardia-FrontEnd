@@ -29,6 +29,7 @@ import {
 } from '../types/DashboardTypes'
 import { AlertLog } from '../types/AIDetectionTypes'
 import { useTheme } from "../providers/ThemeProvider"
+import { useTranslation } from 'react-i18next'
 
 // 更新频率選項 (毫秒)
 const UPDATE_INTERVALS = [
@@ -119,13 +120,14 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                                                      }) => {
     const { actualTheme } = useTheme()
     const isDark = actualTheme === 'dark'
+    const { t } = useTranslation()
 
     return (
         <div className="flex items-center space-x-4">
             {/* 更新頻率控制 */}
             <div className="flex items-center space-x-2">
                 <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
-                <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Update interval:</label>
+                <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('dashboard.update_interval')}</label>
                 <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
@@ -149,14 +151,14 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="text-xs" />
-                <span>{isPaused ? "resume" : "pause"}</span>
+                <span>{isPaused ? t('dashboard.resume') : t('dashboard.pause')}</span>
             </button>
 
             {/* 連接狀態和最後更新時間 */}
             <div className="flex items-center space-x-4">
                 {lastUpdateTime && (
                     <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                        Last update: {lastUpdateTime.toLocaleTimeString()}
+                        {t('dashboard.last_update', { time: lastUpdateTime.toLocaleTimeString() })}
                     </div>
                 )}
             </div>
@@ -167,6 +169,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
 const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPaused }) => {
     const chartRef = useRef<ReactEcharts>(null)
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
 
     const isDark = actualTheme === 'dark'
 
@@ -187,8 +190,8 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
                 xAxis: { type: 'category', data: emptyLabels, axisLabel: { color: isDark ? '#9CA3AF' : '#6B7280', fontSize: 10 }, axisLine: { lineStyle: { color: isDark ? '#374151' : '#E5E7EB' } } },
                 yAxis: { type: 'value', min: 0, axisLabel: { color: isDark ? '#9CA3AF' : '#6B7280', fontSize: 10, formatter: '0 B' }, splitLine: { lineStyle: { color: isDark ? 'rgba(55, 65, 81, 0.5)' : 'rgba(229, 231, 235, 0.8)' } } },
                 series: [
-                    { name: 'Ingress', type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[0] }, lineStyle: { width: 2 } },
-                    { name: 'Egress', type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[1] }, lineStyle: { width: 2 } },
+                    { name: t('dashboard.ingress_traffic', { type: type.toUpperCase() }), type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[0] }, lineStyle: { width: 2 } },
+                    { name: t('dashboard.egress_traffic', { type: type.toUpperCase() }), type: 'line', data: [0, 0, 0, 0, 0], itemStyle: { color: colors[1] }, lineStyle: { width: 2 } },
                 ],
             }
         }
@@ -257,21 +260,21 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
                     color: isDark ? '#F3F4F6' : '#fff'
                 },
                 formatter: function(params: any) {
-                    let result = `Time: ${params[0].name}<br/>`
+                    let result = `${t('dashboard.tooltip_time', { time: params[0].name })}<br/>`
                     let totalTraffic = 0
                     params.forEach((param: any) => {
                         const value = typeof param.value === 'number' ? param.value : 0
                         result += `${param.seriesName}: ${value.toFixed(2)} ${unit}<br/>`
                         totalTraffic += value
                     })
-                    result += `<b>Total traffic: ${totalTraffic.toFixed(2)} ${unit}</b>`
+                    result += `<b>${t('dashboard.tooltip_total', { value: totalTraffic.toFixed(2), unit })}</b>`
                     return result
                 }
             },
             legend: {
                 data: [
-                    `${type.toUpperCase()} Ingress Traffic`,
-                    `${type.toUpperCase()} Egress Traffic`
+                    t('dashboard.ingress_traffic', { type: type.toUpperCase() }),
+                    t('dashboard.egress_traffic', { type: type.toUpperCase() })
                 ],
                 top: 30,
                 textStyle: {
@@ -305,7 +308,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
             },
             yAxis: {
                 type: 'value',
-                name: `Traffic (${unit})`,
+                name: t('dashboard.traffic_unit', { unit }),
                 nameTextStyle: {
                     color: isDark ? '#9CA3AF' : '#6B7280'
                 },
@@ -327,7 +330,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
             },
             series: [
                 {
-                    name: `${type.toUpperCase()} Ingress Traffic`,
+                    name: t('dashboard.ingress_traffic', { type: type.toUpperCase() }),
                     type: 'line',
                     smooth: true,
                     smoothMonotone: 'x',
@@ -371,7 +374,7 @@ const EChartsComponent: React.FC<EChartsComponentProps> = ({ data, type, isPause
                     animation: false
                 },
                 {
-                    name: `${type.toUpperCase()} Egress Traffic`,
+                    name: t('dashboard.egress_traffic', { type: type.toUpperCase() }),
                     type: 'line',
                     smooth: true,
                     smoothMonotone: 'x',
@@ -475,6 +478,7 @@ const DonutChart: React.FC<{
     totalLabel?: string
 }> = ({ data, colors = DONUT_COLORS, totalLabel = 'Total' }) => {
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const isDark = actualTheme === 'dark'
 
     const chartData = Object.entries(data)
@@ -495,7 +499,7 @@ const DonutChart: React.FC<{
                             {
                                 type: 'text',
                                 style: {
-                                    text: '無威脅事件',
+                                    text: t('dashboard.no_threats'),
                                     fontSize: 14,
                                     fill: isDark ? '#6B7280' : '#9CA3AF',
                                     textAlign: 'center'
@@ -519,7 +523,7 @@ const DonutChart: React.FC<{
                 },
                 formatter: (params: any) => {
                     const colorDot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${params.color};margin-right:6px;"></span>`
-                    return `${colorDot}<b>${params.name}</b><br/>Count: ${params.value}<br/>Proportion: ${params.percent}%`
+                    return `${colorDot}<b>${params.name}</b><br/>${t('dashboard.count')}: ${params.value}<br/>${t('dashboard.proportion')}: ${params.percent}%`
                 }
             },
             series: [
@@ -633,6 +637,7 @@ const _chartCache: {
 
 const Dashboard: React.FC = () => {
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const { getFlowStream, getAlertStream, updateFlowSubscription } = useContext(WebsocketContext)
     const [isLoading, setIsLoading] = useState(false)
     const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'error'>('connected')
@@ -825,7 +830,7 @@ const Dashboard: React.FC = () => {
     // 統計卡片資料
     const statsCards = [
         {
-            title: 'IPv4 Ingress Traffic',
+            title: t('dashboard.ipv4_ingress'),
             value: formatBytes(trafficData.ipv4.ingressSource),
             icon: faGlobe,
             color: 'from-blue-500 to-blue-600',
@@ -833,7 +838,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-blue-50'
         },
         {
-            title: 'IPv4 Egress Traffic',
+            title: t('dashboard.ipv4_egress'),
             value: formatBytes(trafficData.ipv4.egressSource),
             icon: faNetworkWired,
             color: 'from-red-500 to-red-600',
@@ -841,7 +846,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-red-50'
         },
         {
-            title: 'IPv6 Ingress Traffic',
+            title: t('dashboard.ipv6_ingress'),
             value: formatBytes(trafficData.ipv6.ingressSource),
             icon: faGlobe,
             color: 'from-green-500 to-green-600',
@@ -849,7 +854,7 @@ const Dashboard: React.FC = () => {
             bgColor: 'bg-green-50'
         },
         {
-            title: 'IPv6 Egress Traffic',
+            title: t('dashboard.ipv6_egress'),
             value: formatBytes(trafficData.ipv6.egressSource),
             icon: faNetworkWired,
             color: 'from-yellow-500 to-yellow-600',
@@ -887,8 +892,8 @@ const Dashboard: React.FC = () => {
                             <div className="text-red-500 text-6xl mb-4">
                                 <FontAwesomeIcon icon={faServer} />
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-800 mb-2">Connection Error</h2>
-                            <p className="text-gray-600 mb-4">Unable to establish WebSocket connection. Please check your network status.</p>
+                            <h2 className="text-2xl font-bold text-gray-800 mb-2">{t('dashboard.connection_error')}</h2>
+                            <p className="text-gray-600 mb-4">{t('dashboard.connection_error_desc')}</p>
                             <button
                                 onClick={() => window.location.reload()}
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -918,9 +923,9 @@ const Dashboard: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Monitoring</h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('dashboard.title')}</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                                Real-time monitoring of IPv4 and IPv6 network traffic status
+                                {t('dashboard.subtitle')}
                             </p>
                         </div>
 
@@ -929,15 +934,15 @@ const Dashboard: React.FC = () => {
                             {/* API 時間範圍控制 */}
                             <div className="flex items-center space-x-2">
                                 <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
-                                <label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Time Range:</label>
+                                {<label className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('dashboard.time_range')}</label>}
                                 <select
                                     value={apiTimeRange}
                                     onChange={(e) => setApiTimeRange(e.target.value)}
                                     className="text-sm border border-gray-300 rounded px-3 py-1 bg-white focus:outline-none focus:border-blue-500"
                                 >
-                                    <option value="1min">1 Minute</option>
-                                    <option value="10min">10 Minutes</option>
-                                    <option value="1hour">1 Hour</option>
+                                    <option value="1min">{t('dashboard.time_1min')}</option>
+                                    <option value="10min">{t('dashboard.time_10min')}</option>
+                                    <option value="1hour">{t('dashboard.time_1hour')}</option>
                                 </select>
                             </div>
 
@@ -995,7 +1000,7 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-blue-600 mr-2" />
-                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv4 Network Usage Trends</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{t('dashboard.ipv4_trends')}</h2>
                         </div>
                         <EChartsComponent
                             data={trendDataIPv4}
@@ -1013,7 +1018,7 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faChartLine} className="text-green-600 mr-2" />
-                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>IPv6 Network Usage Trends</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{t('dashboard.ipv6_trends')}</h2>
                         </div>
                         <EChartsComponent
                             data={trendDataIPv6}
@@ -1033,9 +1038,9 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faShieldAlt} className="text-red-500 mr-2" />
-                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Attack Type Distribution</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{t('dashboard.attack_type_dist')}</h2>
                         </div>
-                        <DonutChart data={attackTypeCounts} totalLabel="Total" />
+                        <DonutChart data={attackTypeCounts} totalLabel={t('dashboard.total')} />
                     </motion.div>
 
                     <motion.div
@@ -1046,9 +1051,9 @@ const Dashboard: React.FC = () => {
                     >
                         <div className="flex items-center mb-4">
                             <FontAwesomeIcon icon={faNetworkWired} className="text-blue-500 mr-2" />
-                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Attack Protocol Distribution</h2>
+                            <h2 className={`text-xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{t('dashboard.attack_proto_dist')}</h2>
                         </div>
-                        <DonutChart data={protocolCounts} colors={PROTOCOL_COLORS} totalLabel="Total" />
+                        <DonutChart data={protocolCounts} colors={PROTOCOL_COLORS} totalLabel={t('dashboard.total')} />
                     </motion.div>
                 </div>
             </Layout>

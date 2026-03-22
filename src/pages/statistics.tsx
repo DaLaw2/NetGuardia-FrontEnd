@@ -20,6 +20,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { WebsocketContext } from "../providers/WebSocketProvider";
 import { useTheme } from '../providers/ThemeProvider';
+import { useTranslation } from 'react-i18next';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { } from 'rxjs';
@@ -169,6 +170,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                                                          lastUpdateTime
                                                      }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     return (
@@ -176,7 +178,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
             {/* 更新频率 */}
             <div className="flex items-center space-x-2">
                 <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
-                <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Update Interval:</span>
+                {<span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.update_interval')}</span>}
                 <select
                     value={updateInterval}
                     onChange={(e) => setUpdateInterval(Number(e.target.value))}
@@ -202,7 +204,7 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 }`}
             >
                 <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                {isPaused ? "resume" : "pause"}
+                {isPaused ? t('statistics.resume') : t('statistics.pause')}
             </button>
 
             {/* 更新資料按钮 */}
@@ -211,13 +213,13 @@ const UpdateControl: React.FC<UpdateControlProps> = ({
                 className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-1"
             >
                 <FontAwesomeIcon icon={faRefresh} className="text-xs" />
-                <span>Update</span>
+                <span>{t('statistics.update')}</span>
             </button>
 
             {/* 最后更新时间 */}
             {lastUpdateTime && (
                 <div className={`text-xs ml-auto ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                    Last Update: {lastUpdateTime.toLocaleTimeString()}
+                    {t('statistics.last_update', { time: lastUpdateTime.toLocaleTimeString() })}
                 </div>
             )}
         </div>
@@ -235,6 +237,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                                                        lastUpdateTime
                                                    }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     return (
@@ -264,7 +267,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Search IP Address..."
+                            placeholder={t('statistics.search_ip')}
                             className={`w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ${
                                 isDark ? 'bg-gray-700 border-gray-500 text-gray-300 placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
                             }`}
@@ -274,7 +277,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* IP Version Selection */}
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>IP Version:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.ip_version')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={!isIPv6}
@@ -293,7 +296,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量方向 */}
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Direction:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.direction')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={direction === "ingress"}
@@ -312,7 +315,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 流量類型 */}
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Traffic Type:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.traffic_type')}</span>
                     <div className="flex space-x-1">
                         <ToggleButton
                             isActive={trafficType === "source"}
@@ -331,7 +334,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
                 {/* 時間範圍 */}
                 <div className="flex items-center space-x-2">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Time:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('statistics.time')}</span>
                     <div className="flex space-x-1">
                         {TIME_RANGES.map((range) => (
                             <ToggleButton
@@ -351,14 +354,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
 const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, bootTime, isUpdating }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     const columns = [
-        { key: "ip", label: "IP Address" },
-        { key: "geo", label: "Location" },
-        { key: "bytes", label: "Bytes" },
-        { key: "packets", label: "Packets" },
-        { key: "last_seen", label: "Last Seen (GMT+8)" }
+        { key: "ip", label: t('statistics.col_ip') },
+        { key: "geo", label: t('statistics.col_location') },
+        { key: "bytes", label: t('statistics.col_bytes') },
+        { key: "packets", label: t('statistics.col_packets') },
+        { key: "last_seen", label: t('statistics.col_last_seen') }
     ];
 
     const formatGeoLocation = (geo: any) => {
@@ -439,7 +443,7 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
             {data.length > 0 && (
                 <div className={`px-4 py-2 border-t ${isDark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
                     <div className={`flex justify-between items-center text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                        <span>Showing {data.length} records</span>
+                        <span>{t('statistics.showing_records', { count: data.length })}</span>
                     </div>
                 </div>
             )}
@@ -449,6 +453,7 @@ const DataTable: React.FC<DataTableProps> = ({ data, sortConfig, handleSort, boo
 
 const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     return (
@@ -460,13 +465,13 @@ const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => {
             <FontAwesomeIcon icon={faInfoCircle} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
             {isSearchFiltered ? (
                 <>
-                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>No matching results found</h3>
-                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>Please try adjusting your search criteria</p>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{t('statistics.no_match')}</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>{t('statistics.no_match_desc')}</p>
                 </>
             ) : (
                 <>
-                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>No data found</h3>
-                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>Please try adjusting your filters or time range</p>
+                    <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{t('statistics.no_data')}</h3>
+                    <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>{t('statistics.no_data_desc')}</p>
                 </>
             )}
         </motion.div>
@@ -475,6 +480,7 @@ const NoDataState: React.FC<NoDataStateProps> = ({ isSearchFiltered }) => {
 
 const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, trafficType }) => {
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     const totalBytes = data.reduce((sum, item) => sum + item.bytes, 0);
@@ -495,19 +501,19 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 
     const stats = [
         {
-            title: 'Total Traffic',
+            title: t('statistics.total_traffic'),
             value: formatBytes(totalBytes),
             icon: faNetworkWired,
             color: 'bg-blue-500'
         },
         {
-            title: 'Total Packets',
+            title: t('statistics.total_packets'),
             value: totalPackets.toLocaleString(),
             icon: faChartBar,
             color: 'bg-green-500'
         },
         {
-            title: 'Unique IPs',
+            title: t('statistics.unique_ips'),
             value: uniqueIPs.toLocaleString(),
             icon: faGlobe,
             color: 'bg-purple-500'
@@ -554,6 +560,7 @@ const StatsOverview: React.FC<StatsOverviewProps> = ({ data, isIPv6, direction, 
 const Statistics: React.FC = () => {
     const { bootTime, getFlowStream, updateFlowSubscription } = useContext(WebsocketContext);
     const { actualTheme } = useTheme();
+    const { t } = useTranslation();
     const isDark = actualTheme === 'dark';
 
     // 狀態管理
@@ -846,7 +853,7 @@ const Statistics: React.FC = () => {
                     <div className="flex items-center justify-center min-h-[60vh]">
                         <div className="text-center">
                             <div className="text-red-500 text-6xl mb-4">⚠️</div>
-                            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-800'}`}>Loading Error</h2>
+                            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-800'}`}>{t('statistics.loading_error')}</h2>
                             <p className={`mb-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{error}</p>
                             <button
                                 onClick={() => window.location.reload()}
@@ -877,9 +884,9 @@ const Statistics: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Network Traffic Statistics</h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('statistics.title')}</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                                Analyze and monitor network traffic data, view detailed connection statistics
+                                {t('statistics.subtitle')}
                             </p>
                         </div>
                     </div>

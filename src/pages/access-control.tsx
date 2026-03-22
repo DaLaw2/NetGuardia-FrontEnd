@@ -19,6 +19,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { AccessControlContext } from '../providers/AccessControlProvider'
 import { useTheme } from '../providers/ThemeProvider'
+import { useTranslation } from 'react-i18next'
 import { putData, deleteData } from '../utils/connectionUtils'
 import { urls } from '../config'
 import Layout from '../components/Layout'
@@ -78,6 +79,7 @@ const Modal: React.FC<ModalProps> = ({
                                          submitDisabled = false
                                      }) => {
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const isDark = actualTheme === 'dark'
 
     return (
@@ -119,7 +121,7 @@ const Modal: React.FC<ModalProps> = ({
                                 isDark ? 'text-gray-300 bg-gray-700 hover:bg-gray-600' : 'text-gray-700 bg-gray-100 hover:bg-gray-200'
                             }`}
                         >
-                            Cancel
+                            {t('access_control.cancel')}
                         </button>
                         {onSubmit && (
                             <button
@@ -196,6 +198,7 @@ const AccessControl: React.FC = () => {
     } = useContext(AccessControlContext)
 
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const isDark = actualTheme === 'dark'
 
     // 狀態管理
@@ -254,9 +257,9 @@ const AccessControl: React.FC = () => {
     const handleRefresh = useCallback(async () => {
         try {
             await refreshData(isIPv6, listType)
-            showNotification('Data updated', 'success')
+            showNotification(t('access_control.data_updated'), 'success')
         } catch (error) {
-            showNotification('Update failed', 'error')
+            showNotification(t('access_control.update_failed'), 'error')
         }
     }, [isIPv6, listType, refreshData, showNotification])
 
@@ -330,17 +333,17 @@ const AccessControl: React.FC = () => {
     // 添加項目
     const handleAddItemSubmit = useCallback(async () => {
         if (!newIp.trim()) {
-            showNotification('Please enter a valid IP address', 'error')
+            showNotification(t('access_control.valid_ip_required'), 'error')
             return
         }
 
         if (!validateIP(newIp.trim(), isIPv6)) {
-            showNotification(`Please enter a valid ${isIPv6 ? 'IPv6' : 'IPv4'} address`, 'error')
+            showNotification(t('access_control.valid_ip_version', { version: isIPv6 ? 'IPv6' : 'IPv4' }), 'error')
             return
         }
 
         if (!blockAllPorts && !validatePort(newPort)) {
-            showNotification('Please enter a valid port number (1-65535)', 'error')
+            showNotification(t('access_control.valid_port_required'), 'error')
             return
         }
 
@@ -358,7 +361,7 @@ const AccessControl: React.FC = () => {
                     `${newIp.trim()}:${portToSend}`,
                     () => {
                         showNotification(
-                            `Successfully added: ${newIp.trim()}:${blockAllPorts ? '*' : portToSend}`,
+                            t('access_control.add_success', { entry: `${newIp.trim()}:${blockAllPorts ? '*' : portToSend}` }),
                             'success'
                         )
                         setIsModalOpen(false)
@@ -370,7 +373,7 @@ const AccessControl: React.FC = () => {
                         resolve()
                     },
                     (error) => {
-                        showNotification(`Failed to add: ${error.message}`, 'error')
+                        showNotification(t('access_control.add_failed', { error: error.message }), 'error')
                         reject(error)
                     }
                 )
@@ -411,7 +414,7 @@ const AccessControl: React.FC = () => {
                     `${formattedIp}:${port}`,
                     () => {
                         showNotification(
-                            `Successfully deleted: ${formattedIp}:${port === "0" || port === 0 ? "*" : port}`,
+                            t('access_control.delete_success', { entry: `${formattedIp}:${port === "0" || port === 0 ? "*" : port}` }),
                             'success'
                         )
                         // 更新当前資料
@@ -421,7 +424,7 @@ const AccessControl: React.FC = () => {
                         resolve()
                     },
                     (error) => {
-                        showNotification(`Failed to delete: ${error.message}`, 'error')
+                        showNotification(t('access_control.delete_failed', { error: error.message }), 'error')
                         setIsConfirmModalOpen(false)
                         setItemToDelete(null)
                         reject(error)
@@ -478,9 +481,9 @@ const AccessControl: React.FC = () => {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Access Control Management</h1>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('access_control.title')}</h1>
                             <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                                Manage IPv4 and IPv6 network access whitelists and blacklists
+                                {t('access_control.subtitle')}
                             </p>
                         </div>
                     </div>
@@ -489,25 +492,25 @@ const AccessControl: React.FC = () => {
                 {/* 統計卡片 */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                     <StatsCard
-                        title="Unique IPs"
+                        title={t('access_control.unique_ips')}
                         value={stats.uniqueIPs}
                         icon={faGlobe}
                         color="bg-blue-500"
                     />
                     <StatsCard
-                        title="Total Rules"
+                        title={t('access_control.total_rules')}
                         value={stats.totalEntries}
                         icon={faNetworkWired}
                         color="bg-green-500"
                     />
                     <StatsCard
-                        title="All Ports Rules"
+                        title={t('access_control.all_ports_rules')}
                         value={stats.allPortsEntries}
                         icon={faFilter}
                         color="bg-purple-500"
                     />
                     <StatsCard
-                        title="Specific Port Rules"
+                        title={t('access_control.specific_port_rules')}
                         value={stats.specificPortEntries}
                         icon={faCheck}
                         color="bg-orange-500"
@@ -532,7 +535,7 @@ const AccessControl: React.FC = () => {
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    placeholder="Search IP Address..."
+                                    placeholder={t('access_control.search_ip')}
                                     className={`w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ${
                                         isDark ? 'bg-gray-700 border-gray-500 text-gray-300 placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
                                     }`}
@@ -542,7 +545,7 @@ const AccessControl: React.FC = () => {
 
                         {/* IP 版本選擇 */}
                         <div className="flex items-center space-x-2">
-                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>IP Version:</span>
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('access_control.ip_version')}</span>
                             <div className="flex space-x-1">
                                 <ToggleButton
                                     isActive={!isIPv6}
@@ -561,7 +564,7 @@ const AccessControl: React.FC = () => {
 
                         {/* 列表類型選擇 */}
                         <div className="flex items-center space-x-2">
-                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>List Type:</span>
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('access_control.list_type')}</span>
                             <div className="flex space-x-1">
                                 <ToggleButton
                                     isActive={listType === "black_list"}
@@ -590,7 +593,7 @@ const AccessControl: React.FC = () => {
                                 title="Update"
                             >
                                 <FontAwesomeIcon icon={faRefresh} className="text-xs" />
-                                <span>Update</span>
+                                <span>{t('access_control.update')}</span>
                             </button>
 
                             <button
@@ -598,7 +601,7 @@ const AccessControl: React.FC = () => {
                                 onClick={handleAddItemClick}
                             >
                                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                                <span>Add Rule</span>
+                                <span>{t('access_control.add_rule')}</span>
                             </button>
                         </div>
                     </div>
@@ -613,7 +616,7 @@ const AccessControl: React.FC = () => {
                     <div className={`px-6 py-4 border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
                         <div className="flex justify-between items-center">
                             <h2 className={`text-xl font-semibold flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
-                                {isIPv6 ? 'IPv6' : 'IPv4'} {listType === 'black_list' ? 'Blacklist' : 'Whitelist'}
+                {isIPv6 ? 'IPv6' : 'IPv4'} {listType === 'black_list' ? t('access_control.blacklist') : t('access_control.whitelist')}
                                 {isLoading && (
                                     <div className="ml-3">
                                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
@@ -621,7 +624,7 @@ const AccessControl: React.FC = () => {
                                 )}
                             </h2>
                             <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                                {flatData.length} Rules
+                                {t('access_control.rules_count', { count: flatData.length })}
                             </span>
                         </div>
                     </div>
@@ -631,10 +634,10 @@ const AccessControl: React.FC = () => {
                         <div className="p-12 text-center">
                             <FontAwesomeIcon icon={faInfoCircle} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
                             <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                                {searchTerm ? 'No matching results found' : 'No data yet'}
+                                {searchTerm ? t('access_control.no_match') : t('access_control.no_data')}
                             </h3>
                             <p className={`mb-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                                {searchTerm ? 'Please try adjusting your search criteria' : 'Click the button above to add the first rule'}
+                                {searchTerm ? t('access_control.no_match_desc') : t('access_control.no_data_desc')}
                             </p>
                             {!searchTerm && (
                                 <button
@@ -642,7 +645,7 @@ const AccessControl: React.FC = () => {
                                     onClick={handleAddItemClick}
                                 >
                                     <FontAwesomeIcon icon={faPlus} className="mr-2" />
-                                    Add Rule
+                                    {t('access_control.add_rule')}
                                 </button>
                             )}
                         </div>
@@ -677,7 +680,7 @@ const AccessControl: React.FC = () => {
                                                         ? 'bg-red-100 text-red-800'
                                                         : (isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-800')
                                                 }`}>
-                                                    {port === "0" || port === 0 ? "All ports (*)" : port}
+                                                    {port === "0" || port === 0 ? t('access_control.all_ports') : port}
                                                 </span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -700,16 +703,16 @@ const AccessControl: React.FC = () => {
                 {/* 添加規則模態框 */}
                 {isModalOpen && (
                     <Modal
-                        title={`Add ${isIPv6 ? 'IPv6' : 'IPv4'} ${listType === 'black_list' ? 'Blacklist' : 'Whitelist'} Rule`}
+                        title={t('access_control.add_modal_title', { version: isIPv6 ? 'IPv6' : 'IPv4', list: listType === 'black_list' ? t('access_control.blacklist') : t('access_control.whitelist') })}
                         onClose={handleModalClose}
                         onSubmit={handleAddItemSubmit}
-                        submitLabel="Add"
+                        submitLabel={t('access_control.add')}
                         submitDisabled={isSubmitting}
                     >
                         <div className="space-y-4">
                             <div>
                                 <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                                    IP Address
+                                    {t('access_control.ip_address')}
                                 </label>
                                 <input
                                     type="text"
@@ -739,7 +742,7 @@ const AccessControl: React.FC = () => {
 
                             <div>
                                 <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                                    Port
+                                    {t('access_control.port')}
                                 </label>
                                 <input
                                     type="text"
@@ -755,7 +758,7 @@ const AccessControl: React.FC = () => {
                                 />
                                 {blockAllPorts && (
                                     <p className={`mt-1 text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                                        Block all ports for this IP
+                                        {t('access_control.block_all_ports_desc')}
                                     </p>
                                 )}
                             </div>
@@ -765,14 +768,14 @@ const AccessControl: React.FC = () => {
                                     <FontAwesomeIcon icon={faInfoCircle} className={`mt-0.5 mr-2 ${isDark ? 'text-blue-400' : 'text-blue-400'}`} />
                                     <div className={`text-sm ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
                                         <p className="font-medium mb-1">
-                                            Add to {listType === 'black_list' ? 'Blacklist' : 'Whitelist'}
+                                            {t('access_control.add_to_list', { list: listType === 'black_list' ? t('access_control.blacklist') : t('access_control.whitelist') })}
                                         </p>
                                         <p>
                                             {listType === 'black_list'
-                                                ? 'IP addresses in the Blacklist will be denied access'
-                                                : 'Only IP addresses in the Whitelist can access'
+                                                ? t('access_control.blacklist_desc')
+                                                : t('access_control.whitelist_desc')
                                             }
-                                            {blockAllPorts && ', all ports will be affected'}
+                                            {blockAllPorts && t('access_control.all_ports_affected')}
                                         </p>
                                     </div>
                                 </div>
@@ -784,42 +787,42 @@ const AccessControl: React.FC = () => {
                 {/* 確認刪除模態框 */}
                 {isConfirmModalOpen && (
                     <Modal
-                        title="Confirm Deletion"
+                        title={t('access_control.confirm_delete')}
                         onClose={handleDeleteCancel}
                         onSubmit={handleDeleteConfirm}
-                        submitLabel="Delete"
+                        submitLabel={t('access_control.delete')}
                         submitDisabled={isSubmitting}
                     >
                         <div className="space-y-4">
                             <div className="flex items-center text-yellow-600 mb-4">
                                 <FontAwesomeIcon icon={faExclamationTriangle} className="mr-2" />
-                                <span className="font-medium">Warning</span>
+                                <span className="font-medium">{t('access_control.warning')}</span>
                             </div>
 
                             <p className={isDark ? 'text-gray-300' : 'text-gray-700'}>
-                                Are you sure you want to delete this rule?
+                                {t('access_control.confirm_delete_msg')}
                             </p>
 
                             {itemToDelete && (
                                 <div className={`border rounded-lg p-4 ${isDark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
                                     <div className="space-y-2">
                                         <div className="flex justify-between">
-                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>IP Address:</span>
+                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>{t('access_control.col_ip')}:</span>
                                             <span className={isDark ? 'text-gray-300' : 'text-gray-900'}>{itemToDelete.ip}</span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>Port:</span>
+                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>{t('access_control.col_port')}:</span>
                                             <span className={isDark ? 'text-gray-300' : 'text-gray-900'}>
                                                 {itemToDelete.port === "0" || itemToDelete.port === 0
-                                                    ? "All Ports (*)"
+                                                    ? t('access_control.all_ports')
                                                     : itemToDelete.port
                                                 }
                                             </span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>List Type:</span>
+                                            <span className={`font-medium ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>{t('access_control.list_type')}</span>
                                             <span className={isDark ? 'text-gray-300' : 'text-gray-900'}>
-                                                {listType === 'black_list' ? 'Blacklist' : 'Whitelist'}
+                                                {listType === 'black_list' ? t('access_control.blacklist') : t('access_control.whitelist')}
                                             </span>
                                         </div>
                                     </div>
@@ -830,7 +833,7 @@ const AccessControl: React.FC = () => {
                                 <div className="flex items-start">
                                     <FontAwesomeIcon icon={faExclamationTriangle} className={`mt-0.5 mr-2 ${isDark ? 'text-red-400' : 'text-red-400'}`} />
                                     <p className={`text-sm ${isDark ? 'text-red-300' : 'text-red-700'}`}>
-                                        This action cannot be undone. Once deleted, this rule will take effect immediately.
+                                        {t('access_control.delete_warning')}
                                     </p>
                                 </div>
                             </div>

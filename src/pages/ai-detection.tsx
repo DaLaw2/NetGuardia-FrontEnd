@@ -22,6 +22,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { WebsocketContext } from '../providers/WebSocketProvider'
 import { useTheme } from '../providers/ThemeProvider'
+import { useTranslation } from 'react-i18next'
 import { putData } from '../utils/connectionUtils'
 import { urls } from '../config'
 import Layout from '../components/Layout'
@@ -116,28 +117,28 @@ const getPriorityInfo = (confidence: number): PriorityInfo => {
                 color: '#e53e3e',
                 bgColor: 'rgba(239, 68, 68, 0.1)',
                 icon: faExclamationTriangle,
-                label: 'Critical'
+                label: 'critical'
             }
         case 'high':
             return {
                 color: '#dd6b20',
                 bgColor: 'rgba(251, 146, 60, 0.1)',
                 icon: faExclamationTriangle,
-                label: 'High'
+                label: 'high'
             }
         case 'medium':
             return {
                 color: '#d69e2e',
                 bgColor: 'rgba(251, 191, 36, 0.1)',
                 icon: faExclamationTriangle,
-                label: 'Medium'
+                label: 'medium'
             }
         case 'low':
             return {
                 color: '#38a169',
                 bgColor: 'rgba(34, 197, 94, 0.1)',
                 icon: faExclamationTriangle,
-                label: 'Low'
+                label: 'low'
             }
     }
 }
@@ -182,6 +183,7 @@ const Notification: React.FC<NotificationProps> = ({ message, type, onClose }) =
 // 警報詳情組件
 const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotification }) => {
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const isDark = actualTheme === 'dark'
     const priorityInfo = getPriorityInfo(log.confidence)
 
@@ -203,10 +205,10 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
             url,
             `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`Successfully added to blacklist: ${ip}:${displayPort}`, "success")
+                showNotification(t('ai_detection.added_to_blacklist', { entry: `${ip}:${displayPort}` }), "success")
             },
             (error) => {
-                showNotification(`Failed to add to blacklist: ${error.message}`, "error")
+                showNotification(t('ai_detection.blacklist_failed', { error: error.message }), "error")
             }
         )
     }, [isIPv6Source, isIPv6Dest, showNotification])
@@ -225,10 +227,10 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
             url,
             `${formattedIp}:${portToSend}`,
             () => {
-                showNotification(`Successfully added to whitelist: ${ip}:${displayPort}`, "success")
+                showNotification(t('ai_detection.added_to_whitelist', { entry: `${ip}:${displayPort}` }), "success")
             },
             (error) => {
-                showNotification(`Failed to add to whitelist: ${error.message}`, "error")
+                showNotification(t('ai_detection.whitelist_failed', { error: error.message }), "error")
             }
         )
     }, [isIPv6Source, isIPv6Dest, showNotification])
@@ -245,7 +247,7 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                 <div className="flex items-center justify-between mb-6">
                     <h3 className={`text-xl font-semibold flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                         <FontAwesomeIcon icon={faEye} className="mr-2 text-blue-600" />
-                        Alert Details
+                        {t('ai_detection.alert_details')}
                     </h3>
                     <button
                         onClick={onClose}
@@ -258,41 +260,41 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                 {/* 基本信息 */}
                 <div className="space-y-4 mb-6">
                     <div className="flex justify-between">
-                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Timestamp:</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.timestamp')}</span>
                         <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{formatTimestamp(log.timestamp)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Threat Level:</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.threat_level')}</span>
                         <span
                             className="inline-flex px-2 py-1 text-xs font-medium rounded-full"
                             style={{ backgroundColor: priorityInfo.bgColor, color: priorityInfo.color }}
                         >
                             <FontAwesomeIcon icon={priorityInfo.icon} className="mr-1" />
-                            {priorityInfo.label} ({(log.confidence * 100).toFixed(1)}%)
+                            {t(`ai_detection.${priorityInfo.label}`)} ({(log.confidence * 100).toFixed(1)}%)
                         </span>
                     </div>
                     <div className="flex justify-between">
-                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Attack Type:</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.attack_type')}</span>
                         <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{log.attack_type}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Protocol:</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.protocol')}</span>
                         <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{getProtocolName(log.protocol)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Is Attack:</span>
+                        <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.is_attack')}</span>
                         <span className={`text-sm font-medium ${log.is_attack ? 'text-red-500' : 'text-green-500'}`}>
-                            {log.is_attack ? 'Yes' : 'No'}
+                            {log.is_attack ? t('ai_detection.yes') : t('ai_detection.no')}
                         </span>
                     </div>
                 </div>
 
                 {/* 評分詳情 */}
                 <div className="mb-6">
-                    <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>AI Score Details:</span>
+                    <span className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.ai_score_details')}</span>
                     <div className={`mt-2 p-3 rounded-lg space-y-2 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
                         <div className="flex justify-between items-center">
-                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Confidence:</span>
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.confidence')}</span>
                             <div className="flex items-center space-x-2">
                                 <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
                                     <div className="h-2 rounded-full bg-blue-500" style={{ width: `${log.confidence * 100}%` }}></div>
@@ -301,7 +303,7 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                             </div>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>AE Score:</span>
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.ae_score')}</span>
                             <div className="flex items-center space-x-2">
                                 <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
                                     <div className="h-2 rounded-full bg-purple-500" style={{ width: `${log.ae_score * 100}%` }}></div>
@@ -310,7 +312,7 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                             </div>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>RF Score:</span>
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.rf_score')}</span>
                             <div className="flex items-center space-x-2">
                                 <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
                                     <div className="h-2 rounded-full bg-green-500" style={{ width: `${log.rf_score * 100}%` }}></div>
@@ -319,7 +321,7 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
                             </div>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Ensemble Score:</span>
+                            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.ensemble_score')}</span>
                             <div className="flex items-center space-x-2">
                                 <div className={`w-24 h-2 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'}`}>
                                     <div className="h-2 rounded-full bg-orange-500" style={{ width: `${log.ensemble_score * 100}%` }}></div>
@@ -332,92 +334,92 @@ const AlertDetails: React.FC<AlertDetailsProps> = ({ log, onClose, showNotificat
 
                 {/* 連接詳情 */}
                 <div className="mb-6">
-                    <h4 className={`text-lg font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Connection Details</h4>
+                    <h4 className={`text-lg font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{t('ai_detection.connection_details')}</h4>
                     <div className={`flex items-center justify-between rounded-lg p-4 ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
                         <div className="text-center">
-                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Source</div>
+                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.source_label')}</div>
                             <div className="text-lg font-semibold text-blue-600">{log.src_ip}</div>
-                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Port: {log.src_port}</div>
+                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('ai_detection.port_label', { port: log.src_port })}</div>
                         </div>
                         <FontAwesomeIcon icon={faArrowRight} className={isDark ? 'text-gray-500' : 'text-gray-400'} />
                         <div className="text-center">
-                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Destination</div>
+                            <div className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.destination_label')}</div>
                             <div className="text-lg font-semibold text-red-600">{log.dst_ip}</div>
-                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Port: {log.dst_port}</div>
+                            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('ai_detection.port_label', { port: log.dst_port })}</div>
                         </div>
                     </div>
                 </div>
 
                 {/* IP 管理操作 */}
                 <div className="space-y-6">
-                    <h4 className={`text-lg font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>IP Management</h4>
+                    <h4 className={`text-lg font-medium ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{t('ai_detection.ip_management')}</h4>
 
                     {/* 來源 IP 操作 */}
                     <div className={`rounded-lg p-4 ${isDark ? 'bg-blue-900/30' : 'bg-blue-50'}`}>
-                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Source IP: {log.src_ip}</h5>
+                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{t('ai_detection.source_ip', { ip: log.src_ip })}</h5>
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 className="px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
                                 onClick={() => handleBlockIP(log.src_ip, log.src_port, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                Block Port {log.src_port}
+                                {t('ai_detection.block_port', { port: log.src_port })}
                             </button>
                             <button
                                 className="px-3 py-2 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
                                 onClick={() => handleBlockIP(log.src_ip, log.src_port, true, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                Block All Ports
+                                {t('ai_detection.block_all_ports')}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
                                 onClick={() => handleAllowIP(log.src_ip, log.src_port, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                Allow Port {log.src_port}
+                                {t('ai_detection.allow_port', { port: log.src_port })}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-700 text-white text-sm rounded-lg hover:bg-green-800 transition-colors"
                                 onClick={() => handleAllowIP(log.src_ip, log.src_port, true, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                Allow All Ports
+                                {t('ai_detection.allow_all_ports')}
                             </button>
                         </div>
                     </div>
 
                     {/* 目標 IP 操作 */}
                     <div className={`rounded-lg p-4 ${isDark ? 'bg-red-900/30' : 'bg-red-50'}`}>
-                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>Destination IP: {log.dst_ip}</h5>
+                        <h5 className={`font-medium mb-3 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{t('ai_detection.destination_ip', { ip: log.dst_ip })}</h5>
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 className="px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
                                 onClick={() => handleBlockIP(log.dst_ip, log.dst_port, false)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                Block Port {log.dst_port}
+                                {t('ai_detection.block_port', { port: log.dst_port })}
                             </button>
                             <button
                                 className="px-3 py-2 bg-red-700 text-white text-sm rounded-lg hover:bg-red-800 transition-colors"
                                 onClick={() => handleBlockIP(log.dst_ip, log.dst_port, false, true)}
                             >
                                 <FontAwesomeIcon icon={faFilter} className="mr-1" />
-                                Block All Ports
+                                {t('ai_detection.block_all_ports')}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
                                 onClick={() => handleAllowIP(log.dst_ip, log.dst_port, false)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                Allow Port {log.dst_port}
+                                {t('ai_detection.allow_port', { port: log.dst_port })}
                             </button>
                             <button
                                 className="px-3 py-2 bg-green-700 text-white text-sm rounded-lg hover:bg-green-800 transition-colors"
                                 onClick={() => handleAllowIP(log.dst_ip, log.dst_port, false, true)}
                             >
                                 <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                Allow All Ports
+                                {t('ai_detection.allow_all_ports')}
                             </button>
                         </div>
                     </div>
@@ -522,6 +524,7 @@ const FilterButton: React.FC<FilterButtonProps> = ({
 const AIDetection: React.FC = () => {
     const { getAlertStream } = useContext(WebsocketContext)
     const { actualTheme } = useTheme()
+    const { t } = useTranslation()
     const isDark = actualTheme === 'dark'
 
     const [logs, setLogs] = useState<AlertLog[]>([])
@@ -719,9 +722,9 @@ const AIDetection: React.FC = () => {
                     className="mb-8"
                 >
                     <div>
-                        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">AI Threat Detection</h1>
+                        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('ai_detection.title')}</h1>
                         <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>
-                            Intelligent network threat detection with real-time anomaly monitoring
+                            {t('ai_detection.subtitle')}
                         </p>
                     </div>
                 </motion.div>
@@ -737,7 +740,7 @@ const AIDetection: React.FC = () => {
                         {/* 更新频率 */}
                         <div className="flex items-center space-x-2">
                             <FontAwesomeIcon icon={faClock} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
-                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Update Interval:</span>
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('ai_detection.update_interval')}</span>
                             <select
                                 value={updateInterval}
                                 onChange={(e) => setUpdateInterval(Number(e.target.value))}
@@ -763,13 +766,13 @@ const AIDetection: React.FC = () => {
                             }`}
                         >
                             <FontAwesomeIcon icon={isPaused ? faPlay : faPause} className="mr-1" />
-                            {isPaused ? "Resume" : "Pause"}
+                            {isPaused ? t('ai_detection.resume') : t('ai_detection.pause')}
                         </button>
 
                         {/* 最後更新時間 */}
                         {lastUpdateTime && (
                             <div className={`text-xs ml-auto ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                                Last Update: {lastUpdateTime.toLocaleTimeString()}
+                                {t('ai_detection.last_update', { time: lastUpdateTime.toLocaleTimeString() })}
                             </div>
                         )}
                     </div>
@@ -777,7 +780,7 @@ const AIDetection: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-4 mb-4 mt-4">
                         <div className="flex items-center space-x-2">
                             <FontAwesomeIcon icon={faFilter} className={isDark ? 'text-gray-400' : 'text-gray-500'} />
-                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Filter:</span>
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>{t('ai_detection.filter')}</span>
                         </div>
 
                         <div className="flex flex-wrap gap-2">
@@ -785,7 +788,7 @@ const AIDetection: React.FC = () => {
                                 isActive={filterStatus === "all"}
                                 onClick={() => handleFilterChange("all")}
                             >
-                                All ({logs.length})
+                                {t('ai_detection.all')} ({logs.length})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "critical"}
@@ -794,7 +797,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-red-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-red-700"
                             >
-                                Critical ({stats.criticalAlerts})
+                                {t('ai_detection.critical')} ({stats.criticalAlerts})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "high"}
@@ -803,7 +806,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-orange-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-orange-700"
                             >
-                                High ({stats.highAlerts})
+                                {t('ai_detection.high')} ({stats.highAlerts})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "medium"}
@@ -812,7 +815,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-yellow-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-yellow-700"
                             >
-                                Medium ({logs.filter(log => getThreatLevel(log.confidence) === 'medium').length})
+                                {t('ai_detection.medium')} ({logs.filter(log => getThreatLevel(log.confidence) === 'medium').length})
                             </FilterButton>
                             <FilterButton
                                 isActive={filterStatus === "low"}
@@ -821,7 +824,7 @@ const AIDetection: React.FC = () => {
                                 activeClassName="bg-green-600 text-white shadow-lg"
                                 activeHoverClassName="hover:bg-green-700"
                             >
-                                Low ({logs.filter(log => getThreatLevel(log.confidence) === 'low').length})
+                                {t('ai_detection.low')} ({logs.filter(log => getThreatLevel(log.confidence) === 'low').length})
                             </FilterButton>
                         </div>
                     </div>
@@ -836,7 +839,7 @@ const AIDetection: React.FC = () => {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Total Alerts</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.total_alerts')}</p>
                                 <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.totalAlerts}</p>
                             </div>
                             <div className="bg-blue-500 p-3 rounded-lg">
@@ -853,7 +856,7 @@ const AIDetection: React.FC = () => {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Critical Alerts</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.critical_alerts')}</p>
                                 <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.criticalAlerts}</p>
                             </div>
                             <div className="bg-red-500 p-3 rounded-lg">
@@ -870,7 +873,7 @@ const AIDetection: React.FC = () => {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>High Priority</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.high_priority')}</p>
                                 <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.highAlerts}</p>
                             </div>
                             <div className="bg-orange-500 p-3 rounded-lg">
@@ -887,7 +890,7 @@ const AIDetection: React.FC = () => {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Unique IPs</p>
+                                <p className={`text-sm font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{t('ai_detection.unique_ips')}</p>
                                 <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{stats.uniqueIPs}</p>
                             </div>
                             <div className="bg-purple-500 p-3 rounded-lg">
@@ -911,10 +914,10 @@ const AIDetection: React.FC = () => {
                                 <div className="flex justify-between items-center">
                                     <h2 className={`text-xl font-semibold flex items-center ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>
                                         <FontAwesomeIcon icon={faShieldAlt} className="mr-2 text-blue-600" />
-                                        Security Alerts
+                                        {t('ai_detection.security_alerts')}
                                     </h2>
                                     <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                                        {filteredLogs.length} Alerts
+                                        {t('ai_detection.alerts_count', { count: filteredLogs.length })}
                                     </span>
                                 </div>
                             </div>
@@ -924,12 +927,12 @@ const AIDetection: React.FC = () => {
                                     <div className="p-12 text-center">
                                         <FontAwesomeIcon icon={faShieldAlt} className={`text-6xl mb-4 ${isDark ? 'text-gray-500' : 'text-gray-300'}`} />
                                         <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                                            {logs.length === 0 ? 'No Alerts Detected' : 'No Matching Alerts'}
+                                            {logs.length === 0 ? t('ai_detection.no_alerts') : t('ai_detection.no_matching')}
                                         </h3>
                                         <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>
                                             {logs.length === 0
-                                                ? 'Alerts will appear here when threats are detected'
-                                                : 'Try adjusting filter criteria'
+                                                ? t('ai_detection.no_alerts_desc')
+                                                : t('ai_detection.no_matching_desc')
                                             }
                                         </p>
                                     </div>
