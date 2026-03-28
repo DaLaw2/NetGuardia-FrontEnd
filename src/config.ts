@@ -1,9 +1,8 @@
 // Auto-detect protocol and host from browser location
-const isServer = typeof window === 'undefined'
-const httpProtocol = isServer ? 'https' : window.location.protocol.replace(':', '')
+const httpProtocol = window.location.protocol.replace(':', '')
 const websocketProtocol = httpProtocol === 'https' ? 'wss' : 'ws'
-const hostname = isServer ? 'localhost' : window.location.hostname
-const port = isServer ? '8080' : window.location.port
+const hostname = window.location.hostname
+const port = window.location.port
 export const host = port ? `${hostname}:${port}` : hostname
 export const siteUrl = `${httpProtocol}://${host}`
 const apiBase = `${httpProtocol}://${host}/api`
@@ -78,7 +77,29 @@ export const urls = {
         bootTime: `${apiBase}/system/boot-time`,
         enforceMode: `${apiBase}/system/enforce-mode`,
         xdpMode: `${apiBase}/system/xdp-mode`,
-        license: `${apiBase}/system/license`,
+        config: `${apiBase}/system/config`,
+    },
+    soar: {
+        playbooks: `${apiBase}/soar/playbooks`,
+        playbook: (id: number) => `${apiBase}/soar/playbooks/${id}`,
+        blocks: `${apiBase}/soar/blocks`,
+        unblock: (id: number) => `${apiBase}/soar/blocks/${id}/unblock`,
+        executions: `${apiBase}/soar/executions`,
+        whitelist: `${apiBase}/soar/whitelist`,
+    },
+    notifications: {
+        telegramConfig: `${apiBase}/notifications/telegram/config`,
+        telegramTest: `${apiBase}/notifications/telegram/test`,
+        smtpTest: `${apiBase}/notifications/smtp/test`,
+    },
+    report: {
+        generate: `${apiBase}/report/generate`,
+        data: `${apiBase}/report/data`,
+    },
+    setup: {
+        status: `${apiBase}/setup/status`,
+        interfaces: `${apiBase}/setup/interfaces`,
+        complete: `${apiBase}/setup/complete`,
     },
 } as const;
 
