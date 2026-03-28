@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    name: Type Check & Build
+    name: Type Check, Test & Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -26,7 +26,10 @@ jobs:
         run: npm ci
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npx vue-tsc -b
+
+      - name: Test
+        run: npx vitest run
 
       - name: Build
-        run: npx next build
+        run: npx vite build

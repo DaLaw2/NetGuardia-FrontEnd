@@ -1,0 +1,449 @@
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { useApi } from '@/composables/useApi'
+import { urls } from '@/config'
+import Dialog from '@/components/Dialog.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import Skeleton from '@/components/Skeleton.vue'
+
+interface Playbook {
+  id: number
+  name: string
+  trigger_event: string
+  condition_threshold: number | null
+  condition_count: number | null
+  condition_window_secs: number | null
+  cooldown_secs: number
+  enabled: boolean
+  actions: any[]
+}
+
+interface AutoBlock {
+  id: number
+  ip: string
+  playbook_name: string
+  expires_at: string
+  created_at: string
+}
+
+interface WhitelistEntry {
+  ip: string
+  note?: string
+}
+
+const { t } = useI18n()
+const authStore = useAuthStore()
+const toast = useToastStore()
+const { get, post, put, del } = useApi()
+
+const playbooks = ref<Playbook[]>([])
+const blocks = ref<AutoBlock[]>([])
+const whitelist = ref<WhitelistEntry[]>([])
+const isLoading = ref(true)
+const newWhitelistIp = ref('')
+
+// Dialog states
+const playbookDialogOpen = ref(false)
+const editingPlaybook = ref<Playbook | null>(null)
+
+const defaultPlaybookForm = {
+  name: '',
+  trigger_event: 'threat_detected',
+  condition_threshold: 0.85,
+  cooldown_secs: 300,
+  enabled: true,
+  actions: [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
+}
+const playbookForm = ref({ ...defaultPlaybookForm })
+
+// Confirm dialog states
+const confirmDelete = ref<{ open: boolean; playbook: Playbook | null }>({ open: false, playbook: null })
+const confirmUnblock = ref<{ open: boolean; block: AutoBlock | null }>({ open: false, block: null })
+
+// Countdown timer
+const now = ref(Date.now())
+let countdownTimer: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  loadData()
+  countdownTimer = setInterval(() => { now.value = Date.now() }, 1000)
+})
+
+onUnmounted(() => {
+  if (countdownTimer) clearInterval(countdownTimer)
+})
+
+function formatCountdown(expiresAt: string): string {
+  const expiresMs = new Date(expiresAt).getTime()
+  const diff = Math.max(0, expiresMs - now.value)
+  const totalSecs = Math.floor(diff / 1000)
+  const hours = Math.floor(totalSecs / 3600)
+  const minutes = Math.floor((totalSecs % 3600) / 60)
+  const seconds = totalSecs % 60
+
+  if (diff <= 0) return 'Expired'
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`
+  if (minutes > 0) return `${minutes}m ${seconds}s`
+  return `${seconds}s`
+}
+
+function isExpired(expiresAt: string): boolean {
+  return new Date(expiresAt).getTime() <= now.value
+}
+
+async function loadData() {
+  isLoading.value = true
+  try {
+    const [pb, bl, wl] = await Promise.all([
+      get<Playbook[]>(urls.soar.playbooks).catch(() => []),
+      get<AutoBlock[]>(urls.soar.blocks).catch(() => []),
+      get<WhitelistEntry[]>(urls.soar.whitelist).catch(() => []),
+    ])
+    playbooks.value = pb as Playbook[]
+    blocks.value = bl as AutoBlock[]
+    whitelist.value = wl as WhitelistEntry[]
+  } catch (err) {
+    console.error('Failed to load SOAR data:', err)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function handleUnblock(id: number) {
+  try {
+    await post(urls.soar.unblock(id), {})
+    toast.success(t('soar.unblocked'))
+    blocks.value = blocks.value.filter(b => b.id !== id)
+    confirmUnblock.value = { open: false, block: null }
+  } catch {
+    toast.error(t('soar.unblock_failed'))
+  }
+}
+
+async function handleAddWhitelist() {
+  const ip = newWhitelistIp.value.trim()
+  if (!ip) return
+  try {
+    await post(urls.soar.whitelist, { ip })
+    toast.success(t('soar.whitelist_added', { ip }))
+    newWhitelistIp.value = ''
+    whitelist.value = [...whitelist.value, { ip }]
+  } catch {
+    toast.error(t('soar.whitelist_add_failed'))
+  }
+}
+
+async function handleRemoveWhitelist(ip: string) {
+  try {
+    await del(urls.soar.whitelist, { ip })
+    toast.success(t('soar.whitelist_removed', { ip }))
+    whitelist.value = whitelist.value.filter(w => w.ip !== ip)
+  } catch {
+    toast.error(t('soar.whitelist_remove_failed'))
+  }
+}
+
+function openCreatePlaybook() {
+  editingPlaybook.value = null
+  playbookForm.value = { ...defaultPlaybookForm }
+  playbookDialogOpen.value = true
+}
+
+function openEditPlaybook(pb: Playbook) {
+  editingPlaybook.value = pb
+  playbookForm.value = {
+    name: pb.name,
+    trigger_event: pb.trigger_event,
+    condition_threshold: pb.condition_threshold ?? 0.85,
+    cooldown_secs: pb.cooldown_secs,
+    enabled: pb.enabled,
+    actions: pb.actions?.length ? pb.actions : [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
+  }
+  playbookDialogOpen.value = true
+}
+
+async function handleSavePlaybook() {
+  try {
+    if (editingPlaybook.value) {
+      await put(urls.soar.playbook(editingPlaybook.value.id), playbookForm.value)
+      toast.success(t('soar.playbook_updated', { name: playbookForm.value.name }))
+    } else {
+      await post(urls.soar.playbooks, playbookForm.value)
+      toast.success(t('soar.playbook_added', { name: playbookForm.value.name }))
+    }
+    playbookDialogOpen.value = false
+    playbookForm.value = { ...defaultPlaybookForm }
+    loadData()
+  } catch {
+    toast.error(editingPlaybook.value ? t('soar.playbook_update_failed') : t('soar.playbook_add_failed'))
+  }
+}
+
+async function handleDeletePlaybook(pb: Playbook) {
+  try {
+    await del(urls.soar.playbook(pb.id))
+    toast.success(t('soar.playbook_deleted', { name: pb.name }))
+    confirmDelete.value = { open: false, playbook: null }
+    loadData()
+  } catch {
+    toast.error(t('soar.playbook_delete_failed'))
+  }
+}
+
+const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('soar.title') }}</h1>
+        <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('soar.subtitle') }}</p>
+      </div>
+      <button
+        v-if="authStore.hasPermission('system', 'write')"
+        @click="openCreatePlaybook"
+        class="px-4 py-2 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 transition-colors flex items-center gap-2"
+      >
+        <font-awesome-icon icon="fa-solid fa-plus" class="text-xs" />
+        {{ t('soar.add_playbook') }}
+      </button>
+    </div>
+
+    <Skeleton v-if="isLoading" type="table" :columns="6" :rows="3" />
+
+    <div v-else class="space-y-4">
+      <!-- Playbook Dialog -->
+      <Dialog
+        :is-open="playbookDialogOpen"
+        :title="editingPlaybook ? t('soar.edit_playbook') : t('soar.new_playbook')"
+        size="md"
+        @close="playbookDialogOpen = false"
+      >
+        <div class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.playbook_name') }}</label>
+            <input
+              type="text"
+              v-model="playbookForm.name"
+              class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              :placeholder="t('soar.playbook_name_placeholder')"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.trigger_event') }}</label>
+            <select
+              v-model="playbookForm.trigger_event"
+              class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="threat_detected">threat_detected</option>
+              <option value="port_scan">port_scan</option>
+              <option value="brute_force">brute_force</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.threshold') }}</label>
+              <input
+                type="number"
+                v-model.number="playbookForm.condition_threshold"
+                :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.cooldown') }}</label>
+              <input
+                type="number"
+                v-model.number="playbookForm.cooldown_secs"
+                :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
+                min="60"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button
+              @click="playbookDialogOpen = false"
+              class="px-4 py-2 text-sm font-medium rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            >{{ t('common.cancel') }}</button>
+            <button
+              @click="handleSavePlaybook"
+              :disabled="!playbookForm.name.trim()"
+              class="px-4 py-2 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
+            >{{ editingPlaybook ? t('common.save') : t('common.add') }}</button>
+          </div>
+        </div>
+      </Dialog>
+
+      <!-- Delete Playbook Confirm -->
+      <ConfirmDialog
+        :is-open="confirmDelete.open"
+        :title="t('soar.delete_playbook_title')"
+        :message="t('soar.delete_playbook_message', { name: confirmDelete.playbook?.name ?? '' })"
+        variant="danger"
+        @close="confirmDelete = { open: false, playbook: null }"
+        @confirm="confirmDelete.playbook && handleDeletePlaybook(confirmDelete.playbook)"
+      />
+
+      <!-- Unblock Confirm -->
+      <ConfirmDialog
+        :is-open="confirmUnblock.open"
+        :title="t('soar.unblock_confirm_title')"
+        :message="t('soar.unblock_confirm_message', { ip: confirmUnblock.block?.ip ?? '' })"
+        variant="warning"
+        @close="confirmUnblock = { open: false, block: null }"
+        @confirm="confirmUnblock.block && handleUnblock(confirmUnblock.block.id)"
+      />
+
+      <!-- Playbooks Cards -->
+      <div class="ng-card">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800/50 flex items-center gap-2">
+          <font-awesome-icon icon="fa-solid fa-bolt" class="text-xs text-blue-500" />
+          <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ t('soar.playbooks_title') }}</h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400 ml-auto">
+            {{ t('soar.playbooks_count', { count: playbooks.length }) }}
+          </span>
+        </div>
+        <div v-if="playbooks.length === 0" class="px-4 py-8 text-center">
+          <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('soar.no_playbooks') }}</p>
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{ t('soar.no_playbooks_desc') }}</p>
+        </div>
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
+          <div
+            v-for="pb in playbooks"
+            :key="pb.id"
+            class="rounded-md border border-slate-200 dark:border-slate-700 p-4 hover:border-blue-300 dark:hover:border-blue-600 transition-colors"
+          >
+            <div class="flex items-start justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span :class="['w-2 h-2 rounded-full flex-shrink-0', pb.enabled ? 'bg-emerald-500' : 'bg-slate-400']" />
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ pb.name }}</h3>
+              </div>
+              <span :class="['text-[10px] font-medium px-2 py-0.5 rounded-full', pb.enabled ? 'bg-emerald-500/15 text-emerald-500/60' : 'bg-slate-500/15 text-slate-500 dark:text-slate-400']">
+                {{ pb.enabled ? t('soar.enabled') : t('soar.disabled') }}
+              </span>
+            </div>
+            <div class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <div class="flex justify-between">
+                <span>{{ t('soar.col_trigger') }}</span>
+                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.trigger_event }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>{{ t('soar.col_threshold') }}</span>
+                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.condition_threshold ?? '\u2014' }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>{{ t('soar.col_cooldown') }}</span>
+                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.cooldown_secs }}s</span>
+              </div>
+              <div class="flex justify-between">
+                <span>{{ t('soar.col_actions') }}</span>
+                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.actions?.length || 0 }} {{ t('soar.actions_unit') }}</span>
+              </div>
+            </div>
+            <div v-if="authStore.hasPermission('system', 'write')" class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-200/50 dark:border-slate-700/50">
+              <button
+                @click="openEditPlaybook(pb)"
+                class="flex-1 px-3 py-1.5 text-xs font-medium rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center justify-center gap-1.5"
+              >
+                <font-awesome-icon icon="fa-solid fa-pen" class="text-[10px]" />
+                {{ t('common.edit') }}
+              </button>
+              <button
+                @click="confirmDelete = { open: true, playbook: pb }"
+                class="flex-1 px-3 py-1.5 text-xs font-medium rounded bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors flex items-center justify-center gap-1.5"
+              >
+                <font-awesome-icon icon="fa-solid fa-trash" class="text-[10px]" />
+                {{ t('common.delete') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Auto-Blocks -->
+      <div class="ng-card">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800/50 flex items-center gap-2">
+          <font-awesome-icon icon="fa-solid fa-shield-halved" class="text-xs text-amber-500" />
+          <div>
+            <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ t('soar.active_blocks') }}</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {{ t('soar.active_blocks_count', { count: blocks.length }) }}
+            </p>
+          </div>
+        </div>
+        <div v-if="blocks.length === 0" class="px-4 py-8 text-center">
+          <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('soar.no_blocks') }}</p>
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{ t('soar.no_blocks_desc') }}</p>
+        </div>
+        <div v-else class="divide-y divide-slate-200 dark:divide-slate-700">
+          <div v-for="block in blocks" :key="block.id" class="px-4 py-3 flex items-center justify-between hover:bg-blue-500/5 transition-colors">
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="flex flex-col">
+                <span class="font-mono text-sm font-medium text-slate-800 dark:text-slate-200">{{ block.ip }}</span>
+                <span class="text-[10px] text-slate-400 dark:text-slate-500">{{ block.playbook_name }}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-1.5 text-xs">
+                <font-awesome-icon icon="fa-solid fa-clock" class="text-[10px] text-slate-400" />
+                <span :class="['font-mono text-xs', isExpired(block.expires_at) ? 'text-slate-400 dark:text-slate-500' : 'text-amber-600 dark:text-amber-400']">
+                  {{ formatCountdown(block.expires_at) }}
+                </span>
+              </div>
+              <button
+                v-if="authStore.hasPermission('system', 'write')"
+                @click="confirmUnblock = { open: true, block }"
+                class="px-3 py-1 text-xs font-medium rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition-colors flex items-center gap-1.5"
+              >
+                <font-awesome-icon icon="fa-solid fa-lock-open" class="text-[10px]" />
+                {{ t('soar.unblock') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Whitelist Management -->
+      <div class="ng-card">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800/50">
+          <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ t('soar.whitelist_title') }}</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t('soar.whitelist_desc') }}</p>
+        </div>
+        <div v-if="authStore.hasPermission('system', 'write')" class="px-4 py-3 border-b border-slate-200 dark:border-slate-800/50 flex gap-2">
+          <input
+            type="text"
+            v-model="newWhitelistIp"
+            @keydown.enter="handleAddWhitelist"
+            :placeholder="t('soar.whitelist_placeholder')"
+            class="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            @click="handleAddWhitelist"
+            :disabled="!newWhitelistIp.trim()"
+            class="px-4 py-2 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
+          >{{ t('common.add') }}</button>
+        </div>
+        <div v-if="whitelist.length === 0" class="px-4 py-6 text-center">
+          <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('soar.no_whitelist') }}</p>
+        </div>
+        <div v-else class="divide-y divide-slate-200 dark:divide-slate-700">
+          <div v-for="entry in whitelist" :key="entry.ip" class="px-4 py-2 flex items-center justify-between hover:bg-blue-500/5">
+            <span class="font-mono text-sm text-slate-800 dark:text-slate-200">{{ entry.ip }}</span>
+            <button
+              v-if="authStore.hasPermission('system', 'write')"
+              @click="handleRemoveWhitelist(entry.ip)"
+              class="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+            >
+              <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
