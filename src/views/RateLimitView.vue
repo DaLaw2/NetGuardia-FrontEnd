@@ -34,6 +34,7 @@ async function loadConfig() {
     editConfig.value = { ...data }
   } catch (err) {
     console.error('Failed to load rate limit config:', err)
+    toastStore.error(t('rate_limit.load_failed'))
   } finally {
     isLoading.value = false
   }

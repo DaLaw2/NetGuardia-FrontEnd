@@ -25,6 +25,8 @@ interface GroupRecord {
   members: { id: number; username: string }[]
 }
 
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const { t } = useI18n()
 const authStore = useAuthStore()
 const toast = useToastStore()
@@ -256,7 +258,7 @@ function handleResetPasswordKeydown(e: KeyboardEvent) {
 <template>
   <div v-if="canAdmin" class="space-y-4">
     <div class="flex items-center justify-between">
-      <div>
+      <div v-if="!embedded">
         <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('users.title') }}</h1>
         <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('users.subtitle') }}</p>
       </div>

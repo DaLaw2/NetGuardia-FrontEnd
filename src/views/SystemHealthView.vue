@@ -58,6 +58,8 @@ const getStatusColor = (status: string) => {
 }
 
 // --- Setup ---
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const { t } = useI18n()
 const themeStore = useThemeStore()
 const wsStore = useWebSocketStore()
@@ -157,8 +159,25 @@ function getBorderColor(status: string) {
 
 <template>
   <!-- Loading -->
-  <div v-if="isLoading && !systemHealth" class="flex items-center justify-center w-full h-full min-h-[calc(100vh-4rem)]">
-    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+  <div v-if="isLoading && !systemHealth" class="w-full min-h-[calc(100vh-4rem)] p-6">
+    <div class="mb-8">
+      <div class="ng-skeleton h-7 w-48 mb-2" />
+      <div class="ng-skeleton h-4 w-64" />
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div v-for="i in 3" :key="i" class="ng-card rounded-lg p-6 border-l-4 border-l-slate-300 dark:border-l-slate-600">
+        <div class="flex items-center justify-between">
+          <div class="flex-1">
+            <div class="ng-skeleton h-3 w-24 mb-3" />
+            <div class="ng-skeleton h-8 w-20 mb-2" />
+            <div class="ng-skeleton h-3 w-32 mb-3" />
+            <div class="ng-skeleton h-1.5 w-3/4 rounded-full mb-2" />
+            <div class="ng-skeleton h-3 w-16" />
+          </div>
+          <div class="ng-skeleton w-12 h-12 rounded-lg" />
+        </div>
+      </div>
+    </div>
   </div>
 
   <div v-else>
@@ -166,9 +185,9 @@ function getBorderColor(status: string) {
     <Teleport to="body">
       <Transition name="fade">
         <div v-if="modalState.isOpen && systemHealth" class="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/30 p-4" @click="closeModal">
-          <div :class="['rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden', isDark ? 'bg-gray-800' : 'bg-white']" @click.stop>
+          <div class="rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden bg-white dark:bg-[#111827]" @click.stop>
             <!-- Modal Header -->
-            <div :class="['sticky top-0 border-b border-gray-200 px-6 py-4 rounded-t-xl', isDark ? 'bg-gray-800' : 'bg-white']">
+            <div class="sticky top-0 border-b border-slate-200 px-6 py-4 rounded-t-xl bg-white dark:bg-[#111827]">
               <div class="flex items-center justify-between">
                 <h2 :class="['text-2xl font-bold flex items-center', modalState.type === 'cpu' ? 'text-blue-600' : modalState.type === 'memory' ? 'text-green-600' : 'text-orange-600']">
                   <font-awesome-icon :icon="modalState.type === 'cpu' ? 'fa-solid fa-microchip' : modalState.type === 'memory' ? 'fa-solid fa-memory' : 'fa-solid fa-temperature-half'" class="mr-3" />
@@ -184,45 +203,45 @@ function getBorderColor(status: string) {
               <!-- CPU Details -->
               <template v-if="modalState.type === 'cpu'">
                 <div class="space-y-6">
-                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-microchip" :class="['mr-2', isDark ? 'text-blue-400' : 'text-blue-900']" />
                       {{ t('home.cpu_details.processor_info') }}
                     </h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div><span :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.cpu_details.processor_model') }}</span><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.cpu_details?.cpu_brand }}</div></div>
-                      <div><span :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.cpu_details.core_count') }}</span><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.cpu_details?.core_count }} {{ t('home.cpu_details.cores_unit') }}</div></div>
-                      <div><span :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.cpu_details.base_frequency') }}</span><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.cpu_details?.cpu_frequency }} MHz</div></div>
-                      <div><span :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.cpu_details.overall_usage') }}</span><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.cpu_details?.cpu_usage.toFixed(1) }}%</div></div>
+                      <div><span :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.cpu_details.processor_model') }}</span><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.cpu_details?.cpu_brand }}</div></div>
+                      <div><span :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.cpu_details.core_count') }}</span><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.cpu_details?.core_count }} {{ t('home.cpu_details.cores_unit') }}</div></div>
+                      <div><span :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.cpu_details.base_frequency') }}</span><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.cpu_details?.cpu_frequency }} MHz</div></div>
+                      <div><span :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.cpu_details.overall_usage') }}</span><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.cpu_details?.cpu_usage.toFixed(1) }}%</div></div>
                     </div>
                   </div>
-                  <div v-if="systemHealth!.cpu_details?.cores" :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div v-if="systemHealth!.cpu_details?.cores" :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-gauge-high" :class="['mr-2', isDark ? 'text-purple-400' : 'text-purple-600']" />
                       {{ t('home.cpu_details.usage_per_core') }}
                     </h4>
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      <div v-for="core in systemHealth!.cpu_details!.cores" :key="core.core_id" :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']">
+                      <div v-for="core in systemHealth!.cpu_details!.cores" :key="core.core_id" :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']">
                         <div class="flex justify-between items-center mb-2">
-                          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-700']">{{ t('home.cpu_details.core', { id: core.core_id }) }}</span>
+                          <span :class="['text-sm font-medium', isDark ? 'text-slate-300' : 'text-slate-700']">{{ t('home.cpu_details.core', { id: core.core_id }) }}</span>
                           <span :class="['text-xs px-2 py-1 rounded-full', getStatusColor(getStatusFromValue(core.usage_percent, 'cpu')).bgColor, getStatusColor(getStatusFromValue(core.usage_percent, 'cpu')).color]">{{ core.usage_percent.toFixed(1) }}%</span>
                         </div>
                         <div :class="['w-full rounded-full h-2 mb-2', isDark ? 'bg-gray-500' : 'bg-gray-200']">
                           <div :class="['h-2 rounded-full transition-all duration-300', getProgressBarColor(getStatusFromValue(core.usage_percent, 'cpu'))]" :style="{ width: `${Math.min(core.usage_percent, 100)}%` }" />
                         </div>
-                        <div :class="['text-xs text-center', isDark ? 'text-gray-400' : 'text-gray-500']">{{ core.frequency }} MHz</div>
+                        <div :class="['text-xs text-center', isDark ? 'text-slate-400' : 'text-slate-500']">{{ core.frequency }} MHz</div>
                       </div>
                     </div>
                   </div>
-                  <div v-if="systemHealth!.load_average" :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div v-if="systemHealth!.load_average" :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-weight-hanging" :class="['mr-2', isDark ? 'text-yellow-400' : 'text-yellow-900']" />
                       {{ t('home.cpu_details.system_load_avg') }}
                     </h4>
                     <div class="grid grid-cols-3 gap-4">
-                      <div v-for="load in [{ label: t('home.cpu_details.load_1min'), value: systemHealth!.load_average!.one_minute }, { label: t('home.cpu_details.load_5min'), value: systemHealth!.load_average!.five_minute }, { label: t('home.cpu_details.load_15min'), value: systemHealth!.load_average!.fifteen_minute }]" :key="load.label" :class="['rounded-lg p-3 text-center border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']">
-                        <div :class="['text-sm mb-1', isDark ? 'text-gray-400' : 'text-gray-600']">{{ load.label }}</div>
-                        <div :class="['text-lg font-bold mb-2', isDark ? 'text-gray-300' : 'text-gray-900']">{{ load.value.toFixed(2) }}</div>
+                      <div v-for="load in [{ label: t('home.cpu_details.load_1min'), value: systemHealth!.load_average!.one_minute }, { label: t('home.cpu_details.load_5min'), value: systemHealth!.load_average!.five_minute }, { label: t('home.cpu_details.load_15min'), value: systemHealth!.load_average!.fifteen_minute }]" :key="load.label" :class="['rounded-lg p-3 text-center border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']">
+                        <div :class="['text-sm mb-1', isDark ? 'text-slate-400' : 'text-slate-600']">{{ load.label }}</div>
+                        <div :class="['text-lg font-bold mb-2', isDark ? 'text-slate-200' : 'text-slate-900']">{{ load.value.toFixed(2) }}</div>
                         <div :class="['w-full rounded-full h-2 mb-2', isDark ? 'bg-gray-500' : 'bg-gray-200']">
                           <div :class="['h-2 rounded-full transition-all duration-300', getProgressBarColor(getStatusFromValue(load.value, 'load'))]" :style="{ width: `${Math.min(load.value * 33, 100)}%` }" />
                         </div>
@@ -238,8 +257,8 @@ function getBorderColor(status: string) {
               <!-- Memory Details -->
               <template v-if="modalState.type === 'memory'">
                 <div class="space-y-6">
-                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-4 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-4 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-memory" :class="['mr-2', isDark ? 'text-green-400' : 'text-green-900']" />
                       {{ t('home.memory_details.physical_memory') }}
                     </h4>
@@ -251,36 +270,36 @@ function getBorderColor(status: string) {
                         </svg>
                         <div class="absolute inset-0 flex items-center justify-center">
                           <div class="text-center">
-                            <div :class="['text-xl font-bold', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.memory_usage.usage_percent.toFixed(1) }}%</div>
-                            <div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">{{ t('home.memory_details.used') }}</div>
+                            <div :class="['text-xl font-bold', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.memory_usage.usage_percent.toFixed(1) }}%</div>
+                            <div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">{{ t('home.memory_details.used') }}</div>
                           </div>
                         </div>
                       </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4 text-sm">
-                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-600' : 'bg-blue-50']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.total_capacity') }}</div><div :class="['font-semibold', isDark ? 'text-gray-300' : 'text-gray-900']">{{ formatBytes(systemHealth!.memory_usage.total) }}</div></div>
-                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-600' : 'bg-blue-50']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.used') }}</div><div :class="['font-semibold', isDark ? 'text-gray-300' : 'text-gray-600']">{{ formatBytes(systemHealth!.memory_usage.used) }}</div></div>
-                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-600' : 'bg-blue-50']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.available') }}</div><div :class="['font-semibold', isDark ? 'text-gray-300' : 'text-gray-600']">{{ formatBytes(systemHealth!.memory_usage.available) }}</div></div>
-                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-600' : 'bg-blue-50']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.usage') }}</div><div :class="['font-semibold', systemHealth!.memory_usage.usage_percent < 60 ? 'text-green-600' : systemHealth!.memory_usage.usage_percent < 85 ? 'text-yellow-600' : 'text-red-600']">{{ systemHealth!.memory_usage.usage_percent.toFixed(1) }}%</div></div>
+                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-800' : 'bg-blue-50']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.total_capacity') }}</div><div :class="['font-semibold', isDark ? 'text-slate-200' : 'text-slate-900']">{{ formatBytes(systemHealth!.memory_usage.total) }}</div></div>
+                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-800' : 'bg-blue-50']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.used') }}</div><div :class="['font-semibold', isDark ? 'text-slate-300' : 'text-slate-600']">{{ formatBytes(systemHealth!.memory_usage.used) }}</div></div>
+                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-800' : 'bg-blue-50']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.available') }}</div><div :class="['font-semibold', isDark ? 'text-slate-300' : 'text-slate-600']">{{ formatBytes(systemHealth!.memory_usage.available) }}</div></div>
+                      <div :class="['rounded-lg p-3', isDark ? 'bg-slate-800' : 'bg-blue-50']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.usage') }}</div><div :class="['font-semibold', systemHealth!.memory_usage.usage_percent < 60 ? 'text-green-600' : systemHealth!.memory_usage.usage_percent < 85 ? 'text-yellow-600' : 'text-red-600']">{{ systemHealth!.memory_usage.usage_percent.toFixed(1) }}%</div></div>
                     </div>
                   </div>
-                  <div v-if="systemHealth!.memory_usage.swap_total > 0" :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div v-if="systemHealth!.memory_usage.swap_total > 0" :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-3 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-hard-drive" :class="['mr-2', isDark ? 'text-blue-400' : 'text-blue-900']" />
                       {{ t('home.memory_details.swap') }}
                     </h4>
                     <div class="mb-3">
                       <div class="flex justify-between text-sm mb-2">
-                        <span :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.usage') }}</span>
-                        <span :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-700']">{{ (systemHealth!.memory_usage.swap_total > 0 ? (systemHealth!.memory_usage.swap_used / systemHealth!.memory_usage.swap_total) * 100 : 0).toFixed(1) }}%</span>
+                        <span :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.usage') }}</span>
+                        <span :class="['font-medium', isDark ? 'text-slate-300' : 'text-slate-700']">{{ (systemHealth!.memory_usage.swap_total > 0 ? (systemHealth!.memory_usage.swap_used / systemHealth!.memory_usage.swap_total) * 100 : 0).toFixed(1) }}%</span>
                       </div>
                       <div :class="['w-full rounded-full h-3', isDark ? 'bg-gray-500' : 'bg-gray-200']">
                         <div :class="['h-3 rounded-full transition-all duration-300', (() => { const pct = systemHealth!.memory_usage.swap_total > 0 ? (systemHealth!.memory_usage.swap_used / systemHealth!.memory_usage.swap_total) * 100 : 0; return pct < 30 ? 'bg-green-500' : pct < 70 ? 'bg-yellow-500' : 'bg-red-500' })()]" :style="{ width: `${systemHealth!.memory_usage.swap_total > 0 ? (systemHealth!.memory_usage.swap_used / systemHealth!.memory_usage.swap_total) * 100 : 0}%` }" />
                       </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3 text-sm">
-                      <div :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.total_capacity') }}</div><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ formatBytes(systemHealth!.memory_usage.swap_total) }}</div></div>
-                      <div :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']"><div :class="isDark ? 'text-gray-300' : 'text-gray-600'">{{ t('home.memory_details.used') }}</div><div :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ formatBytes(systemHealth!.memory_usage.swap_used) }}</div></div>
+                      <div :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.total_capacity') }}</div><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ formatBytes(systemHealth!.memory_usage.swap_total) }}</div></div>
+                      <div :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']"><div :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ t('home.memory_details.used') }}</div><div :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ formatBytes(systemHealth!.memory_usage.swap_used) }}</div></div>
                     </div>
                   </div>
                 </div>
@@ -289,13 +308,13 @@ function getBorderColor(status: string) {
               <!-- Temperature Details -->
               <template v-if="modalState.type === 'temperature'">
                 <div class="space-y-6">
-                  <div :class="['rounded-lg p-6', isDark ? 'bg-slate-600' : 'bg-blue-50']">
-                    <h4 :class="['font-semibold mb-4 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+                  <div :class="['rounded-lg p-6', isDark ? 'bg-slate-800' : 'bg-blue-50']">
+                    <h4 :class="['font-semibold mb-4 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
                       <font-awesome-icon icon="fa-solid fa-temperature-half" :class="['mr-2', isDark ? 'text-orange-400' : 'text-orange-900']" />
                       {{ t('home.temperature_details.current_temp') }}
                     </h4>
                     <div class="text-center mb-6">
-                      <div :class="['text-5xl font-bold mb-2', isDark ? 'text-gray-300' : 'text-gray-900']">{{ systemHealth!.temperature.toFixed(1) }}<span class="text-3xl">&deg;C</span></div>
+                      <div :class="['text-5xl font-bold mb-2', isDark ? 'text-slate-200' : 'text-slate-900']">{{ systemHealth!.temperature.toFixed(1) }}<span class="text-3xl">&deg;C</span></div>
                       <div :class="['inline-flex items-center space-x-2 text-sm px-4 py-2 rounded-full', getStatusColor(getStatusFromValue(systemHealth!.temperature, 'temperature')).bgColor, getStatusColor(getStatusFromValue(systemHealth!.temperature, 'temperature')).color]">
                         <font-awesome-icon :icon="getStatusFromValue(systemHealth!.temperature, 'temperature') === 'good' ? 'fa-solid fa-circle-check' : getStatusFromValue(systemHealth!.temperature, 'temperature') === 'warning' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-fire'" />
                         <span class="font-medium">{{ getStatusFromValue(systemHealth!.temperature, 'temperature') === 'good' ? t('home.temperature_details.normal_temp') : getStatusFromValue(systemHealth!.temperature, 'temperature') === 'warning' ? t('home.temperature_details.high_temp') : t('home.temperature_details.too_high_temp') }}</span>
@@ -309,16 +328,16 @@ function getBorderColor(status: string) {
                       <div class="flex justify-between mt-2 px-1">
                         <div v-for="v in [0, 25, 45, 70, 100]" :key="v" class="flex flex-col items-center">
                           <div :class="['w-0.5 h-2', isDark ? 'bg-gray-500' : 'bg-gray-400']" />
-                          <span :class="['text-xs mt-1', isDark ? 'text-gray-400' : 'text-gray-600']">{{ v }}&deg;</span>
+                          <span :class="['text-xs mt-1', isDark ? 'text-slate-400' : 'text-slate-600']">{{ v }}&deg;</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-600' : 'bg-blue-50']">
+                  <div :class="['rounded-lg p-4', isDark ? 'bg-slate-800' : 'bg-blue-50']">
                     <div class="grid grid-cols-3 gap-3 text-center text-sm">
-                      <div :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-blue-500 to-green-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-green-400' : 'text-green-600']">{{ t('home.temperature_details.normal') }}</div><div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">0-45&deg;C</div></div>
-                      <div :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-yellow-400' : 'text-yellow-600']">{{ t('home.temperature_details.warn') }}</div><div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">45-70&deg;C</div></div>
-                      <div :class="['rounded-lg p-3 border border-gray-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-orange-500 to-red-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-red-400' : 'text-red-600']">{{ t('home.temperature_details.danger') }}</div><div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">70-100&deg;C</div></div>
+                      <div :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-blue-500 to-green-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-green-400' : 'text-green-600']">{{ t('home.temperature_details.normal') }}</div><div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">0-45&deg;C</div></div>
+                      <div :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-yellow-400' : 'text-yellow-600']">{{ t('home.temperature_details.warn') }}</div><div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">45-70&deg;C</div></div>
+                      <div :class="['rounded-lg p-3 border border-slate-200', isDark ? 'bg-gray-700' : 'bg-white']"><div class="flex items-center justify-center mb-2"><div class="w-8 h-2 rounded-full bg-gradient-to-r from-orange-500 to-red-500" /></div><div :class="['font-bold mb-1', isDark ? 'text-red-400' : 'text-red-600']">{{ t('home.temperature_details.danger') }}</div><div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">70-100&deg;C</div></div>
                     </div>
                   </div>
                 </div>
@@ -332,14 +351,14 @@ function getBorderColor(status: string) {
     <!-- Header -->
     <div class="mb-8">
       <div class="flex items-center justify-between flex-wrap gap-4">
-        <div>
+        <div v-if="!embedded">
           <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('nav.system_health') }}</h1>
-          <p :class="isDark ? 'text-gray-400' : 'text-gray-600'">{{ t('home.system_info.title') }}</p>
+          <p :class="isDark ? 'text-slate-400' : 'text-slate-600'">{{ t('home.system_info.title') }}</p>
         </div>
         <div class="flex items-center space-x-4">
-          <div :class="['rounded-lg shadow-md px-3 py-1 flex items-center', isDark ? 'bg-gray-600' : 'bg-white']">
+          <div class="rounded-lg px-3 py-1 flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             <div :class="['w-3 h-3 rounded-full mr-2', error ? 'bg-red-500' : systemHealth ? 'bg-green-500 animate-pulse' : 'bg-yellow-500']" />
-            <span :class="['text-sm font-medium', isDark ? 'text-white' : 'text-gray-900']">
+            <span :class="['text-sm font-medium', isDark ? 'text-slate-100' : 'text-slate-900']">
               {{ error ? t('home.system_error') : systemHealth ? t('home.system_normal') : t('home.connecting') }}
             </span>
           </div>
@@ -351,7 +370,7 @@ function getBorderColor(status: string) {
             <font-awesome-icon icon="fa-solid fa-rotate" class="text-xs" />
             <span>{{ t('home.update') }}</span>
           </button>
-          <div v-if="lastUpdateTime" :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">
+          <div v-if="lastUpdateTime" :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">
             {{ t('home.last_updated', { time: lastUpdateTime.toLocaleTimeString() }) }}
           </div>
         </div>
@@ -369,21 +388,21 @@ function getBorderColor(status: string) {
     <!-- Health Cards -->
     <div v-if="healthMetrics.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <div v-for="metric in healthMetrics" :key="metric.name"
-        :class="['rounded-lg shadow-md p-6 transition-all duration-300 group border-l-4 relative hover:shadow-lg cursor-pointer hover:scale-105', isDark ? 'bg-gray-600' : 'bg-white']"
+        :class="['rounded-lg p-6 transition-all duration-300 group border-l-4 relative cursor-pointer hover:scale-105 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700']"
         :style="{ borderLeftColor: getBorderColor(metric.status) }"
         @click="handleCardClick(metric.type)"
       >
         <div class="flex items-center justify-between">
           <div class="flex-1">
             <div class="flex items-center space-x-2 mb-1">
-              <p :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ metric.name }}</p>
+              <p :class="['text-sm font-medium', isDark ? 'text-slate-300' : 'text-slate-600']">{{ metric.name }}</p>
               <div :class="['w-2 h-2 rounded-full', getStatusColor(metric.status).dotColor, metric.status === 'good' ? 'animate-pulse' : '']" />
             </div>
-            <p :class="['text-2xl font-bold mb-1', isDark ? 'text-gray-300' : 'text-gray-900']">
+            <p :class="['text-2xl font-bold mb-1', isDark ? 'text-slate-200' : 'text-slate-900']">
               {{ typeof metric.value === 'number' ? metric.value.toFixed(1) : metric.value }}
-              <span :class="['text-lg ml-1', isDark ? 'text-gray-400' : 'text-gray-500']">{{ metric.unit }}</span>
+              <span :class="['text-lg ml-1', isDark ? 'text-slate-400' : 'text-slate-500']">{{ metric.unit }}</span>
             </p>
-            <p v-if="metric.description" :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">{{ metric.description }}</p>
+            <p v-if="metric.description" :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">{{ metric.description }}</p>
             <div class="mt-2 mb-2">
               <div :class="['w-3/4 rounded-full h-1.5', isDark ? 'bg-gray-700' : 'bg-gray-200']">
                 <div :class="['h-1.5 rounded-full transition-all duration-500', getProgressBarColor(metric.status)]" :style="{ width: `${metric.name === t('home.system_temperature') ? Math.min((metric.value / 100) * 100, 100) : metric.value}%` }" />
@@ -402,8 +421,8 @@ function getBorderColor(status: string) {
 
     <!-- System Info -->
     <div v-if="systemHealth" class="space-y-8 mb-8">
-      <div :class="['rounded-lg shadow-md p-6', isDark ? 'bg-gray-600' : 'bg-white']">
-        <h3 :class="['text-lg font-semibold mb-4 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+      <div class="rounded-lg p-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+        <h3 :class="['text-lg font-semibold mb-4 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
           <font-awesome-icon icon="fa-solid fa-server" class="mr-2 text-blue-600" />
           {{ t('home.system_info.title') }}
         </h3>
@@ -423,17 +442,17 @@ function getBorderColor(status: string) {
 
     <!-- Network Stats -->
     <div v-if="systemHealth" class="space-y-8 mb-8">
-      <div :class="['rounded-lg shadow-md p-6', isDark ? 'bg-gray-600' : 'bg-white']">
-        <h3 :class="['text-lg font-semibold mb-4 flex items-center', isDark ? 'text-gray-300' : 'text-gray-900']">
+      <div class="rounded-lg p-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+        <h3 :class="['text-lg font-semibold mb-4 flex items-center', isDark ? 'text-slate-200' : 'text-slate-900']">
           <font-awesome-icon icon="fa-solid fa-wifi" class="mr-2 text-blue-600" />
           {{ t('home.network_interface_status') }}
         </h3>
         <div class="space-y-4">
-          <div v-for="iface in networkInterfaces" :key="iface.key" class="border border-gray-200 rounded-lg p-4">
+          <div v-for="iface in networkInterfaces" :key="iface.key" class="border border-slate-200 rounded-lg p-4">
             <div class="flex items-center justify-between mb-3">
               <div class="flex items-center space-x-2">
                 <font-awesome-icon :icon="iface.icon" :class="iface.color" />
-                <span :class="['font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ iface.name }}</span>
+                <span :class="['font-medium', isDark ? 'text-slate-200' : 'text-slate-900']">{{ iface.name }}</span>
                 <span :class="['text-sm', isDark ? 'text-gray-300' : 'text-gray-500']">({{ (systemHealth.network_stats as any)[iface.key].interface }})</span>
               </div>
               <font-awesome-icon :icon="(systemHealth.network_stats as any)[iface.key].errors_received > 0 || (systemHealth.network_stats as any)[iface.key].errors_transmitted > 0 ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check'" :class="(systemHealth.network_stats as any)[iface.key].errors_received > 0 || (systemHealth.network_stats as any)[iface.key].errors_transmitted > 0 ? 'text-yellow-500' : 'text-green-500'" />
@@ -442,15 +461,15 @@ function getBorderColor(status: string) {
               <div>
                 <div :class="isDark ? 'text-white' : 'text-gray-600'">{{ t('home.received') }}</div>
                 <div :class="['font-medium', isDark ? 'text-white' : 'text-gray-600']">{{ formatBytes((systemHealth.network_stats as any)[iface.key].bytes_received) }}</div>
-                <div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">{{ (systemHealth.network_stats as any)[iface.key].packets_received.toLocaleString() }} {{ t('home.packets') }}</div>
+                <div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">{{ (systemHealth.network_stats as any)[iface.key].packets_received.toLocaleString() }} {{ t('home.packets') }}</div>
               </div>
               <div>
                 <div :class="isDark ? 'text-white' : 'text-gray-600'">{{ t('home.transmitted') }}</div>
                 <div :class="['font-medium', isDark ? 'text-white' : 'text-gray-600']">{{ formatBytes((systemHealth.network_stats as any)[iface.key].bytes_transmitted) }}</div>
-                <div :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">{{ (systemHealth.network_stats as any)[iface.key].packets_transmitted.toLocaleString() }} {{ t('home.packets') }}</div>
+                <div :class="['text-xs', isDark ? 'text-slate-400' : 'text-slate-500']">{{ (systemHealth.network_stats as any)[iface.key].packets_transmitted.toLocaleString() }} {{ t('home.packets') }}</div>
               </div>
             </div>
-            <div v-if="(systemHealth.network_stats as any)[iface.key].errors_received > 0 || (systemHealth.network_stats as any)[iface.key].errors_transmitted > 0" class="mt-2 pt-2 border-t border-gray-200">
+            <div v-if="(systemHealth.network_stats as any)[iface.key].errors_received > 0 || (systemHealth.network_stats as any)[iface.key].errors_transmitted > 0" class="mt-2 pt-2 border-t border-slate-200">
               <div class="text-sm text-yellow-600">{{ t('home.errors', { received: (systemHealth.network_stats as any)[iface.key].errors_received, transmitted: (systemHealth.network_stats as any)[iface.key].errors_transmitted }) }}</div>
             </div>
           </div>

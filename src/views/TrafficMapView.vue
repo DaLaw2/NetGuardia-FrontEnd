@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useThemeStore } from '@/stores/theme'
 import { useFlowData, type FlowEntry } from '@/composables/useFlowData'
+import { formatBytes } from '@/utils/formatters'
 import 'maplibre-gl/dist/maplibre-gl.css'
+
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 interface MapPoint {
   id: string
@@ -27,13 +30,6 @@ const INITIAL_MAP_CONFIG = {
   renderWorldCopies: false,
 }
 
-const formatBytes = (bytes: number): string => {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  if (bytes < 1024) return `${bytes} B`
-  let i = 0; let value = bytes
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value.toFixed(2)} ${units[i]}`
-}
 
 const TIME_RANGES = ['1min', '10min', '1hour']
 const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 }
@@ -202,50 +198,44 @@ function handleRefresh() {
   lastUpdateTime.value = new Date()
 }
 
-const statsCards = computed(() => [
-  { title: t('traffic_map.total_traffic'), value: stats.value.totalBytes, icon: 'fa-solid fa-network-wired', color: 'bg-blue-500' },
-  { title: t('traffic_map.total_packets'), value: stats.value.totalPackets, icon: 'fa-solid fa-layer-group', color: 'bg-green-500' },
-  { title: t('traffic_map.unique_ips'), value: stats.value.uniqueIPs, icon: 'fa-solid fa-globe', color: 'bg-purple-500' },
-  { title: t('traffic_map.regions'), value: stats.value.uniqueRegions, icon: 'fa-solid fa-map-location-dot', color: 'bg-orange-500' },
-])
 </script>
 
 <template>
   <div>
-    <!-- Header -->
-    <div class="mb-8">
+    <!-- Header (hidden when embedded in MapView) -->
+    <div v-if="!embedded" class="mb-8">
       <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('traffic_map.title') }}</h1>
-      <p :class="isDark ? 'text-gray-400' : 'text-gray-600'">{{ t('traffic_map.subtitle') }}</p>
+      <p class="text-slate-500 dark:text-slate-400">{{ t('traffic_map.subtitle') }}</p>
     </div>
 
     <!-- Control Panel -->
-    <div :class="['rounded-lg shadow-md p-4 mb-6', isDark ? 'bg-gray-600' : 'bg-white']">
+    <div class="ng-card p-4 mb-6">
       <div class="flex flex-wrap items-center gap-4">
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('traffic_map.ip_version') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('traffic_map.ip_version') }}</span>
           <div class="flex space-x-1">
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="isIPv6 = false">IPv4</button>
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="isIPv6 = true">IPv6</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="isIPv6 = false">IPv4</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="isIPv6 = true">IPv6</button>
           </div>
         </div>
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('traffic_map.direction') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('traffic_map.direction') }}</span>
           <div class="flex space-x-1">
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === 'ingress' ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="direction = 'ingress'">Ingress</button>
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === 'egress' ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="direction = 'egress'">Egress</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === 'ingress' ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="direction = 'ingress'">Ingress</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === 'egress' ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="direction = 'egress'">Egress</button>
           </div>
         </div>
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('traffic_map.traffic_type') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('traffic_map.traffic_type') }}</span>
           <div class="flex space-x-1">
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === 'source' ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="trafficType = 'source'">Source</button>
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === 'destination' ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="trafficType = 'destination'">Destination</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === 'source' ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="trafficType = 'source'">Source</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === 'destination' ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="trafficType = 'destination'">Destination</button>
           </div>
         </div>
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('traffic_map.time') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('traffic_map.time') }}</span>
           <div class="flex space-x-1">
-            <button v-for="range in TIME_RANGES" :key="range" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', timeRange === range ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="timeRange = range">{{ range }}</button>
+            <button v-for="range in TIME_RANGES" :key="range" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', timeRange === range ? 'ng-btn ng-btn-primary' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="timeRange = range">{{ range }}</button>
           </div>
         </div>
         <div class="flex items-center space-x-2 ml-auto">
@@ -253,10 +243,10 @@ const statsCards = computed(() => [
             <font-awesome-icon :icon="isPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause'" class="mr-1" />
             {{ isPaused ? t('traffic_map.resume') : t('traffic_map.pause') }}
           </button>
-          <button class="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" @click="handleRefresh">
+          <button class="ng-btn ng-btn-primary px-3 py-1 rounded-md text-sm font-medium transition-colors" @click="handleRefresh">
             <font-awesome-icon icon="fa-solid fa-rotate" class="mr-1" /> Refresh
           </button>
-          <div v-if="lastUpdateTime" :class="['text-xs', isDark ? 'text-gray-400' : 'text-gray-500']">
+          <div v-if="lastUpdateTime" class="text-xs text-slate-500">
             {{ t('traffic_map.last_update', { time: lastUpdateTime.toLocaleTimeString() }) }}
           </div>
         </div>
@@ -265,21 +255,26 @@ const statsCards = computed(() => [
 
     <!-- Stats -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-      <div v-for="card in statsCards" :key="card.title" :class="['rounded-lg shadow-md p-6', isDark ? 'bg-gray-600' : 'bg-white']">
-        <div class="flex items-center justify-between">
-          <div>
-            <p :class="['text-sm font-medium mb-1', isDark ? 'text-gray-400' : 'text-gray-600']">{{ card.title }}</p>
-            <p :class="['text-2xl font-bold', isDark ? 'text-white' : 'text-gray-900']">{{ card.value }}</p>
-          </div>
-          <div :class="[card.color, 'p-3 rounded-lg']">
-            <font-awesome-icon :icon="card.icon" class="text-white text-xl" />
-          </div>
-        </div>
+      <div class="ng-card p-4">
+        <p class="text-[11px] text-slate-500 mb-0.5">{{ t('traffic_map.total_traffic') }}</p>
+        <p class="ng-data text-base font-semibold text-slate-800 dark:text-slate-200">{{ stats.totalBytes }}</p>
+      </div>
+      <div class="ng-card p-4">
+        <p class="text-[11px] text-slate-500 mb-0.5">{{ t('traffic_map.total_packets') }}</p>
+        <p class="ng-data text-base font-semibold text-slate-800 dark:text-slate-200">{{ stats.totalPackets }}</p>
+      </div>
+      <div class="ng-card p-4">
+        <p class="text-[11px] text-slate-500 mb-0.5">{{ t('traffic_map.unique_ips') }}</p>
+        <p class="ng-data text-base font-semibold text-slate-800 dark:text-slate-200">{{ stats.uniqueIPs }}</p>
+      </div>
+      <div class="ng-card p-4">
+        <p class="text-[11px] text-slate-500 mb-0.5">{{ t('traffic_map.regions') }}</p>
+        <p class="ng-data text-base font-semibold text-slate-800 dark:text-slate-200">{{ stats.uniqueRegions }}</p>
       </div>
     </div>
 
     <!-- Map -->
-    <div :class="['rounded-lg shadow-md overflow-hidden', isDark ? 'bg-gray-600' : 'bg-white']">
+    <div class="ng-card overflow-hidden">
       <div ref="mapContainer" class="w-full rounded-lg" style="min-height: 500px" />
     </div>
   </div>

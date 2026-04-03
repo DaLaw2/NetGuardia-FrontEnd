@@ -81,6 +81,7 @@ async function loadData() {
     }
   } catch (err) {
     console.error('Failed to load protocol filter data:', err)
+    toastStore.error(t('protocol_filter.load_failed'))
   } finally {
     isLoading.value = false
   }

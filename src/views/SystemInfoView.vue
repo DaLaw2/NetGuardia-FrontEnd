@@ -11,6 +11,8 @@ interface XdpMode {
   egress_mode: string
 }
 
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const { t } = useI18n()
 const { get } = useApi()
 
@@ -37,7 +39,7 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-4">
-    <div>
+    <div v-if="!embedded">
       <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('system_info.title') }}</h1>
       <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('system_info.subtitle') }}</p>
     </div>
@@ -45,7 +47,7 @@ onMounted(async () => {
     <Skeleton v-if="isLoading" type="table" :columns="2" :rows="3" />
 
     <div v-else class="space-y-4">
-      <!-- XDP Mode -->
+      <!-- Engine Mode -->
       <div class="ng-card">
         <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800/50 flex items-center gap-2">
           <font-awesome-icon icon="fa-solid fa-microchip" class="text-xs text-blue-500" />
@@ -55,13 +57,13 @@ onMounted(async () => {
           <div class="px-4 py-3 flex items-center justify-between">
             <span class="text-sm text-slate-500 dark:text-slate-400">Ingress</span>
             <span :class="['font-mono text-sm px-2 py-0.5 rounded', xdpMode?.ingress_mode === 'drv' ? 'bg-emerald-500/10 text-emerald-500/60' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400']">
-              {{ xdpMode?.ingress_mode || '\u2014' }}
+              {{ xdpMode?.ingress_mode === 'drv' ? 'Native' : xdpMode?.ingress_mode === 'skb' ? 'Compatible' : xdpMode?.ingress_mode || '\u2014' }}
             </span>
           </div>
           <div class="px-4 py-3 flex items-center justify-between">
             <span class="text-sm text-slate-500 dark:text-slate-400">Egress</span>
             <span :class="['font-mono text-sm px-2 py-0.5 rounded', xdpMode?.egress_mode === 'drv' ? 'bg-emerald-500/10 text-emerald-500/60' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400']">
-              {{ xdpMode?.egress_mode || '\u2014' }}
+              {{ xdpMode?.egress_mode === 'drv' ? 'Native' : xdpMode?.egress_mode === 'skb' ? 'Compatible' : xdpMode?.egress_mode || '\u2014' }}
             </span>
           </div>
         </div>

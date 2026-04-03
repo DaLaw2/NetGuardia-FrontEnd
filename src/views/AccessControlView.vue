@@ -205,7 +205,7 @@ onMounted(() => {
           { title: t('access_control.specific_port_rules'), value: stats.specificPortEntries, icon: 'fa-solid fa-check', color: 'bg-orange-500' },
         ]"
         :key="idx"
-        class="rounded-lg shadow-md p-6 bg-white dark:bg-gray-600"
+        class="ng-card p-5"
       >
         <div class="flex items-center justify-between">
           <div>
@@ -220,7 +220,7 @@ onMounted(() => {
     </div>
 
     <!-- Control Panel -->
-    <div class="rounded-lg shadow-md p-6 mb-6 bg-white dark:bg-gray-600">
+    <div class="ng-card p-5 mb-6">
       <div class="flex flex-wrap items-center gap-4">
         <!-- Search -->
         <div class="flex-1 min-w-64">
@@ -230,7 +230,7 @@ onMounted(() => {
               type="text"
               v-model="searchTerm"
               :placeholder="t('access_control.search_ip')"
-              class="w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-300 placeholder-gray-400"
+              class="w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ng-input"
             />
           </div>
         </div>
@@ -240,11 +240,11 @@ onMounted(() => {
           <span class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ t('access_control.ip_version') }}</span>
           <div class="flex space-x-1">
             <button
-              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-650']"
+              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600']"
               @click="handleIPVersionChange(false)"
             >IPv4</button>
             <button
-              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-650']"
+              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600']"
               @click="handleIPVersionChange(true)"
             >IPv6</button>
           </div>
@@ -255,14 +255,14 @@ onMounted(() => {
           <span class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ t('access_control.list_type') }}</span>
           <div class="flex space-x-1">
             <button
-              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors border', listType === 'black_list' ? 'bg-red-500/10 text-red-500 border-red-500' : 'border-transparent bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-650']"
+              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors border', listType === 'black_list' ? 'bg-red-500/10 text-red-500 border-red-500' : 'border-transparent bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600']"
               @click="handleListTypeChange('black_list')"
             >
               <font-awesome-icon icon="fa-solid fa-ban" class="mr-1" />
               Blacklist
             </button>
             <button
-              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors border', listType === 'white_list' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500' : 'border-transparent bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-650']"
+              :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors border', listType === 'white_list' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500' : 'border-transparent bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600']"
               @click="handleListTypeChange('white_list')"
             >
               <font-awesome-icon icon="fa-solid fa-circle-check" class="mr-1" />
@@ -274,7 +274,7 @@ onMounted(() => {
         <!-- Actions -->
         <div class="flex items-center space-x-2 ml-auto">
           <button
-            class="px-3 py-1 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-650"
+            class="px-3 py-1 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
             @click="handleRefresh"
           >
             <font-awesome-icon icon="fa-solid fa-rotate-right" class="text-xs" />
@@ -292,7 +292,7 @@ onMounted(() => {
     </div>
 
     <!-- Data Table -->
-    <div class="rounded-lg shadow-md overflow-hidden bg-white dark:bg-gray-600">
+    <div class="ng-card overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div class="flex justify-between items-center">
           <h2 class="text-xl font-semibold flex items-center text-gray-900 dark:text-gray-300">
@@ -327,18 +327,18 @@ onMounted(() => {
 
       <div v-else class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-          <thead class="bg-gray-50 dark:bg-gray-700">
+          <thead class="bg-slate-50 dark:bg-slate-800">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">IP Address</th>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Port</th>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Action</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_ip') }}</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_port') }}</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_action') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y bg-white dark:bg-gray-600 divide-gray-200 dark:divide-gray-700">
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
             <tr
               v-for="({ ip, port }, index) in flatData"
               :key="`${ip}-${port}-${index}`"
-              :class="['transition-colors hover:bg-gray-50 dark:hover:bg-gray-700', listType === 'black_list' ? 'border-l-2 border-red-500/50' : 'border-l-2 border-emerald-500/50']"
+              :class="['transition-colors hover:bg-slate-50 dark:hover:bg-slate-800', listType === 'black_list' ? 'border-l-2 border-red-500/50' : 'border-l-2 border-emerald-500/50']"
             >
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-300">{{ ip }}</td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-300">
@@ -350,6 +350,7 @@ onMounted(() => {
                 <button
                   class="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors flex items-center space-x-1"
                   @click="handleDeleteClick(ip, port)"
+                  :aria-label="t('access_control.delete_rule', 'Delete rule')"
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
                 </button>
@@ -369,7 +370,7 @@ onMounted(() => {
             type="text"
             v-model="newIp"
             :placeholder="isIPv6 ? '2001:db8::' : '192.168.1.1'"
-            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-300 placeholder-gray-400"
+            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 ng-input"
           />
         </div>
 
@@ -382,7 +383,7 @@ onMounted(() => {
               @change="handleBlockAllPortsChange"
               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
             />
-            <label for="block-all-ports" class="text-sm font-medium text-gray-700 dark:text-gray-300">Block All Ports</label>
+            <label for="block-all-ports" class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('access_control.block_all_ports') }}</label>
           </div>
         </div>
 
@@ -394,7 +395,7 @@ onMounted(() => {
             @input="newPort = ($event.target as HTMLInputElement).value"
             placeholder="80"
             :disabled="blockAllPorts"
-            :class="['w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500', blockAllPorts ? 'bg-gray-100 dark:bg-gray-600 text-gray-500 border-gray-300 dark:border-gray-600' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-300']"
+            :class="['w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500', blockAllPorts ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-300']"
           />
           <p v-if="blockAllPorts" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('access_control.block_all_ports_desc') }}</p>
         </div>
@@ -413,10 +414,10 @@ onMounted(() => {
         </div>
 
         <div class="flex justify-end space-x-3 pt-2">
-          <button @click="handleModalClose" class="px-4 py-2 rounded-lg transition-colors text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
+          <button @click="handleModalClose" class="px-4 py-2 rounded-lg transition-colors ng-btn-ghost border border-slate-200 dark:border-slate-700">
             {{ t('access_control.cancel') }}
           </button>
-          <button @click="handleAddItemSubmit" :disabled="isSubmitting" :class="['px-4 py-2 rounded-lg transition-colors', isSubmitting ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700']">
+          <button @click="handleAddItemSubmit" :disabled="isSubmitting" :class="['px-4 py-2 rounded-lg transition-colors', isSubmitting ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700']">
             {{ t('access_control.add') }}
           </button>
         </div>
@@ -433,7 +434,7 @@ onMounted(() => {
 
         <p class="text-gray-700 dark:text-gray-300">{{ t('access_control.confirm_delete_msg') }}</p>
 
-        <div v-if="itemToDelete" class="border rounded-lg p-4 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
+        <div v-if="itemToDelete" class="border rounded-lg p-4 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
           <div class="space-y-2">
             <div class="flex justify-between">
               <span class="font-medium text-gray-700 dark:text-gray-400">{{ t('access_control.col_ip') }}:</span>
@@ -462,10 +463,10 @@ onMounted(() => {
         </div>
 
         <div class="flex justify-end space-x-3 pt-2">
-          <button @click="handleDeleteCancel" class="px-4 py-2 rounded-lg transition-colors text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
+          <button @click="handleDeleteCancel" class="px-4 py-2 rounded-lg transition-colors ng-btn-ghost border border-slate-200 dark:border-slate-700">
             {{ t('access_control.cancel') }}
           </button>
-          <button @click="handleDeleteConfirm" :disabled="isSubmitting" :class="['px-4 py-2 rounded-lg transition-colors', isSubmitting ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700']">
+          <button @click="handleDeleteConfirm" :disabled="isSubmitting" :class="['px-4 py-2 rounded-lg transition-colors', isSubmitting ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700']">
             {{ t('access_control.delete') }}
           </button>
         </div>

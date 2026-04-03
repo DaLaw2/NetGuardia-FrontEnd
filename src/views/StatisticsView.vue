@@ -7,6 +7,7 @@ import { useThemeStore } from '@/stores/theme'
 import { useWebSocketStore } from '@/stores/websocket'
 import { useFlowData, type FlowEntry } from '@/composables/useFlowData'
 import { getIPLabel, getIPLabelColor } from '@/utils/network'
+import { formatBytes } from '@/utils/formatters'
 
 const TRAFFIC_TYPES = ['source', 'destination']
 const DIRECTIONS = ['ingress', 'egress']
@@ -25,13 +26,6 @@ const formatTimestamp = (timestamp: number | string, bootTime: number | null): s
 
 const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 }
 
-const formatBytes = (bytes: number): string => {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  if (bytes < 1024) return `${bytes} B`
-  let i = 0; let value = bytes
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value.toFixed(2)} ${units[i]}`
-}
 
 const getIPSortValue = (ip: string, isIPv6: boolean): any => {
   if (isIPv6) {
@@ -167,9 +161,9 @@ const statsOverview = computed(() => {
     }),
   ).size
   return [
-    { title: t('statistics.total_traffic'), value: formatBytes(totalBytes), icon: 'fa-solid fa-network-wired', color: 'bg-blue-500' },
-    { title: t('statistics.total_packets'), value: totalPackets.toLocaleString(), icon: 'fa-solid fa-chart-bar', color: 'bg-green-500' },
-    { title: t('statistics.unique_ips'), value: uniqueIPs.toLocaleString(), icon: 'fa-solid fa-globe', color: 'bg-purple-500' },
+    { title: t('statistics.total_traffic'), value: formatBytes(totalBytes) },
+    { title: t('statistics.total_packets'), value: totalPackets.toLocaleString() },
+    { title: t('statistics.unique_ips'), value: uniqueIPs.toLocaleString() },
   ]
 })
 
@@ -192,17 +186,17 @@ const columns = computed(() => [
     <!-- Page Title -->
     <div class="mb-8">
       <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('statistics.title') }}</h1>
-      <p :class="isDark ? 'text-gray-400' : 'text-gray-600'">{{ t('statistics.subtitle') }}</p>
+      <p class="text-slate-500 dark:text-slate-400">{{ t('statistics.subtitle') }}</p>
     </div>
 
     <!-- Control Panel -->
-    <div :class="['rounded-lg shadow-md p-6 mb-6 space-y-4', isDark ? 'bg-gray-600' : 'bg-white']">
+    <div class="ng-card p-6 mb-6 space-y-4">
       <!-- Update Control -->
-      <div :class="['flex flex-wrap items-center gap-4 p-3 rounded-lg', isDark ? 'bg-gray-700' : 'bg-gray-50']">
+      <div :class="['flex flex-wrap items-center gap-4 p-3 rounded-lg', isDark ? 'bg-slate-800' : 'bg-slate-50']">
         <div class="flex items-center space-x-2">
-          <font-awesome-icon icon="fa-solid fa-clock" :class="isDark ? 'text-gray-400' : 'text-gray-500'" />
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('statistics.update_interval') }}</span>
-          <select :value="updateInterval" @change="handleSetUpdateInterval(Number(($event.target as HTMLSelectElement).value))" :class="['px-3 py-1 border rounded-md text-sm focus:outline-none focus:border-blue-500', isDark ? 'bg-gray-600 border-gray-500 text-gray-300' : 'bg-white border-gray-300 text-gray-700']">
+          <font-awesome-icon icon="fa-solid fa-clock" class="text-slate-500 dark:text-slate-400" />
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('statistics.update_interval') }}</span>
+          <select :value="updateInterval" @change="handleSetUpdateInterval(Number(($event.target as HTMLSelectElement).value))" :class="['px-3 py-1 border rounded-md text-sm focus:outline-none focus:border-blue-500', isDark ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-white border-slate-300 text-slate-700']">
             <option v-for="interval in UPDATE_INTERVALS" :key="interval.value" :value="interval.value">{{ interval.label }}</option>
           </select>
         </div>
@@ -214,7 +208,7 @@ const columns = computed(() => [
           <font-awesome-icon icon="fa-solid fa-rotate" class="text-xs" />
           <span>{{ t('statistics.update') }}</span>
         </button>
-        <div v-if="lastUpdateTime" :class="['text-xs ml-auto', isDark ? 'text-gray-400' : 'text-gray-500']">
+        <div v-if="lastUpdateTime" class="text-xs ml-auto text-slate-500 dark:text-slate-400">
           {{ t('statistics.last_update', { time: lastUpdateTime.toLocaleTimeString() }) }}
         </div>
       </div>
@@ -223,37 +217,37 @@ const columns = computed(() => [
         <!-- Search -->
         <div class="flex-1 min-w-64">
           <div class="relative">
-            <font-awesome-icon icon="fa-solid fa-magnifying-glass" :class="['absolute left-2.5 top-1/2 transform -translate-y-1/2 text-sm', isDark ? 'text-gray-400' : 'text-gray-400']" />
-            <input v-model="searchTerm" type="text" :placeholder="t('statistics.search_ip')" :class="['w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500', isDark ? 'bg-gray-700 border-gray-500 text-gray-300 placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400']" />
+            <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-sm text-slate-500 dark:text-slate-400" />
+            <input v-model="searchTerm" type="text" :placeholder="t('statistics.search_ip')" :class="['w-full pl-8 pr-3 py-1 text-sm border rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500', isDark ? 'bg-slate-800 border-slate-600 text-slate-300 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400']" />
           </div>
         </div>
         <!-- IP Version -->
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('statistics.ip_version') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('statistics.ip_version') }}</span>
           <div class="flex space-x-1">
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="isIPv6 = false">IPv4</button>
-            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="isIPv6 = true">IPv6</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', !isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="isIPv6 = false">IPv4</button>
+            <button :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', isIPv6 ? 'bg-blue-600 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="isIPv6 = true">IPv6</button>
           </div>
         </div>
         <!-- Direction -->
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('statistics.direction') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('statistics.direction') }}</span>
           <div class="flex space-x-1">
-            <button v-for="dir in DIRECTIONS" :key="dir" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === dir ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="direction = dir">{{ dir.charAt(0).toUpperCase() + dir.slice(1) }}</button>
+            <button v-for="dir in DIRECTIONS" :key="dir" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', direction === dir ? 'bg-blue-600 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="direction = dir">{{ dir.charAt(0).toUpperCase() + dir.slice(1) }}</button>
           </div>
         </div>
         <!-- Traffic Type -->
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('statistics.traffic_type') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('statistics.traffic_type') }}</span>
           <div class="flex space-x-1">
-            <button v-for="tt in TRAFFIC_TYPES" :key="tt" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === tt ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="trafficType = tt">{{ tt.charAt(0).toUpperCase() + tt.slice(1) }}</button>
+            <button v-for="tt in TRAFFIC_TYPES" :key="tt" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', trafficType === tt ? 'bg-blue-600 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="trafficType = tt">{{ tt.charAt(0).toUpperCase() + tt.slice(1) }}</button>
           </div>
         </div>
         <!-- Time Range -->
         <div class="flex items-center space-x-2">
-          <span :class="['text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-600']">{{ t('statistics.time') }}</span>
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ t('statistics.time') }}</span>
           <div class="flex space-x-1">
-            <button v-for="range in TIME_RANGES" :key="range" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', timeRange === range ? 'bg-blue-600 text-white' : isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200']" @click="timeRange = range">{{ range }}</button>
+            <button v-for="range in TIME_RANGES" :key="range" :class="['px-3 py-1 rounded-lg text-sm font-medium transition-colors', timeRange === range ? 'bg-blue-600 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']" @click="timeRange = range">{{ range }}</button>
           </div>
         </div>
       </div>
@@ -261,15 +255,10 @@ const columns = computed(() => [
 
     <!-- Stats Overview -->
     <div v-if="statsOverview" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-      <div v-for="stat in statsOverview" :key="stat.title" :class="['rounded-lg shadow-md p-6', isDark ? 'bg-gray-600' : 'bg-white']">
-        <div class="flex items-center justify-between">
-          <div>
-            <p :class="['text-sm font-medium mb-1', isDark ? 'text-gray-400' : 'text-gray-600']">{{ stat.title }}</p>
-            <p :class="['text-2xl font-bold', isDark ? 'text-white' : 'text-gray-900']">{{ stat.value }}</p>
-          </div>
-          <div :class="[stat.color, 'p-3 rounded-lg']">
-            <font-awesome-icon :icon="stat.icon" class="text-white text-xl" />
-          </div>
+      <div v-for="stat in statsOverview" :key="stat.title" class="ng-card p-6">
+        <div>
+          <p class="text-sm font-medium mb-1 text-slate-500 dark:text-slate-400">{{ stat.title }}</p>
+          <p class="text-2xl font-bold text-slate-800 dark:text-slate-200">{{ stat.value }}</p>
         </div>
       </div>
     </div>
@@ -277,25 +266,25 @@ const columns = computed(() => [
     <!-- Data Table -->
     <div class="mb-8">
       <!-- No Data -->
-      <div v-if="sortedData === null || sortedData.length === 0" :class="['rounded-lg shadow-md p-12 text-center', isDark ? 'bg-gray-600' : 'bg-white']">
-        <font-awesome-icon icon="fa-solid fa-circle-info" :class="['text-6xl mb-4', isDark ? 'text-gray-500' : 'text-gray-300']" />
+      <div v-if="sortedData === null || sortedData.length === 0" class="ng-card p-12 text-center">
+        <font-awesome-icon icon="fa-solid fa-circle-info" class="text-6xl mb-4 text-slate-300 dark:text-slate-500" />
         <template v-if="isSearchFiltered">
-          <h3 :class="['text-xl font-semibold mb-2', isDark ? 'text-gray-300' : 'text-gray-700']">{{ t('statistics.no_match') }}</h3>
-          <p :class="isDark ? 'text-gray-400' : 'text-gray-500'">{{ t('statistics.no_match_desc') }}</p>
+          <h3 class="text-xl font-semibold mb-2 text-slate-800 dark:text-slate-200">{{ t('statistics.no_match') }}</h3>
+          <p class="text-slate-500 dark:text-slate-400">{{ t('statistics.no_match_desc') }}</p>
         </template>
         <template v-else>
-          <h3 :class="['text-xl font-semibold mb-2', isDark ? 'text-gray-300' : 'text-gray-700']">{{ t('statistics.no_data') }}</h3>
-          <p :class="isDark ? 'text-gray-400' : 'text-gray-500'">{{ t('statistics.no_data_desc') }}</p>
+          <h3 class="text-xl font-semibold mb-2 text-slate-800 dark:text-slate-200">{{ t('statistics.no_data') }}</h3>
+          <p class="text-slate-500 dark:text-slate-400">{{ t('statistics.no_data_desc') }}</p>
         </template>
       </div>
 
       <!-- Table -->
-      <div v-else :class="['rounded-lg shadow-md overflow-hidden', isDark ? 'bg-gray-600' : 'bg-white']">
+      <div v-else class="ng-card overflow-hidden">
         <div class="max-h-[600px] overflow-y-auto">
           <table :class="['min-w-full divide-y', isDark ? 'divide-gray-700' : 'divide-gray-200']">
-            <thead :class="['sticky top-0 z-10', isDark ? 'bg-gray-700' : 'bg-gray-50']">
+            <thead :class="['sticky top-0 z-10', isDark ? 'bg-slate-800' : 'bg-slate-50']">
               <tr>
-                <th v-for="col in columns" :key="col.key" @click="handleSort(col.key)" :class="['px-4 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors', sortConfig.key === col.key ? (isDark ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-gray-500') : (isDark ? 'text-gray-400 hover:bg-gray-700' : 'text-gray-500 hover:bg-gray-100')]">
+                <th v-for="col in columns" :key="col.key" @click="handleSort(col.key)" :class="['px-4 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors', sortConfig.key === col.key ? (isDark ? 'bg-blue-900/30 text-blue-300' : 'bg-blue-50 text-gray-500') : (isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100')]">
                   <div class="flex items-center space-x-1">
                     <span>{{ col.label }}</span>
                     <font-awesome-icon :icon="sortConfig.key === col.key ? (sortConfig.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down') : 'fa-solid fa-sort'" class="text-xs" />
@@ -303,9 +292,9 @@ const columns = computed(() => [
                 </th>
               </tr>
             </thead>
-            <tbody :class="['divide-y', isDark ? 'bg-gray-600 divide-gray-700' : 'bg-white divide-gray-200']">
-              <tr v-for="(row, index) in sortedData" :key="`${row.ip}-${index}`" :class="['transition-colors', isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-50']">
-                <td :class="['px-4 py-3 whitespace-nowrap text-sm font-medium', isDark ? 'text-gray-300' : 'text-gray-900']">{{ row.ip }}</td>
+            <tbody :class="['divide-y', isDark ? 'divide-slate-700' : 'divide-slate-200']">
+              <tr v-for="(row, index) in sortedData" :key="`${row.ip}-${index}`" :class="['transition-colors', isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-50']">
+                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-800 dark:text-slate-200">{{ row.ip }}</td>
                 <td class="px-4 py-3 text-sm">
                   <template v-if="row.geo?.country_code">
                     <span :class="['text-sm px-2 py-0.5 rounded font-medium', isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700']">
@@ -321,15 +310,15 @@ const columns = computed(() => [
                     <span :class="['text-sm px-2 py-0.5 rounded font-medium', isDark ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700']">Unknown</span>
                   </template>
                 </td>
-                <td :class="['px-4 py-3 whitespace-nowrap text-sm', isDark ? 'text-gray-300' : 'text-gray-900']">{{ formatBytes(row.bytes) }}</td>
-                <td :class="['px-4 py-3 whitespace-nowrap text-sm', isDark ? 'text-gray-300' : 'text-gray-900']">{{ row.packets.toLocaleString() }}</td>
-                <td :class="['px-4 py-3 whitespace-nowrap text-sm', isDark ? 'text-gray-400' : 'text-gray-500']">{{ formatTimestamp(row.last_seen, wsStore.bootTime) }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-800 dark:text-slate-200">{{ formatBytes(row.bytes) }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-800 dark:text-slate-200">{{ row.packets.toLocaleString() }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">{{ formatTimestamp(row.last_seen, wsStore.bootTime) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div v-if="sortedData.length > 0" :class="['px-4 py-2 border-t', isDark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200']">
-          <div :class="['flex justify-between items-center text-sm', isDark ? 'text-gray-400' : 'text-gray-600']">
+        <div v-if="sortedData.length > 0" :class="['px-4 py-2 border-t', isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200']">
+          <div class="flex justify-between items-center text-sm text-slate-500 dark:text-slate-400">
             <span>{{ t('statistics.showing_records', { count: sortedData.length }) }}</span>
           </div>
         </div>

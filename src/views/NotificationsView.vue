@@ -40,7 +40,7 @@ onMounted(async () => {
 
 async function handleSave() {
   if (!botToken.value.trim() || !chatId.value.trim()) {
-    toast.error('Both Bot Token and Chat ID are required')
+    toast.error(t('notifications.both_required'))
     return
   }
   saving.value = true
@@ -111,11 +111,11 @@ async function handleTest() {
 
             <div class="space-y-0 divide-y divide-slate-200 dark:divide-slate-700 border-t border-slate-200 dark:border-slate-700">
               <div v-if="config?.bot_token_redacted" class="py-3 flex items-center justify-between">
-                <span class="text-sm text-slate-500 dark:text-slate-400">Bot Token</span>
+                <span class="text-sm text-slate-500 dark:text-slate-400">{{ t('notifications.bot_token_label') }}</span>
                 <span class="font-mono text-sm text-slate-600 dark:text-slate-300">{{ config.bot_token_redacted }}</span>
               </div>
               <div v-if="config?.chat_id" class="py-3 flex items-center justify-between">
-                <span class="text-sm text-slate-500 dark:text-slate-400">Chat ID</span>
+                <span class="text-sm text-slate-500 dark:text-slate-400">{{ t('notifications.chat_id_label') }}</span>
                 <span class="font-mono text-sm text-slate-600 dark:text-slate-300">{{ config.chat_id }}</span>
               </div>
               <div v-if="!config?.bot_token_redacted && !config?.chat_id" class="py-3 text-center">
@@ -133,7 +133,7 @@ async function handleTest() {
           </div>
           <div class="px-4 py-4 space-y-3">
             <div>
-              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Bot Token</label>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">{{ t('notifications.bot_token_label') }}</label>
               <input
                 type="password"
                 v-model="botToken"
@@ -142,7 +142,7 @@ async function handleTest() {
               />
             </div>
             <div>
-              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Chat ID</label>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">{{ t('notifications.chat_id_label') }}</label>
               <input
                 type="text"
                 v-model="chatId"

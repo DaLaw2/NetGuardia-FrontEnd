@@ -18,9 +18,8 @@ const PUBLIC_ROUTES = ['/login', '/setup']
 
 const ROUTE_PERMISSIONS: Record<string, string> = {
   '/': 'dashboard:read',
-  '/dashboard': 'dashboard:read',
   '/statistics': 'statistics:read',
-  '/traffic-map': 'traffic_map:read',
+  '/map': 'traffic_map:read',
   '/drops': 'drops:read',
   '/ai-detection': 'ai_detection:read',
   '/access-control': 'access_control:read',
@@ -28,10 +27,11 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/dns-filter': 'dns_filter:read',
   '/rate-limit': 'rate_limit:read',
   '/protocol-filter': 'protocol_filter:read',
+  '/soar': 'system:read',
   '/system': 'system:read',
-  '/system-health': 'dashboard:read',
-  '/users': 'users:admin',
-  '/groups': 'users:admin',
+  '/system-status': 'dashboard:read',
+  '/accounts': 'users:admin',
+  '/report': 'system:read',
 }
 
 let acCleanupTimer: ReturnType<typeof setInterval> | null = null
@@ -110,7 +110,7 @@ const isPublicRoute = () => PUBLIC_ROUTES.includes(router.currentRoute.value.pat
   <template v-else-if="authStore.isAuthenticated && !isPublicRoute()">
     <AppSidebar>
       <RouterView v-slot="{ Component }">
-        <KeepAlive :include="['HomeView', 'DashboardView', 'StatisticsView']">
+        <KeepAlive :include="['OverviewView', 'StatisticsView']">
           <component :is="Component" />
         </KeepAlive>
       </RouterView>
