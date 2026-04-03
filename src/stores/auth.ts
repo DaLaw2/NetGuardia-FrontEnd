@@ -20,6 +20,8 @@ export interface LoginResult {
 
 const TOKEN_KEY = 'netguardia_token'
 const USER_KEY = 'netguardia_user'
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000 // 30 minutes of inactivity → auto-logout
+const IDLE_EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll'] as const
 
 function parseJwt(token: string): { exp: number; sub: number; username: string; role: string } | null {
   try {
@@ -54,6 +56,7 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
   const isLoading = ref(true)
   let expiryTimer: ReturnType<typeof setInterval> | null = null
+  let idleTimer: ReturnType<typeof setTimeout> | null = null
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.permissions?.includes('users:admin') ?? false)
@@ -129,6 +132,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       token.value = newToken
       startExpiryCheck()
+      startIdleDetection()
 
       return { success: true, forcePasswordChange: force_password_change }
     } catch {
@@ -139,6 +143,7 @@ export const useAuthStore = defineStore('auth', () => {
   function logout() {
     clearAuth()
     stopExpiryCheck()
+    stopIdleDetection()
     router.push('/login')
   }
 
@@ -189,6 +194,31 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function resetIdleTimer() {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      if (token.value) logout()
+    }, IDLE_TIMEOUT_MS)
+  }
+
+  function startIdleDetection() {
+    stopIdleDetection()
+    for (const event of IDLE_EVENTS) {
+      window.addEventListener(event, resetIdleTimer, { passive: true })
+    }
+    resetIdleTimer()
+  }
+
+  function stopIdleDetection() {
+    if (idleTimer) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
+    for (const event of IDLE_EVENTS) {
+      window.removeEventListener(event, resetIdleTimer)
+    }
+  }
+
   function init() {
     const storedToken = localStorage.getItem(TOKEN_KEY)
     const storedUser = localStorage.getItem(USER_KEY)
@@ -201,6 +231,7 @@ export const useAuthStore = defineStore('auth', () => {
         clearAuth()
       }
       startExpiryCheck()
+      startIdleDetection()
     } else {
       clearAuth()
     }
@@ -209,6 +240,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function cleanup() {
     stopExpiryCheck()
+    stopIdleDetection()
   }
 
   return {
