@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { getStoredToken } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -46,6 +47,21 @@ const router = createRouter({
     // 404
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
   ],
+})
+
+const PUBLIC_ROUTES = ['login', 'setup']
+
+router.beforeEach((to) => {
+  const isAuthenticated = !!getStoredToken()
+  const isPublic = PUBLIC_ROUTES.includes(to.name as string)
+
+  if (!isAuthenticated && !isPublic) {
+    return { name: 'login' }
+  }
+
+  if (isAuthenticated && to.name === 'login') {
+    return { name: 'overview' }
+  }
 })
 
 export default router

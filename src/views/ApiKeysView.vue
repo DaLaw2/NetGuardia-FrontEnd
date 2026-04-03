@@ -71,7 +71,7 @@ async function handleGenerate() {
     generatedKey.value = (data as { key: string }).key
     copied.value = false
     revealDialogOpen.value = true
-    toast.success(t('api_keys.generated'))
+    toast.success(t('api_keys.generated_success'))
     loadKeys()
   } catch {
     toast.error(t('api_keys.generate_failed'))
@@ -81,7 +81,7 @@ async function handleGenerate() {
 async function handleRevoke(key: ApiKey) {
   try {
     await del(urls.apiKeys.revoke(key.id))
-    toast.success(t('api_keys.revoked', { name: key.name }))
+    toast.success(t('api_keys.revoked_success'))
     confirmRevoke.value = { open: false, key: null }
     apiKeys.value = apiKeys.value.filter(k => k.id !== key.id)
   } catch {
@@ -93,7 +93,7 @@ async function copyToClipboard() {
   try {
     await navigator.clipboard.writeText(generatedKey.value)
     copied.value = true
-    toast.success(t('api_keys.copied_to_clipboard'))
+    toast.success(t('api_keys.copied_success'))
   } catch {
     toast.error(t('api_keys.copy_failed'))
   }

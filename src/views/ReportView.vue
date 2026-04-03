@@ -63,6 +63,7 @@ onMounted(async () => {
     reportData.value = data
   } catch (err) {
     console.error('Failed to load report data:', err)
+    toast.error(t('report.load_failed'))
   } finally {
     isLoading.value = false
   }

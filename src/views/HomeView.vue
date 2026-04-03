@@ -15,6 +15,7 @@ import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { formatRate, timeAgo, severityColor, severityLabel } from '@/utils/formatters'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
@@ -58,28 +59,6 @@ type SystemStatus = 'good' | 'warning' | 'critical'
 
 // --- Helpers ---
 
-const formatRate = (bytesPerSec: number): string => {
-  const units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s']
-  if (bytesPerSec < 1024) return `${Math.round(bytesPerSec)} ${units[0]}`
-  let i = 0
-  let value = bytesPerSec
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024
-    i++
-  }
-  return `${value.toFixed(1)} ${units[i]}`
-}
-
-const timeAgo = (timestamp: string): string => {
-  const now = Date.now()
-  const then = new Date(timestamp).getTime()
-  const diffSec = Math.floor((now - then) / 1000)
-  if (diffSec < 5) return 'just now'
-  if (diffSec < 60) return `${diffSec}s ago`
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
-  return `${Math.floor(diffSec / 86400)}d ago`
-}
 
 const deriveStatus = (health: HealthData | null): SystemStatus => {
   if (!health) return 'good'
@@ -91,19 +70,6 @@ const deriveStatus = (health: HealthData | null): SystemStatus => {
   return 'good'
 }
 
-const severityColor = (confidence: number): string => {
-  if (confidence >= 0.9) return 'ng-badge-red'
-  if (confidence >= 0.7) return 'ng-badge-amber'
-  if (confidence >= 0.5) return 'ng-badge-amber'
-  return 'ng-badge-blue'
-}
-
-const severityLabel = (confidence: number): string => {
-  if (confidence >= 0.9) return 'Critical'
-  if (confidence >= 0.7) return 'High'
-  if (confidence >= 0.5) return 'Medium'
-  return 'Low'
-}
 
 // --- Setup ---
 
@@ -327,7 +293,7 @@ const currentStatus = computed(() => statusConfig.value[systemStatus.value])
       </div>
       <div class="flex items-center gap-2">
         <div class="ng-live-dot" />
-        <span class="text-xs text-slate-500 dark:text-slate-600 font-medium">LIVE</span>
+        <span class="text-xs text-slate-500 dark:text-slate-600 font-medium">{{ t('overview.live') }}</span>
       </div>
     </div>
 
@@ -358,7 +324,7 @@ const currentStatus = computed(() => statusConfig.value[systemStatus.value])
           <span class="text-[11px] font-medium text-slate-500 dark:text-slate-500 uppercase tracking-wider">{{ t('overview.traffic', 'Traffic') }}</span>
         </div>
         <p class="ng-stat-value text-blue-400">{{ formatRate(totalBps) }}</p>
-        <p v-if="!flowConnected" class="text-[10px] text-slate-600 mt-1">Connecting...</p>
+        <p v-if="!flowConnected" class="text-[10px] text-slate-600 mt-1">{{ t('overview.connecting') }}</p>
       </div>
 
       <!-- System Health -->
@@ -388,10 +354,10 @@ const currentStatus = computed(() => statusConfig.value[systemStatus.value])
           <table class="ng-table">
             <thead>
               <tr>
-                <th class="pl-5">Time</th>
-                <th>Type</th>
-                <th>Source</th>
-                <th class="pr-5">Severity</th>
+                <th class="pl-5">{{ t('overview.col_time') }}</th>
+                <th>{{ t('overview.col_type') }}</th>
+                <th>{{ t('overview.col_source') }}</th>
+                <th class="pr-5">{{ t('overview.col_severity') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -419,7 +385,7 @@ const currentStatus = computed(() => statusConfig.value[systemStatus.value])
           <div v-if="trafficHistory.length < 2" class="flex items-center justify-center h-full text-sm text-slate-600">
             <div class="flex items-center gap-2">
               <div class="ng-live-dot" />
-              {{ flowConnected ? 'Collecting data...' : 'Waiting for connection...' }}
+              {{ flowConnected ? t('overview.collecting_data') : t('overview.waiting_connection') }}
             </div>
           </div>
           <v-chart v-else :option="chartOption" autoresize style="height: 100%; width: 100%" />

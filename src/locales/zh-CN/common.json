@@ -174,7 +174,9 @@
     "success": "成功",
     "add": "新增",
     "delete": "删除",
-    "remove": "移除"
+    "remove": "移除",
+    "done": "完成",
+    "saving": "保存中..."
   },
   "drops": {
     "title": "丢包监控",
@@ -210,7 +212,8 @@
     "no_blocks_desc": "选择国家代码来封锁来自该地区的流量",
     "blocked_count": "已封锁 {count} 个国家",
     "select_countries": "选择要封锁的国家",
-    "add_countries": "添加国家"
+    "add_countries": "添加国家",
+    "load_failed": "加载地理封锁数据失败"
   },
   "dns_filter": {
     "title": "DNS 过滤",
@@ -227,7 +230,8 @@
     "total_domains": "共 {total} 个域名",
     "filtered_count": "，显示 {count} 条",
     "remove": "移除",
-    "one_per_line": "每行输入一个域名"
+    "one_per_line": "每行输入一个域名",
+    "load_failed": "加载 DNS 黑名单失败"
   },
   "rate_limit": {
     "title": "速率限制",
@@ -245,7 +249,8 @@
     "dns_rate": "DNS 速率",
     "dns_rate_desc": "每秒允许的最大 DNS 查询数",
     "window_ns": "时间窗口",
-    "window_ns_desc": "速率限制的计算窗口（纳秒）"
+    "window_ns_desc": "速率限制的计算窗口（纳秒）",
+    "load_failed": "加载速率限制设置失败"
   },
   "protocol_filter": {
     "title": "协议过滤",
@@ -277,7 +282,8 @@
     "black": "黑",
     "add_http_rule": "新增 HTTP 规则",
     "add_ssh_rule": "新增 SSH 规则",
-    "methods": "HTTP 方法"
+    "methods": "HTTP 方法",
+    "load_failed": "加载协议过滤数据失败"
   },
   "login": {
     "subtitle": "Network Security Monitoring System",
@@ -717,7 +723,8 @@
     "condition_operator": "运算符",
     "condition_value": "值",
     "condition_window": "时间窗口（秒）",
-    "conditions_count": "{count} 个条件"
+    "conditions_count": "{count} 个条件",
+    "load_failed": "加载 SOAR 数据失败"
   },
   "notifications": {
     "title": "通知设置",
@@ -737,7 +744,10 @@
     "saved": "Telegram 设置已保存",
     "save_failed": "保存设置失败",
     "saving": "保存中...",
-    "not_configured": "尚无配置信息"
+    "not_configured": "尚无配置信息",
+    "bot_token_label": "Bot Token",
+    "chat_id_label": "Chat ID",
+    "both_required": "Bot Token 和 Chat ID 均为必填项"
   },
   "report": {
     "title": "安全报告",
@@ -777,7 +787,8 @@
     "memory_avg": "内存平均使用率",
     "disk_usage": "磁盘使用率",
     "ebpf_status": "安全引擎",
-    "recommendations": "建议事项"
+    "recommendations": "建议事项",
+    "load_failed": "加载报告数据失败"
   },
   "attack_map": {
     "title": "全球攻击地图",
@@ -863,7 +874,15 @@
     "last_execution": "最后执行",
     "status_good": "正常",
     "status_warning": "警告",
-    "status_critical": "危急"
+    "status_critical": "危急",
+    "live": "实时",
+    "connecting": "连接中...",
+    "collecting_data": "数据收集中...",
+    "waiting_connection": "等待连接...",
+    "col_time": "时间",
+    "col_type": "类型",
+    "col_source": "来源",
+    "col_severity": "严重度"
   },
   "api_keys": {
     "title": "API 密钥",

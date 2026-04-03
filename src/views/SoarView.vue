@@ -173,6 +173,7 @@ async function loadData() {
     whitelist.value = wl as WhitelistEntry[]
   } catch (err) {
     console.error('Failed to load SOAR data:', err)
+    toast.error(t('soar.load_failed'))
   } finally {
     isLoading.value = false
   }

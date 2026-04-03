@@ -174,7 +174,9 @@
     "success": "Success",
     "add": "Add",
     "delete": "Delete",
-    "remove": "Remove"
+    "remove": "Remove",
+    "done": "Done",
+    "saving": "Saving..."
   },
   "drops": {
     "title": "Drop Monitor",
@@ -210,7 +212,8 @@
     "no_blocks_desc": "Enter country codes to block traffic from those regions",
     "blocked_count": "{count} countries blocked",
     "select_countries": "Select Countries to Block",
-    "add_countries": "Add Countries"
+    "add_countries": "Add Countries",
+    "load_failed": "Failed to load geo block data"
   },
   "dns_filter": {
     "title": "DNS Filter",
@@ -227,7 +230,8 @@
     "total_domains": "{total} domains total",
     "filtered_count": ", showing {count}",
     "remove": "Remove",
-    "one_per_line": "Enter one domain per line"
+    "one_per_line": "Enter one domain per line",
+    "load_failed": "Failed to load DNS blacklist"
   },
   "rate_limit": {
     "title": "Rate Limit",
@@ -245,7 +249,8 @@
     "dns_rate": "DNS Rate",
     "dns_rate_desc": "Maximum DNS queries per second",
     "window_ns": "Time Window",
-    "window_ns_desc": "Rate limit calculation window (nanoseconds)"
+    "window_ns_desc": "Rate limit calculation window (nanoseconds)",
+    "load_failed": "Failed to load rate limit settings"
   },
   "protocol_filter": {
     "title": "Protocol Filter",
@@ -277,7 +282,8 @@
     "black": "blacklist",
     "add_http_rule": "Add HTTP Rule",
     "add_ssh_rule": "Add SSH Rule",
-    "methods": "HTTP Methods"
+    "methods": "HTTP Methods",
+    "load_failed": "Failed to load protocol filter data"
   },
   "login": {
     "subtitle": "Network Security Monitoring System",
@@ -717,7 +723,8 @@
     "condition_operator": "Operator",
     "condition_value": "Value",
     "condition_window": "Window (secs)",
-    "conditions_count": "{count} conditions"
+    "conditions_count": "{count} conditions",
+    "load_failed": "Failed to load SOAR data"
   },
   "notifications": {
     "title": "Notifications",
@@ -737,7 +744,10 @@
     "saved": "Telegram settings saved",
     "save_failed": "Failed to save settings",
     "saving": "Saving...",
-    "not_configured": "No configuration details available"
+    "not_configured": "No configuration details available",
+    "bot_token_label": "Bot Token",
+    "chat_id_label": "Chat ID",
+    "both_required": "Both Bot Token and Chat ID are required"
   },
   "report": {
     "title": "Security Report",
@@ -777,7 +787,8 @@
     "memory_avg": "Memory Average Usage",
     "disk_usage": "Disk Usage",
     "ebpf_status": "Security Engine",
-    "recommendations": "Recommendations"
+    "recommendations": "Recommendations",
+    "load_failed": "Failed to load report data"
   },
   "attack_map": {
     "title": "Global Attack Map",
@@ -863,7 +874,15 @@
     "last_execution": "Last Execution",
     "status_good": "Good",
     "status_warning": "Warning",
-    "status_critical": "Critical"
+    "status_critical": "Critical",
+    "live": "LIVE",
+    "connecting": "Connecting...",
+    "collecting_data": "Collecting data...",
+    "waiting_connection": "Waiting for connection...",
+    "col_time": "Time",
+    "col_type": "Type",
+    "col_source": "Source",
+    "col_severity": "Severity"
   },
   "api_keys": {
     "title": "API Keys",

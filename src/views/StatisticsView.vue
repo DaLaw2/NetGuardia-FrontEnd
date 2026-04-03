@@ -7,6 +7,7 @@ import { useThemeStore } from '@/stores/theme'
 import { useWebSocketStore } from '@/stores/websocket'
 import { useFlowData, type FlowEntry } from '@/composables/useFlowData'
 import { getIPLabel, getIPLabelColor } from '@/utils/network'
+import { formatBytes } from '@/utils/formatters'
 
 const TRAFFIC_TYPES = ['source', 'destination']
 const DIRECTIONS = ['ingress', 'egress']
@@ -25,13 +26,6 @@ const formatTimestamp = (timestamp: number | string, bootTime: number | null): s
 
 const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 }
 
-const formatBytes = (bytes: number): string => {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  if (bytes < 1024) return `${bytes} B`
-  let i = 0; let value = bytes
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value.toFixed(2)} ${units[i]}`
-}
 
 const getIPSortValue = (ip: string, isIPv6: boolean): any => {
   if (isIPv6) {

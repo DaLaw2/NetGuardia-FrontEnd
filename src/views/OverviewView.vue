@@ -14,6 +14,7 @@ import * as echarts from 'echarts/core'
 import { LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, GraphicComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { formatRate, timeAgo, severityColor, severityLabel, getProtocolName, getBestChartUnit, type TrendDataPoint } from '@/utils/formatters'
 
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, GraphicComponent, CanvasRenderer])
 
@@ -35,41 +36,7 @@ interface AutoBlock {
 
 interface Playbook { id: number; name: string; enabled: boolean }
 interface SoarExecution { id: number; executed_at: string }
-interface TrendDataPoint { time: string; value: number }
-
 // --- Helpers ---
-const formatRate = (bytesPerSec: number): string => {
-  const units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s']
-  if (bytesPerSec < 1024) return `${Math.round(bytesPerSec)} ${units[0]}`
-  let i = 0; let value = bytesPerSec
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value.toFixed(1)} ${units[i]}`
-}
-
-const timeAgo = (timestamp: string): string => {
-  const diffSec = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000)
-  if (diffSec < 5) return 'just now'
-  if (diffSec < 60) return `${diffSec}s ago`
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
-  return `${Math.floor(diffSec / 86400)}d ago`
-}
-
-const severityColor = (c: number) => c >= 0.9 ? 'ng-badge-red' : c >= 0.7 ? 'ng-badge-amber' : c >= 0.5 ? 'ng-badge-amber' : 'ng-badge-blue'
-const severityLabel = (c: number) => c >= 0.9 ? 'Critical' : c >= 0.7 ? 'High' : c >= 0.5 ? 'Medium' : 'Low'
-
-const getProtocolName = (p: number) => {
-  switch (p) { case 1: return 'ICMP'; case 6: return 'TCP'; case 17: return 'UDP'; case 58: return 'ICMPv6'; default: return `Proto ${p}` }
-}
-
-const getBestChartUnit = (dataArray: TrendDataPoint[]): { unit: string; divisor: number } => {
-  if (dataArray.length === 0) return { unit: 'B', divisor: 1 }
-  const maxBytes = Math.max(...dataArray.map(p => p.value))
-  if (maxBytes < 10 * 1024) return { unit: 'B', divisor: 1 }
-  if (maxBytes < 10 * 1024 * 1024) return { unit: 'KB', divisor: 1024 }
-  if (maxBytes < 10 * 1024 * 1024 * 1024) return { unit: 'MB', divisor: 1024 * 1024 }
-  return { unit: 'GB', divisor: 1024 * 1024 * 1024 }
-}
 
 type SystemStatus = 'good' | 'warning' | 'critical'
 
@@ -273,18 +240,18 @@ const hasTrafficData = computed(() => trendIPv4Ingress.value.length >= 2 || tren
       <div class="flex items-center gap-3">
         <!-- Controls -->
         <div class="hidden sm:flex items-center gap-2">
-          <select v-model.number="wsIntervalSecs" class="ng-input !w-auto !py-1 !px-2 !text-xs">
+          <select v-model.number="wsIntervalSecs" :aria-label="t('overview.refresh_interval', 'Refresh interval')" class="ng-input !w-auto !py-1 !px-2 !text-xs">
             <option :value="1">1s</option>
             <option :value="2">2s</option>
             <option :value="5">5s</option>
             <option :value="10">10s</option>
           </select>
-          <button @click="setIsPaused(!isPaused); isPaused = !isPaused" :class="['ng-btn !py-1 !px-2.5 !text-xs', isPaused ? 'ng-badge-amber' : 'ng-btn-ghost']">
+          <button @click="setIsPaused(!isPaused); isPaused = !isPaused" :aria-label="isPaused ? 'Resume' : 'Pause'" :class="['ng-btn !py-1 !px-2.5 !text-xs', isPaused ? 'ng-badge-amber' : 'ng-btn-ghost']">
             <font-awesome-icon :icon="isPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause'" class="text-[10px]" />
           </button>
         </div>
         <div class="ng-live-dot" />
-        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">LIVE</span>
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ t('overview.live') }}</span>
       </div>
     </div>
 

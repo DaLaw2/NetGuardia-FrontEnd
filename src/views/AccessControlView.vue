@@ -329,9 +329,9 @@ onMounted(() => {
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
           <thead class="bg-slate-50 dark:bg-slate-800">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">IP Address</th>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Port</th>
-              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Action</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_ip') }}</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_port') }}</th>
+              <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('access_control.col_action') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
@@ -350,6 +350,7 @@ onMounted(() => {
                 <button
                   class="px-3 py-1 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors flex items-center space-x-1"
                   @click="handleDeleteClick(ip, port)"
+                  :aria-label="t('access_control.delete_rule', 'Delete rule')"
                 >
                   <font-awesome-icon icon="fa-solid fa-trash" />
                 </button>
@@ -382,7 +383,7 @@ onMounted(() => {
               @change="handleBlockAllPortsChange"
               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
             />
-            <label for="block-all-ports" class="text-sm font-medium text-gray-700 dark:text-gray-300">Block All Ports</label>
+            <label for="block-all-ports" class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('access_control.block_all_ports') }}</label>
           </div>
         </div>
 

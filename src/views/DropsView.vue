@@ -72,6 +72,7 @@ function navigateToReason(href: string) {
         <span class="text-xs text-slate-500 dark:text-slate-400">{{ t('drops.events_count', { count: drops.length }) }}</span>
         <button
           @click="isPaused = !isPaused"
+          :aria-label="isPaused ? t('drops.paused') : t('drops.pause')"
           :class="[
             'px-3 py-1.5 text-sm rounded transition-colors',
             isPaused

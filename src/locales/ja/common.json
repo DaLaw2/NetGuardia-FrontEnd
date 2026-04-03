@@ -174,7 +174,9 @@
     "success": "成功",
     "add": "追加",
     "delete": "削除",
-    "remove": "除去"
+    "remove": "除去",
+    "done": "完了",
+    "saving": "保存中..."
   },
   "drops": {
     "title": "ドロップ監視",
@@ -210,7 +212,8 @@
     "no_blocks_desc": "国コードを入力してその地域からのトラフィックをブロック",
     "blocked_count": "{count} か国をブロック中",
     "select_countries": "ブロックする国を選択",
-    "add_countries": "国を追加"
+    "add_countries": "国を追加",
+    "load_failed": "GeoIPブロックデータの読み込みに失敗しました"
   },
   "dns_filter": {
     "title": "DNSフィルター",
@@ -227,7 +230,8 @@
     "total_domains": "全 {total} ドメイン",
     "filtered_count": "、{count} 件表示",
     "remove": "除去",
-    "one_per_line": "1行に1ドメインを入力"
+    "one_per_line": "1行に1ドメインを入力",
+    "load_failed": "DNSブラックリストの読み込みに失敗しました"
   },
   "rate_limit": {
     "title": "レート制限",
@@ -245,7 +249,8 @@
     "dns_rate": "DNSレート",
     "dns_rate_desc": "1秒あたりの最大DNSクエリ数",
     "window_ns": "タイムウィンドウ",
-    "window_ns_desc": "レート制限の計算ウィンドウ（ナノ秒）"
+    "window_ns_desc": "レート制限の計算ウィンドウ（ナノ秒）",
+    "load_failed": "レート制限設定の読み込みに失敗しました"
   },
   "protocol_filter": {
     "title": "プロトコルフィルター",
@@ -277,7 +282,8 @@
     "black": "ブラック",
     "add_http_rule": "HTTPルールを追加",
     "add_ssh_rule": "SSHルールを追加",
-    "methods": "HTTPメソッド"
+    "methods": "HTTPメソッド",
+    "load_failed": "プロトコルフィルターデータの読み込みに失敗しました"
   },
   "login": {
     "subtitle": "Network Security Monitoring System",
@@ -717,7 +723,8 @@
     "condition_operator": "演算子",
     "condition_value": "値",
     "condition_window": "ウィンドウ（秒）",
-    "conditions_count": "{count} 件の条件"
+    "conditions_count": "{count} 件の条件",
+    "load_failed": "SOARデータの読み込みに失敗しました"
   },
   "notifications": {
     "title": "通知設定",
@@ -737,7 +744,10 @@
     "saved": "Telegram設定を保存しました",
     "save_failed": "設定の保存に失敗しました",
     "saving": "保存中...",
-    "not_configured": "設定情報がありません"
+    "not_configured": "設定情報がありません",
+    "bot_token_label": "Bot Token",
+    "chat_id_label": "Chat ID",
+    "both_required": "Bot Token と Chat ID は両方必須です"
   },
   "report": {
     "title": "セキュリティレポート",
@@ -777,7 +787,8 @@
     "memory_avg": "メモリ平均使用率",
     "disk_usage": "ディスク使用率",
     "ebpf_status": "セキュリティエンジン",
-    "recommendations": "推奨事項"
+    "recommendations": "推奨事項",
+    "load_failed": "レポートデータの読み込みに失敗しました"
   },
   "attack_map": {
     "title": "グローバル攻撃マップ",
@@ -863,7 +874,15 @@
     "last_execution": "最終実行",
     "status_good": "良好",
     "status_warning": "警告",
-    "status_critical": "危険"
+    "status_critical": "危険",
+    "live": "ライブ",
+    "connecting": "接続中...",
+    "collecting_data": "データ収集中...",
+    "waiting_connection": "接続待機中...",
+    "col_time": "時刻",
+    "col_type": "種類",
+    "col_source": "送信元",
+    "col_severity": "重大度"
   },
   "api_keys": {
     "title": "APIキー",

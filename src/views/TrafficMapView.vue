@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useThemeStore } from '@/stores/theme'
 import { useFlowData, type FlowEntry } from '@/composables/useFlowData'
+import { formatBytes } from '@/utils/formatters'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
@@ -29,13 +30,6 @@ const INITIAL_MAP_CONFIG = {
   renderWorldCopies: false,
 }
 
-const formatBytes = (bytes: number): string => {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  if (bytes < 1024) return `${bytes} B`
-  let i = 0; let value = bytes
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value.toFixed(2)} ${units[i]}`
-}
 
 const TIME_RANGES = ['1min', '10min', '1hour']
 const windowMap: Record<string, number> = { '1min': 60, '10min': 600, '1hour': 3600 }

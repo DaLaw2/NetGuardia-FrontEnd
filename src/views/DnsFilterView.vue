@@ -27,6 +27,7 @@ async function loadDomains() {
     domains.value = data.domains || []
   } catch (err) {
     console.error('Failed to load DNS blacklist:', err)
+    toastStore.error(t('dns_filter.load_failed'))
   } finally {
     isLoading.value = false
   }

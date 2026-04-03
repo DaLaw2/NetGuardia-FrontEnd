@@ -6,6 +6,7 @@ import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
 import { getStoredToken } from '@/stores/auth'
 import Skeleton from '@/components/Skeleton.vue'
+import { formatSize, formatDate } from '@/utils/formatters'
 
 interface LogFile {
   name: string
@@ -36,15 +37,6 @@ async function loadFiles() {
   }
 }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleString()
-}
 
 function downloadFile(filename: string) {
   const token = getStoredToken()

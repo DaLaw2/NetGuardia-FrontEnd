@@ -26,6 +26,7 @@ async function loadBlocked() {
     blockedCountries.value = data.blocked_countries || []
   } catch (err) {
     console.error('Failed to load geo blocks:', err)
+    toastStore.error(t('geo_block.load_failed'))
   } finally {
     isLoading.value = false
   }

@@ -174,7 +174,9 @@
     "success": "成功",
     "add": "新增",
     "delete": "刪除",
-    "remove": "移除"
+    "remove": "移除",
+    "done": "完成",
+    "saving": "儲存中..."
   },
   "drops": {
     "title": "丟包監控",
@@ -210,7 +212,8 @@
     "no_blocks_desc": "選擇國家代碼來封鎖來自該地區的流量",
     "blocked_count": "已封鎖 {count} 個國家",
     "select_countries": "選擇要封鎖的國家",
-    "add_countries": "新增國家"
+    "add_countries": "新增國家",
+    "load_failed": "載入地理封鎖資料失敗"
   },
   "dns_filter": {
     "title": "DNS 過濾",
@@ -227,7 +230,8 @@
     "total_domains": "共 {total} 個域名",
     "filtered_count": "，顯示 {count} 筆",
     "remove": "移除",
-    "one_per_line": "每行輸入一個域名"
+    "one_per_line": "每行輸入一個域名",
+    "load_failed": "載入 DNS 黑名單失敗"
   },
   "rate_limit": {
     "title": "速率限制",
@@ -245,7 +249,8 @@
     "dns_rate": "DNS 速率",
     "dns_rate_desc": "每秒允許的最大 DNS 查詢數",
     "window_ns": "時間窗口",
-    "window_ns_desc": "速率限制的計算窗口（奈秒）"
+    "window_ns_desc": "速率限制的計算窗口（奈秒）",
+    "load_failed": "載入速率限制設定失敗"
   },
   "protocol_filter": {
     "title": "協定過濾",
@@ -277,7 +282,8 @@
     "black": "黑",
     "add_http_rule": "新增 HTTP 規則",
     "add_ssh_rule": "新增 SSH 規則",
-    "methods": "HTTP 方法"
+    "methods": "HTTP 方法",
+    "load_failed": "載入協定過濾資料失敗"
   },
   "login": {
     "subtitle": "Network Security Monitoring System",
@@ -717,7 +723,8 @@
     "condition_operator": "運算子",
     "condition_value": "值",
     "condition_window": "時間窗口（秒）",
-    "conditions_count": "{count} 個條件"
+    "conditions_count": "{count} 個條件",
+    "load_failed": "載入 SOAR 資料失敗"
   },
   "notifications": {
     "title": "通知設定",
@@ -737,7 +744,10 @@
     "saved": "Telegram 設定已儲存",
     "save_failed": "儲存設定失敗",
     "saving": "儲存中...",
-    "not_configured": "尚無設定資訊"
+    "not_configured": "尚無設定資訊",
+    "bot_token_label": "Bot Token",
+    "chat_id_label": "Chat ID",
+    "both_required": "Bot Token 與 Chat ID 皆為必填"
   },
   "report": {
     "title": "安全報告",
@@ -777,7 +787,8 @@
     "memory_avg": "記憶體平均使用率",
     "disk_usage": "磁碟使用率",
     "ebpf_status": "安全引擎",
-    "recommendations": "建議事項"
+    "recommendations": "建議事項",
+    "load_failed": "載入報告資料失敗"
   },
   "attack_map": {
     "title": "全球攻擊地圖",
@@ -863,7 +874,15 @@
     "last_execution": "最後執行",
     "status_good": "正常",
     "status_warning": "警告",
-    "status_critical": "危急"
+    "status_critical": "危急",
+    "live": "即時",
+    "connecting": "連線中...",
+    "collecting_data": "資料收集中...",
+    "waiting_connection": "等待連線...",
+    "col_time": "時間",
+    "col_type": "類型",
+    "col_source": "來源",
+    "col_severity": "嚴重度"
   },
   "api_keys": {
     "title": "API 金鑰",

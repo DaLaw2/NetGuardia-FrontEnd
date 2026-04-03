@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useWebSocketStore } from '@/stores/websocket'
 import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
+import { getProtocolName } from '@/utils/formatters'
 
 // --- Types ---
 interface AlertLog {
@@ -16,13 +17,6 @@ interface AlertLog {
 interface PriorityInfo { color: string; bgColor: string; icon: string; label: string }
 
 // --- Helpers ---
-const getProtocolName = (protocol: number): string => {
-  switch (protocol) {
-    case 1: return 'ICMP'; case 6: return 'TCP'; case 17: return 'UDP'
-    case 47: return 'GRE'; case 50: return 'ESP'; case 51: return 'AH'
-    case 58: return 'ICMPv6'; default: return `Proto ${protocol}`
-  }
-}
 
 const UPDATE_INTERVALS = [
   { label: 'immediate', value: 0 }, { label: '1s', value: 1000 },
@@ -348,7 +342,7 @@ function getConfidenceBadgeClass(confidence: number) {
               <font-awesome-icon icon="fa-solid fa-eye" class="mr-2 text-blue-600" />
               {{ t('ai_detection.alert_details') }}
             </h3>
-            <button class="transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" @click="handleCloseDetails">
+            <button class="transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Close" @click="handleCloseDetails">
               <font-awesome-icon icon="fa-solid fa-xmark" />
             </button>
           </div>

@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useThemeStore } from '@/stores/theme'
 import { useWebSocketStore } from '@/stores/websocket'
 import { useFlowData } from '@/composables/useFlowData'
+import { formatBytesWithUnit, getBestChartUnit, getProtocolName, type TrendDataPoint } from '@/utils/formatters'
 import VChart from 'vue-echarts'
 import * as echarts from 'echarts/core'
 import { LineChart, PieChart } from 'echarts/charts'
@@ -23,45 +24,14 @@ echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendCompone
 
 const reloadPage = () => window.location.reload()
 
-interface TrendDataPoint {
-  time: string
-  value: number
-}
-
 interface TrendData {
   ingressSource: TrendDataPoint[]
   egressSource: TrendDataPoint[]
 }
 
-const formatBytesWithUnit = (bytes: number): { value: number; unit: string } => {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  if (bytes < 1024) return { value: Math.round(bytes), unit: 'B' }
-  let i = 0
-  let value = bytes
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return { value: parseFloat(value.toFixed(2)), unit: units[i] }
-}
-
 const formatRate = (bytesPerSec: number): string => {
   const { value, unit } = formatBytesWithUnit(bytesPerSec)
   return `${value} ${unit}/s`
-}
-
-const getBestChartUnit = (dataArray: TrendDataPoint[]): { unit: string; divisor: number } => {
-  if (dataArray.length === 0) return { unit: 'B', divisor: 1 }
-  const maxBytes = Math.max(...dataArray.map((p) => p.value))
-  if (maxBytes < 10 * 1024) return { unit: 'B', divisor: 1 }
-  if (maxBytes < 10 * 1024 * 1024) return { unit: 'KB', divisor: 1024 }
-  if (maxBytes < 10 * 1024 * 1024 * 1024) return { unit: 'MB', divisor: 1024 * 1024 }
-  return { unit: 'GB', divisor: 1024 * 1024 * 1024 }
-}
-
-const getProtocolName = (protocol: number): string => {
-  switch (protocol) {
-    case 1: return 'ICMP'; case 6: return 'TCP'; case 17: return 'UDP'
-    case 47: return 'GRE'; case 50: return 'ESP'; case 51: return 'AH'
-    case 58: return 'ICMPv6'; default: return `Proto ${protocol}`
-  }
 }
 
 const UPDATE_INTERVALS = [

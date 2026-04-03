@@ -5,6 +5,7 @@ import { useToastStore } from '@/stores/toast'
 import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
 import Skeleton from '@/components/Skeleton.vue'
+import { formatDate } from '@/utils/formatters'
 
 interface AuditEntry {
   id: number
@@ -46,9 +47,6 @@ async function loadAuditLog() {
   }
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleString()
-}
 
 function actionBadgeClass(action: string): string {
   const lower = action.toLowerCase()
