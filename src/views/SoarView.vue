@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
@@ -8,6 +8,14 @@ import { urls } from '@/config'
 import Dialog from '@/components/Dialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import Skeleton from '@/components/Skeleton.vue'
+
+interface PlaybookCondition {
+  id?: number
+  condition_type: string
+  operator: string
+  value: string
+  value2?: string | null
+}
 
 interface Playbook {
   id: number
@@ -19,6 +27,7 @@ interface Playbook {
   cooldown_secs: number
   enabled: boolean
   actions: any[]
+  conditions?: PlaybookCondition[]
 }
 
 interface AutoBlock {
@@ -49,6 +58,35 @@ const newWhitelistIp = ref('')
 const playbookDialogOpen = ref(false)
 const editingPlaybook = ref<Playbook | null>(null)
 
+const conditionTypeOptions = [
+  { value: 'Threshold', label: 'Threshold' },
+  { value: 'SourceCountry', label: 'Source Country' },
+  { value: 'IpPattern', label: 'IP Pattern' },
+  { value: 'RepeatOffender', label: 'Repeat Offender' },
+  { value: 'Frequency', label: 'Frequency' },
+]
+
+const operatorsByType: Record<string, { value: string; label: string }[]> = {
+  Threshold: [
+    { value: '>=', label: '>=' },
+    { value: '<=', label: '<=' },
+  ],
+  SourceCountry: [
+    { value: 'in', label: 'in' },
+    { value: 'not_in', label: 'not in' },
+  ],
+  IpPattern: [
+    { value: 'in', label: 'in' },
+    { value: 'not_in', label: 'not in' },
+  ],
+  RepeatOffender: [
+    { value: '==', label: '==' },
+  ],
+  Frequency: [
+    { value: '>=', label: '>=' },
+  ],
+}
+
 const defaultPlaybookForm = {
   name: '',
   trigger_event: 'threat_detected',
@@ -56,8 +94,36 @@ const defaultPlaybookForm = {
   cooldown_secs: 300,
   enabled: true,
   actions: [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
+  conditions: [] as PlaybookCondition[],
 }
-const playbookForm = ref({ ...defaultPlaybookForm })
+const playbookForm = ref({ ...defaultPlaybookForm, conditions: [] as PlaybookCondition[] })
+
+const hasThresholdCondition = computed(() =>
+  playbookForm.value.conditions.some(c => c.condition_type === 'Threshold')
+)
+
+function addCondition() {
+  playbookForm.value.conditions.push({
+    condition_type: 'Threshold',
+    operator: '>=',
+    value: '',
+    value2: null,
+  })
+}
+
+function removeCondition(index: number) {
+  playbookForm.value.conditions.splice(index, 1)
+}
+
+function onConditionTypeChange(index: number) {
+  const cond = playbookForm.value.conditions[index]
+  const ops = operatorsByType[cond.condition_type]
+  if (ops && ops.length > 0) {
+    cond.operator = ops[0].value
+  }
+  cond.value = ''
+  cond.value2 = cond.condition_type === 'Frequency' ? '' : null
+}
 
 // Confirm dialog states
 const confirmDelete = ref<{ open: boolean; playbook: Playbook | null }>({ open: false, playbook: null })
@@ -148,7 +214,7 @@ async function handleRemoveWhitelist(ip: string) {
 
 function openCreatePlaybook() {
   editingPlaybook.value = null
-  playbookForm.value = { ...defaultPlaybookForm }
+  playbookForm.value = { ...defaultPlaybookForm, conditions: [] }
   playbookDialogOpen.value = true
 }
 
@@ -161,6 +227,7 @@ function openEditPlaybook(pb: Playbook) {
     cooldown_secs: pb.cooldown_secs,
     enabled: pb.enabled,
     actions: pb.actions?.length ? pb.actions : [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
+    conditions: pb.conditions?.map(c => ({ ...c })) ?? [],
   }
   playbookDialogOpen.value = true
 }
@@ -175,7 +242,7 @@ async function handleSavePlaybook() {
       toast.success(t('soar.playbook_added', { name: playbookForm.value.name }))
     }
     playbookDialogOpen.value = false
-    playbookForm.value = { ...defaultPlaybookForm }
+    playbookForm.value = { ...defaultPlaybookForm, conditions: [] }
     loadData()
   } catch {
     toast.error(editingPlaybook.value ? t('soar.playbook_update_failed') : t('soar.playbook_add_failed'))
@@ -245,7 +312,7 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
             </select>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
+            <div v-if="!hasThresholdCondition">
               <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.threshold') }}</label>
               <input
                 type="number"
@@ -255,7 +322,7 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
                 step="0.01"
               />
             </div>
-            <div>
+            <div :class="hasThresholdCondition ? 'col-span-2' : ''">
               <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.cooldown') }}</label>
               <input
                 type="number"
@@ -263,6 +330,77 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
                 :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
                 min="60"
               />
+            </div>
+          </div>
+          <!-- Conditions -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider">{{ t('soar.conditions') }}</label>
+              <button
+                type="button"
+                @click="addCondition"
+                class="px-2.5 py-1 text-xs font-medium rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center gap-1"
+              >
+                <font-awesome-icon icon="fa-solid fa-plus" class="text-[10px]" />
+                {{ t('soar.add_condition') }}
+              </button>
+            </div>
+            <div v-if="playbookForm.conditions.length === 0" class="text-xs text-slate-400 dark:text-slate-500 py-2">
+              {{ t('soar.no_conditions') }}
+            </div>
+            <div v-else class="space-y-2">
+              <div
+                v-for="(cond, idx) in playbookForm.conditions"
+                :key="idx"
+                class="flex items-start gap-2 p-2.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50"
+              >
+                <div class="flex-1 grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_type') }}</label>
+                    <select
+                      v-model="cond.condition_type"
+                      @change="onConditionTypeChange(idx)"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option v-for="opt in conditionTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_operator') }}</label>
+                    <select
+                      v-model="cond.operator"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option v-for="op in operatorsByType[cond.condition_type] || []" :key="op.value" :value="op.value">{{ op.label }}</option>
+                    </select>
+                  </div>
+                  <div :class="cond.condition_type === 'Frequency' ? '' : 'col-span-2'">
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_value') }}</label>
+                    <input
+                      type="text"
+                      v-model="cond.value"
+                      :placeholder="cond.condition_type === 'Threshold' ? '0.85' : cond.condition_type === 'SourceCountry' ? 'CN,RU' : cond.condition_type === 'IpPattern' ? '192.168.*' : cond.condition_type === 'RepeatOffender' ? '3' : '10'"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div v-if="cond.condition_type === 'Frequency'">
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_window') }}</label>
+                    <input
+                      type="text"
+                      v-model="cond.value2"
+                      placeholder="60"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  @click="removeCondition(idx)"
+                  class="mt-4 p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex-shrink-0"
+                >
+                  <font-awesome-icon icon="fa-solid fa-trash" class="text-xs" />
+                </button>
+              </div>
             </div>
           </div>
           <div class="flex justify-end gap-2 pt-2">
@@ -339,6 +477,10 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
               <div class="flex justify-between">
                 <span>{{ t('soar.col_cooldown') }}</span>
                 <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.cooldown_secs }}s</span>
+              </div>
+              <div v-if="pb.conditions && pb.conditions.length > 0" class="flex justify-between">
+                <span>{{ t('soar.conditions') }}</span>
+                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.conditions.length }} ({{ pb.conditions.map(c => c.condition_type).join(', ') }})</span>
               </div>
               <div class="flex justify-between">
                 <span>{{ t('soar.col_actions') }}</span>

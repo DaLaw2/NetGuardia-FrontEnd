@@ -57,7 +57,7 @@ function goBack() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-900 dark:to-slate-800">
+  <div class="min-h-screen bg-slate-100 dark:bg-[#0B1120]">
     <div class="container mx-auto px-4 py-16">
       <div class="max-w-4xl mx-auto">
 
@@ -89,7 +89,7 @@ function goBack() {
             >
               <div
                 :class="[
-                  'bg-white dark:bg-slate-800 rounded-xl p-6 shadow-md border-2 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group h-full',
+                  'bg-white dark:bg-slate-800 rounded-xl p-6 border-2 transition-all duration-300 group h-full',
                   colorClasses[card.color].border,
                   colorClasses[card.color].hoverBorder,
                   colorClasses[card.color].hoverBg,
@@ -122,7 +122,7 @@ function goBack() {
         <!-- Action buttons -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
           <RouterLink to="/">
-            <button class="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-4 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all duration-300 flex items-center justify-center gap-3 shadow-lg">
+            <button class="ng-btn ng-btn-primary !py-2.5 !px-6 w-full sm:w-auto flex items-center justify-center gap-3">
               <font-awesome-icon icon="fa-solid fa-house" />
               {{ t('not_found.back_home') }}
             </button>
@@ -130,7 +130,7 @@ function goBack() {
 
           <button
             @click="goBack"
-            class="w-full sm:w-auto bg-gray-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-gray-700 transition-all duration-300 flex items-center justify-center gap-3 shadow-lg"
+            class="ng-btn ng-btn-ghost !py-2.5 !px-6 border border-slate-200 dark:border-slate-700 w-full sm:w-auto flex items-center justify-center gap-3"
           >
             <font-awesome-icon icon="fa-solid fa-arrow-left" />
             {{ t('not_found.back_previous') }}

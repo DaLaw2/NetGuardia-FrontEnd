@@ -31,10 +31,9 @@ const menuGroups = computed<MenuGroup[]>(() => [
   {
     title: t('nav.monitoring'),
     items: [
-      { href: '/', icon: 'fa-solid fa-house', label: t('nav.overview'), permission: 'dashboard:read' },
-      { href: '/dashboard', icon: 'fa-solid fa-gauge-high', label: t('nav.dashboard'), permission: 'dashboard:read' },
+      { href: '/', icon: 'fa-solid fa-gauge-high', label: t('nav.overview'), permission: 'dashboard:read' },
       { href: '/statistics', icon: 'fa-solid fa-chart-bar', label: t('nav.statistics'), permission: 'statistics:read' },
-      { href: '/traffic-map', icon: 'fa-solid fa-map-marked-alt', label: t('nav.traffic_map'), permission: 'traffic_map:read' },
+      { href: '/map', icon: 'fa-solid fa-map-marked-alt', label: t('nav.map'), permission: 'traffic_map:read' },
       { href: '/drops', icon: 'fa-solid fa-triangle-exclamation', label: t('nav.drops'), permission: 'drops:read' },
     ],
   },
@@ -48,18 +47,17 @@ const menuGroups = computed<MenuGroup[]>(() => [
       { href: '/rate-limit', icon: 'fa-solid fa-gauge', label: t('nav.rate_limit'), permission: 'rate_limit:read' },
       { href: '/protocol-filter', icon: 'fa-solid fa-network-wired', label: t('nav.protocol_filter'), permission: 'protocol_filter:read' },
       { href: '/soar', icon: 'fa-solid fa-bolt', label: t('nav.soar'), permission: 'system:read' },
-      { href: '/attack-map', icon: 'fa-solid fa-earth-americas', label: t('nav.attack_map'), permission: 'dashboard:read' },
     ],
   },
   {
     title: t('nav.system'),
     items: [
       { href: '/report', icon: 'fa-solid fa-file-lines', label: t('nav.report'), permission: 'system:read' },
-      { href: '/notifications', icon: 'fa-solid fa-bell', label: t('nav.notifications'), permission: 'system:read' },
-      { href: '/users', icon: 'fa-solid fa-users', label: t('nav.user_management'), permission: 'users:admin' },
-      { href: '/groups', icon: 'fa-solid fa-layer-group', label: t('nav.group_management'), permission: 'users:admin' },
-      { href: '/system-health', icon: 'fa-solid fa-desktop', label: t('nav.system_health'), permission: 'dashboard:read' },
-      { href: '/system-info', icon: 'fa-solid fa-circle-info', label: t('nav.system_info'), permission: 'system:read' },
+      { href: '/accounts', icon: 'fa-solid fa-users', label: t('nav.accounts'), permission: 'users:admin' },
+      { href: '/api-keys', icon: 'fa-solid fa-key', label: t('nav.api_keys'), permission: 'system:read' },
+      { href: '/audit-log', icon: 'fa-solid fa-clipboard-list', label: t('nav.audit_log'), permission: 'system:read' },
+      { href: '/logs', icon: 'fa-solid fa-file-code', label: t('nav.logs'), permission: 'system:read' },
+      { href: '/system-status', icon: 'fa-solid fa-desktop', label: t('nav.system_status'), permission: 'dashboard:read' },
       { href: '/system', icon: 'fa-solid fa-gear', label: t('nav.system_settings'), permission: 'system:read' },
     ],
   },
@@ -70,7 +68,7 @@ const isDark = computed(() => themeStore.isDark)
 
 function isActive(href: string): boolean {
   if (href === '/') return route.path === '/'
-  if (href === '/system' && (route.path === '/system-health' || route.path === '/system-info')) return false
+  if (href === '/system') return route.path === '/system'
   return route.path.startsWith(href)
 }
 
@@ -148,20 +146,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       :style="{ width: isMobile ? '240px' : (isCollapsed ? '64px' : '240px') }"
     >
       <!-- Header: Logo -->
-      <div :class="['flex items-center justify-between px-3 h-14 flex-shrink-0 border-b', isDark ? 'border-slate-800/60' : 'border-slate-200']">
-        <RouterLink v-if="!effectiveCollapsed" to="/" class="no-underline">
+      <div :class="['flex items-center px-3 h-14 flex-shrink-0 border-b', effectiveCollapsed ? 'justify-center' : 'justify-between', isDark ? 'border-slate-800/60' : 'border-slate-200']">
+        <RouterLink v-if="!effectiveCollapsed" to="/" class="no-underline min-w-0 flex-1">
           <NetGuardiaLogo variant="full" size="sm" />
         </RouterLink>
-        <RouterLink v-else to="/" class="no-underline mx-auto">
-          <NetGuardiaLogo variant="icon" size="sm" />
-        </RouterLink>
         <button
-          v-if="!effectiveCollapsed"
-          @click="isMobile ? (isMobileOpen = false) : (isCollapsed = !isCollapsed)"
-          class="ng-btn-ghost p-1.5 rounded-md"
+          v-if="!isMobile"
+          @click="isCollapsed = !isCollapsed"
+          :class="['p-1.5 rounded-md flex-shrink-0', isDark ? 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05]' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100']"
+          :title="isCollapsed ? t('nav.expand_nav') : t('nav.collapse_nav')"
         >
-          <font-awesome-icon icon="fa-solid fa-sidebar" class="text-xs" v-if="false" />
-          <font-awesome-icon icon="fa-solid fa-bars" class="text-xs" />
+          <font-awesome-icon :icon="isCollapsed ? 'fa-solid fa-angles-right' : 'fa-solid fa-angles-left'" class="text-xs" />
+        </button>
+        <button
+          v-if="isMobile && isMobileOpen"
+          @click="isMobileOpen = false"
+          :class="['p-1.5 rounded-md flex-shrink-0', isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600']"
+        >
+          <font-awesome-icon icon="fa-solid fa-xmark" class="text-sm" />
         </button>
       </div>
 
@@ -182,8 +184,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 v-if="hasPermissionFor(item)"
                 :to="item.href"
                 :class="[
-                  'flex items-center rounded-md transition-all duration-150 no-underline mb-0.5',
-                  effectiveCollapsed ? 'px-2 py-2 justify-center' : 'px-2.5 py-[7px] gap-2.5',
+                  'flex items-center rounded-md transition-all duration-150 no-underline mb-0.5 min-h-[44px]',
+                  effectiveCollapsed ? 'px-2 py-2 justify-center' : 'px-2.5 py-2 gap-2.5',
                   isActive(item.href)
                     ? isDark
                       ? 'bg-blue-500/10 text-blue-400'
@@ -255,12 +257,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     </aside>
 
     <!-- Main content -->
-    <div :class="['flex-1 flex flex-col transition-all duration-200', isMobile ? 'ml-0' : (isCollapsed ? 'ml-16' : 'ml-60')]">
+    <main :class="['flex-1 flex flex-col transition-all duration-200', isMobile ? 'ml-0' : (isCollapsed ? 'ml-16' : 'ml-60')]" role="main">
       <section class="flex-1 p-5">
         <div class="max-w-full mx-auto">
           <slot />
         </div>
       </section>
-    </div>
+    </main>
   </div>
 </template>

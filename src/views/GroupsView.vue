@@ -24,6 +24,8 @@ interface GroupRecord {
   created_at: string
 }
 
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const PERMISSION_RESOURCES = [
   { resource: 'dashboard', actions: ['read'] },
   { resource: 'statistics', actions: ['read'] },
@@ -179,7 +181,7 @@ function isBuiltIn(name: string): boolean {
 <template>
   <div v-if="canAdmin" class="space-y-4">
     <div class="flex items-center justify-between">
-      <div>
+      <div v-if="!embedded">
         <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('groups.title') }}</h1>
         <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('groups.subtitle') }}</p>
       </div>

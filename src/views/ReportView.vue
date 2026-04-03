@@ -6,6 +6,7 @@ import { useToastStore } from '@/stores/toast'
 import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
 import Skeleton from '@/components/Skeleton.vue'
+import html2pdf from 'html2pdf.js'
 
 interface ReportData {
   period?: string
@@ -51,7 +52,9 @@ const { get, post } = useApi()
 
 const reportData = ref<ReportData | null>(null)
 const isLoading = ref(true)
-const generating = ref(false)
+const refreshing = ref(false)
+const downloading = ref(false)
+const sending = ref(false)
 
 onMounted(async () => {
   isLoading.value = true
@@ -65,19 +68,52 @@ onMounted(async () => {
   }
 })
 
-async function handleGenerate() {
-  generating.value = true
+async function handleRefresh() {
+  refreshing.value = true
   try {
-    await post(urls.report.generate, {})
-    toast.success(t('report.generated'))
-    try {
-      const d = await get<ReportData>(urls.report.data)
-      reportData.value = d
-    } catch { /* ignore */ }
+    const d = await get<ReportData>(urls.report.data)
+    reportData.value = d
+    toast.success(t('report.refreshed'))
   } catch {
     toast.error(t('report.generate_failed'))
   } finally {
-    generating.value = false
+    refreshing.value = false
+  }
+}
+
+async function handleDownload() {
+  const el = document.getElementById('report-content')
+  if (!el) {
+    toast.error(t('report.no_data'))
+    return
+  }
+  downloading.value = true
+  try {
+    const filename = `netguardia-report-${new Date().toISOString().slice(0, 10)}.pdf`
+    await html2pdf().set({
+      margin: [10, 10, 10, 10],
+      filename,
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#0f172a' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    }).from(el).save()
+    toast.success(t('report.downloaded'))
+  } catch {
+    toast.error(t('report.download_failed'))
+  } finally {
+    downloading.value = false
+  }
+}
+
+async function handleSendEmail() {
+  sending.value = true
+  try {
+    await post(urls.report.send, {})
+    toast.success(t('report.sent'))
+  } catch {
+    toast.error(t('report.send_failed'))
+  } finally {
+    sending.value = false
   }
 }
 
@@ -107,15 +143,32 @@ function getSummaryValue(field: string, isPercent = false): string | number {
           <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('report.subtitle') }}</p>
         </div>
       </div>
-      <button
-        v-if="authStore.hasPermission('system', 'read')"
-        @click="handleGenerate"
-        :disabled="generating"
-        class="mt-3 w-full px-4 py-2.5 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-      >
-        <font-awesome-icon icon="fa-solid fa-download" class="text-xs" />
-        {{ generating ? t('report.generating') : t('report.generate') }}
-      </button>
+      <div v-if="authStore.hasPermission('system', 'read')" class="mt-3 flex gap-2">
+        <button
+          @click="handleRefresh"
+          :disabled="refreshing"
+          class="flex-1 px-4 py-2.5 text-sm font-medium rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-arrows-rotate" class="text-xs" :class="{ 'animate-spin': refreshing }" />
+          {{ t('report.refresh') }}
+        </button>
+        <button
+          @click="handleDownload"
+          :disabled="downloading"
+          class="flex-1 px-4 py-2.5 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-download" class="text-xs" />
+          {{ downloading ? t('report.downloading') : t('report.download_pdf') }}
+        </button>
+        <button
+          @click="handleSendEmail"
+          :disabled="sending"
+          class="flex-1 px-4 py-2.5 text-sm font-medium rounded bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-envelope" class="text-xs" />
+          {{ sending ? t('report.sending') : t('report.send_email') }}
+        </button>
+      </div>
     </div>
 
     <!-- Loading -->
@@ -132,7 +185,7 @@ function getSummaryValue(field: string, isPercent = false): string | number {
     </div>
 
     <!-- Report Content -->
-    <div v-else class="space-y-6">
+    <div v-else id="report-content" class="space-y-6">
       <!-- Executive Summary Cards -->
       <div v-if="reportData.executive_summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div

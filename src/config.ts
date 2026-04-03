@@ -78,6 +78,9 @@ export const urls = {
         enforceMode: `${apiBase}/system/enforce-mode`,
         xdpMode: `${apiBase}/system/xdp-mode`,
         config: `${apiBase}/system/config`,
+        logLevel: `${apiBase}/system/log-level`,
+        shutdown: `${apiBase}/system/shutdown`,
+        restart: `${apiBase}/system/restart`,
     },
     soar: {
         playbooks: `${apiBase}/soar/playbooks`,
@@ -87,6 +90,18 @@ export const urls = {
         executions: `${apiBase}/soar/executions`,
         whitelist: `${apiBase}/soar/whitelist`,
     },
+    apiKeys: {
+        list: `${apiBase}/api-keys`,
+        generate: `${apiBase}/api-keys/generate`,
+        revoke: (id: number) => `${apiBase}/api-keys/${id}`,
+    },
+    logs: {
+        list: `${apiBase}/logs`,
+        download: (filename: string) => `${apiBase}/logs/${filename}`,
+    },
+    audit: {
+        list: `${apiBase}/audit`,
+    },
     notifications: {
         telegramConfig: `${apiBase}/notifications/telegram/config`,
         telegramTest: `${apiBase}/notifications/telegram/test`,
@@ -95,6 +110,7 @@ export const urls = {
     report: {
         generate: `${apiBase}/report/generate`,
         data: `${apiBase}/report/data`,
+        send: `${apiBase}/report/send`,
     },
     setup: {
         status: `${apiBase}/setup/status`,
