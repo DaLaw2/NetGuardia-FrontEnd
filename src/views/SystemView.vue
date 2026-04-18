@@ -453,7 +453,8 @@ const mlSettings = computed(() => [
 ])
 
 const telegramLimitSettings = computed(() => [
-  { section: 'telegram', key: 'telegram_max_messages_per_minute', label: t('settings.cfg_telegram_rate', 'Max Messages / Minute') },
+  { section: 'telegram', key: 'telegram_rate_limit_max_messages', label: t('settings.cfg_telegram_rate_max', 'Max Messages / Window') },
+  { section: 'telegram', key: 'telegram_rate_limit_window_secs', label: t('settings.cfg_telegram_rate_window', 'Rate Limit Window (seconds)') },
 ])
 
 const dnsSettings = computed(() => [
