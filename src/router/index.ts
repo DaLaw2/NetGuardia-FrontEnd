@@ -20,8 +20,10 @@ const router = createRouter({
     { path: '/rate-limit', name: 'rate-limit', component: () => import('@/views/RateLimitView.vue') },
     { path: '/protocol-filter', name: 'protocol-filter', component: () => import('@/views/ProtocolFilterView.vue') },
     { path: '/soar', name: 'soar', component: () => import('@/views/SoarView.vue') },
+    { path: '/fusion/explain/:src_ip', name: 'fusion-explain', component: () => import('@/views/FusionExplainView.vue') },
 
     // System
+    { path: '/flow-trace', name: 'flow-trace', component: () => import('@/views/FlowTraceView.vue') },
     { path: '/report', name: 'report', component: () => import('@/views/ReportView.vue') },
     { path: '/notifications', redirect: '/system' },
     { path: '/accounts', name: 'accounts', component: () => import('@/views/AccountsView.vue') },

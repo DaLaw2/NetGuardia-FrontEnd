@@ -8,6 +8,7 @@ import { urls } from '@/config'
 import Dialog from '@/components/Dialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import Skeleton from '@/components/Skeleton.vue'
+import DryRunDialog from '@/components/DryRunDialog.vue'
 
 interface PlaybookCondition {
   id?: number
@@ -60,16 +61,26 @@ const editingPlaybook = ref<Playbook | null>(null)
 
 const conditionTypeOptions = [
   { value: 'Threshold', label: 'Threshold' },
+  { value: 'MultiSourceMin', label: 'Multi-Source Min' },
+  { value: 'SingleSourceHigh', label: 'Single-Source High' },
   { value: 'SourceCountry', label: 'Source Country' },
   { value: 'IpPattern', label: 'IP Pattern' },
   { value: 'RepeatOffender', label: 'Repeat Offender' },
   { value: 'Frequency', label: 'Frequency' },
 ]
 
+const DETECTION_SOURCES = ['ML', 'Suricata', 'Beaconing', 'Correlation'] as const
+
 const operatorsByType: Record<string, { value: string; label: string }[]> = {
   Threshold: [
     { value: '>=', label: '>=' },
     { value: '<=', label: '<=' },
+  ],
+  MultiSourceMin: [
+    { value: '>=', label: '>=' },
+  ],
+  SingleSourceHigh: [
+    { value: '>=', label: '>=' },
   ],
   SourceCountry: [
     { value: 'in', label: 'in' },
@@ -86,6 +97,8 @@ const operatorsByType: Record<string, { value: string; label: string }[]> = {
     { value: '>=', label: '>=' },
   ],
 }
+
+const dryRunOpen = ref(false)
 
 const defaultPlaybookForm = {
   name: '',
@@ -122,7 +135,22 @@ function onConditionTypeChange(index: number) {
     cond.operator = ops[0].value
   }
   cond.value = ''
-  cond.value2 = cond.condition_type === 'Frequency' ? '' : null
+  if (cond.condition_type === 'Frequency') cond.value2 = ''
+  else if (cond.condition_type === 'SingleSourceHigh') cond.value2 = '0.95'
+  else cond.value2 = null
+}
+
+async function togglePlaybook(pb: Playbook) {
+  const next = !pb.enabled
+  // Optimistic flip; revert on failure.
+  pb.enabled = next
+  try {
+    await post(urls.soar.playbookToggle(pb.id), { enabled: next })
+    toast.success(next ? t('soar.toggle_enabled', { name: pb.name }) : t('soar.toggle_disabled', { name: pb.name }))
+  } catch {
+    pb.enabled = !next
+    toast.error(t('soar.toggle_failed'))
+  }
 }
 
 // Confirm dialog states
@@ -271,15 +299,27 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
         <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('soar.title') }}</h1>
         <p class="ng-page-subtitle text-slate-500 dark:text-slate-500">{{ t('soar.subtitle') }}</p>
       </div>
-      <button
-        v-if="authStore.hasPermission('system', 'write')"
-        @click="openCreatePlaybook"
-        class="px-4 py-2 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 transition-colors flex items-center gap-2"
-      >
-        <font-awesome-icon icon="fa-solid fa-plus" class="text-xs" />
-        {{ t('soar.add_playbook') }}
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          @click="dryRunOpen = true"
+          class="px-4 py-2 text-sm font-medium rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-vial" class="text-xs" />
+          {{ t('dry_run.button') }}
+        </button>
+        <button
+          v-if="authStore.hasPermission('system', 'write')"
+          @click="openCreatePlaybook"
+          class="px-4 py-2 text-sm font-medium rounded bg-blue-500 text-white hover:bg-blue-600 transition-colors flex items-center gap-2"
+        >
+          <font-awesome-icon icon="fa-solid fa-plus" class="text-xs" />
+          {{ t('soar.add_playbook') }}
+        </button>
+      </div>
     </div>
+
+    <!-- Dry-run dialog -->
+    <DryRunDialog :is-open="dryRunOpen" @close="dryRunOpen = false" />
 
     <Skeleton v-if="isLoading" type="table" :columns="6" :rows="3" />
 
@@ -375,12 +415,23 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
                       <option v-for="op in operatorsByType[cond.condition_type] || []" :key="op.value" :value="op.value">{{ op.label }}</option>
                     </select>
                   </div>
-                  <div :class="cond.condition_type === 'Frequency' ? '' : 'col-span-2'">
-                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_value') }}</label>
+                  <div :class="(cond.condition_type === 'Frequency' || cond.condition_type === 'SingleSourceHigh') ? '' : 'col-span-2'">
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">
+                      {{ cond.condition_type === 'SingleSourceHigh' ? t('soar.condition_target_source') : t('soar.condition_value') }}
+                    </label>
+                    <select
+                      v-if="cond.condition_type === 'SingleSourceHigh'"
+                      v-model="cond.value"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">{{ t('soar.condition_pick_source') }}</option>
+                      <option v-for="src in DETECTION_SOURCES" :key="src" :value="src">{{ src }}</option>
+                    </select>
                     <input
+                      v-else
                       type="text"
                       v-model="cond.value"
-                      :placeholder="cond.condition_type === 'Threshold' ? '0.85' : cond.condition_type === 'SourceCountry' ? 'CN,RU' : cond.condition_type === 'IpPattern' ? '192.168.*' : cond.condition_type === 'RepeatOffender' ? '3' : '10'"
+                      :placeholder="cond.condition_type === 'Threshold' ? '0.85' : cond.condition_type === 'MultiSourceMin' ? '2' : cond.condition_type === 'SourceCountry' ? 'CN,RU' : cond.condition_type === 'IpPattern' ? '192.168.*' : cond.condition_type === 'RepeatOffender' ? '3' : '10'"
                       class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -390,6 +441,15 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
                       type="text"
                       v-model="cond.value2"
                       placeholder="60"
+                      class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div v-if="cond.condition_type === 'SingleSourceHigh'">
+                    <label class="block text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{{ t('soar.condition_min_confidence') }}</label>
+                    <input
+                      type="text"
+                      v-model="cond.value2"
+                      placeholder="0.95"
                       class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -462,7 +522,18 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
                 <span :class="['w-2 h-2 rounded-full flex-shrink-0', pb.enabled ? 'bg-emerald-500' : 'bg-slate-400']" />
                 <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ pb.name }}</h3>
               </div>
-              <span :class="['text-[10px] font-medium px-2 py-0.5 rounded-full', pb.enabled ? 'bg-emerald-500/15 text-emerald-500/60' : 'bg-slate-500/15 text-slate-500 dark:text-slate-400']">
+              <button
+                v-if="authStore.hasPermission('system', 'write')"
+                @click.stop="togglePlaybook(pb)"
+                :class="['text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors cursor-pointer', pb.enabled ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25' : 'bg-slate-500/15 text-slate-500 dark:text-slate-400 hover:bg-slate-500/25']"
+                :title="pb.enabled ? t('soar.click_to_disable') : t('soar.click_to_enable')"
+              >
+                {{ pb.enabled ? t('soar.enabled') : t('soar.disabled') }}
+              </button>
+              <span
+                v-else
+                :class="['text-[10px] font-medium px-2 py-0.5 rounded-full', pb.enabled ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-500 dark:text-slate-400']"
+              >
                 {{ pb.enabled ? t('soar.enabled') : t('soar.disabled') }}
               </span>
             </div>

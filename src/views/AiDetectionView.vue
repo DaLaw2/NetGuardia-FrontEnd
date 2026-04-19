@@ -2,10 +2,12 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { useRouter } from 'vue-router'
 import { useWebSocketStore } from '@/stores/websocket'
 import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
 import { getProtocolName } from '@/utils/formatters'
+import MlSourcePanel from '@/components/MlSourcePanel.vue'
 
 // --- Types ---
 interface AlertLog {
@@ -64,8 +66,13 @@ const getPriorityInfo = (confidence: number): PriorityInfo => {
 
 // --- Setup ---
 const { t } = useI18n()
+const router = useRouter()
 const wsStore = useWebSocketStore()
 const { put } = useApi()
+
+function explainIp(ip: string) {
+  router.push({ name: 'fusion-explain', params: { src_ip: ip } })
+}
 
 const logs = ref<AlertLog[]>([])
 const selectedLogIndex = ref<number | null>(null)
@@ -230,10 +237,13 @@ function getConfidenceBadgeClass(confidence: number) {
     </Teleport>
 
     <!-- Page Title -->
-    <div class="mb-8">
+    <div class="mb-6">
       <h1 class="ng-page-title text-slate-900 dark:text-slate-100">{{ t('ai_detection.title') }}</h1>
       <p class="text-slate-500 dark:text-slate-400">{{ t('ai_detection.subtitle') }}</p>
     </div>
+
+    <!-- ML Source status panel (BYO) -->
+    <MlSourcePanel class="mb-6" />
 
     <!-- Filter Controls -->
     <div class="ng-card p-6 mb-6">
@@ -393,6 +403,17 @@ function getConfidenceBadgeClass(confidence: number) {
                 <div class="text-sm text-slate-500 dark:text-slate-400">{{ t('ai_detection.port_label', { port: selectedLog.dst_port }) }}</div>
               </div>
             </div>
+          </div>
+
+          <!-- Fusion explain deep-link -->
+          <div class="mb-6">
+            <button
+              @click="explainIp(selectedLog.src_ip)"
+              class="w-full px-3 py-2 text-sm font-medium rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center justify-center gap-2"
+            >
+              <font-awesome-icon icon="fa-solid fa-fingerprint" class="text-xs" />
+              {{ t('ai_detection.why_blocked', { ip: selectedLog.src_ip }) }}
+            </button>
           </div>
 
           <!-- IP Management -->

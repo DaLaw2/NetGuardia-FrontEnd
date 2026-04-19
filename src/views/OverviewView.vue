@@ -15,15 +15,33 @@ import { LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, GraphicComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { formatRate, timeAgo, severityColor, severityLabel, getProtocolName, getBestChartUnit, type TrendDataPoint } from '@/utils/formatters'
+import FusionMetricsCard from '@/components/FusionMetricsCard.vue'
 
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, GraphicComponent, CanvasRenderer])
 
 // --- Types ---
-interface AlertData {
+/// Wire shape from `/ws/fusion` — see `model/event.rs::ThreatDetectedEvent`
+/// plus the server-stamped `ts` envelope inserted in `fusion_websocket.rs`.
+interface FusionThreat {
+  ts: number
+  attack_type: string
+  source_ip: string
+  fused_confidence: number
+  confidence: number
+  sources: string[]
+  active_source_count: number
+  geoip_country: string | null
+  is_repeat_offender: boolean
+  protocol: number
+}
+
+interface RecentThreat {
   timestamp: string
   attack_type: string
   source_ip: string
   confidence: number
+  sources: string[]
+  active_source_count: number
 }
 
 interface AutoBlock {
@@ -58,7 +76,7 @@ watch(wsIntervalSecs, v => setIntervalSecs(v))
 
 // State
 const threatCount = ref(0)
-const recentThreats = ref<AlertData[]>([])
+const recentThreats = ref<RecentThreat[]>([])
 const blocks = ref<AutoBlock[]>([])
 const playbooks = ref<Playbook[]>([])
 const lastExecution = ref<string | null>(null)
@@ -99,24 +117,30 @@ const totalBps = computed(() => {
 })
 
 // --- WebSocket watchers ---
-watch(() => wsStore.alertData, (alert) => {
-  if (!alert) return
+// Recent Threats / donut charts consume `/ws/fusion` (post-fusion,
+// per-IP, multi-source). This is intentionally distinct from the
+// per-flow ML stream that AiDetectionView reads — see
+// docs/strategy/DOMAIN_MAP.md for the BC split.
+watch(() => wsStore.fusionData, (raw) => {
+  if (!raw) return
+  const data = (typeof raw === 'string' ? JSON.parse(raw) : raw) as FusionThreat
   threatCount.value++
-  const data = typeof alert === 'string' ? JSON.parse(alert) : alert
-  const entry: AlertData = {
-    timestamp: data.timestamp ? new Date(data.timestamp * 1000).toISOString() : new Date().toISOString(),
+  const entry: RecentThreat = {
+    timestamp: data.ts ? new Date(data.ts * 1000).toISOString() : new Date().toISOString(),
     attack_type: data.attack_type || 'Unknown',
-    source_ip: data.src_ip || data.source_ip || 'N/A',
-    confidence: data.confidence ?? 0.5,
+    source_ip: data.source_ip || 'N/A',
+    confidence: data.fused_confidence ?? data.confidence ?? 0.5,
+    sources: Array.isArray(data.sources) ? data.sources : [],
+    active_source_count: data.active_source_count ?? (Array.isArray(data.sources) ? data.sources.length : 1),
   }
   recentThreats.value = [entry, ...recentThreats.value].slice(0, 10)
 
-  if (data.is_attack) {
-    if (data.attack_type) attackTypeCounts.value = { ...attackTypeCounts.value, [data.attack_type]: (attackTypeCounts.value[data.attack_type] || 0) + 1 }
-    if (data.protocol !== undefined) {
-      const proto = getProtocolName(data.protocol)
-      protocolCounts.value = { ...protocolCounts.value, [proto]: (protocolCounts.value[proto] || 0) + 1 }
-    }
+  if (data.attack_type) {
+    attackTypeCounts.value = { ...attackTypeCounts.value, [data.attack_type]: (attackTypeCounts.value[data.attack_type] || 0) + 1 }
+  }
+  if (typeof data.protocol === 'number') {
+    const proto = getProtocolName(data.protocol)
+    protocolCounts.value = { ...protocolCounts.value, [proto]: (protocolCounts.value[proto] || 0) + 1 }
   }
 })
 
@@ -227,6 +251,16 @@ const quickLinks = computed(() => {
 })
 
 const hasTrafficData = computed(() => trendIPv4Ingress.value.length >= 2 || trendIPv6Ingress.value.length >= 2)
+
+function sourceChipClass(name: string): string {
+  switch (name) {
+    case 'ML': return 'bg-blue-500/15 text-blue-500'
+    case 'Suricata': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+    case 'Beaconing': return 'bg-violet-500/15 text-violet-500'
+    case 'Correlation': return 'bg-emerald-500/15 text-emerald-500'
+    default: return 'bg-slate-500/15 text-slate-500'
+  }
+}
 </script>
 
 <template>
@@ -298,7 +332,7 @@ const hasTrafficData = computed(() => trendIPv4Ingress.value.length >= 2 || tren
 
     <!-- Main: Traffic Charts (asymmetric 2/3 + 1/3) -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <!-- Traffic Trends (2/3) -->
+      <!-- Traffic Trends + Fusion Metrics (2/3) -->
       <div class="lg:col-span-2 space-y-4">
         <div class="ng-card p-4">
           <h2 class="text-[13px] font-semibold text-slate-900 dark:text-slate-200 uppercase tracking-wider mb-3">{{ t('dashboard.ipv4_trends') }}</h2>
@@ -324,6 +358,8 @@ const hasTrafficData = computed(() => trendIPv4Ingress.value.length >= 2 || tren
             <v-chart v-else :option="ipv6ChartOption" autoresize style="height: 100%; width: 100%" />
           </div>
         </div>
+
+        <FusionMetricsCard />
       </div>
 
       <!-- Sidebar (1/3): Threats + SOAR -->
@@ -336,12 +372,27 @@ const hasTrafficData = computed(() => trendIPv4Ingress.value.length >= 2 || tren
             <p class="ng-empty-text">{{ t('overview.no_threats') }}</p>
           </div>
           <div v-else class="space-y-2">
-            <div v-for="(threat, idx) in recentThreats.slice(0, 6)" :key="`${threat.timestamp}-${idx}`" class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/40 last:border-0">
-              <div class="min-w-0 mr-2">
-                <p class="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">{{ threat.attack_type }}</p>
-                <p class="ng-data text-[11px] text-slate-500 dark:text-slate-400">{{ threat.source_ip }}</p>
+            <div v-for="(threat, idx) in recentThreats.slice(0, 6)" :key="`${threat.timestamp}-${idx}`" class="py-1.5 border-b border-slate-100 dark:border-slate-800/40 last:border-0">
+              <div class="flex items-center justify-between">
+                <div class="min-w-0 mr-2 flex-1">
+                  <p class="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">{{ threat.attack_type }}</p>
+                  <p class="ng-data text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ threat.source_ip }}</p>
+                </div>
+                <span :class="['ng-badge text-[10px] flex-shrink-0', severityColor(threat.confidence)]">{{ severityLabel(threat.confidence) }}</span>
               </div>
-              <span :class="['ng-badge text-[10px]', severityColor(threat.confidence)]">{{ severityLabel(threat.confidence) }}</span>
+              <div v-if="threat.sources.length > 0" class="flex items-center gap-1 mt-1 flex-wrap">
+                <span
+                  v-for="src in threat.sources"
+                  :key="src"
+                  class="text-[9px] font-medium px-1.5 py-px rounded uppercase tracking-wider"
+                  :class="sourceChipClass(src)"
+                >{{ src }}</span>
+                <span
+                  v-if="threat.active_source_count >= 2"
+                  class="text-[9px] font-medium px-1.5 py-px rounded bg-blue-500/15 text-blue-500 ml-auto"
+                  :title="t('overview.fused_chip_title', { n: threat.active_source_count })"
+                >×{{ threat.active_source_count }}</span>
+              </div>
             </div>
           </div>
         </div>

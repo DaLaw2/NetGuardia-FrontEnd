@@ -72,6 +72,19 @@ export const urls = {
     },
     ml: {
         status: `${apiBase}/ml/status`,
+        modelsCurrent: `${apiBase}/ml/models/current`,
+        modelsUpload: `${apiBase}/ml/models/upload`,
+    },
+    fusion: {
+        metrics: `${apiBase}/fusion/metrics`,
+        explain: (srcIp: string) => `${apiBase}/fusion/explain/${encodeURIComponent(srcIp)}`,
+    },
+    flowTrace: {
+        files: `${apiBase}/flow-trace/files`,
+        download: (name: string) => `${apiBase}/flow-trace/download/${encodeURIComponent(name)}`,
+    },
+    byo: {
+        featureRegistry: `${apiBase}/byo/feature-registry`,
     },
     system: {
         bootTime: `${apiBase}/system/boot-time`,
@@ -85,10 +98,13 @@ export const urls = {
     soar: {
         playbooks: `${apiBase}/soar/playbooks`,
         playbook: (id: number) => `${apiBase}/soar/playbooks/${id}`,
+        playbookToggle: (id: number) => `${apiBase}/soar/playbooks/${id}/toggle`,
         blocks: `${apiBase}/soar/blocks`,
         unblock: (id: number) => `${apiBase}/soar/blocks/${id}/unblock`,
         executions: `${apiBase}/soar/executions`,
         whitelist: `${apiBase}/soar/whitelist`,
+        whitelistEntry: (ip: string) => `${apiBase}/soar/whitelist/${encodeURIComponent(ip)}`,
+        dryRun: `${apiBase}/soar/dry-run`,
     },
     apiKeys: {
         list: `${apiBase}/api-keys`,
@@ -97,10 +113,12 @@ export const urls = {
     },
     logs: {
         list: `${apiBase}/logs`,
+        live: `${apiBase}/logs/live`,
         download: (filename: string) => `${apiBase}/logs/${filename}`,
     },
     audit: {
         list: `${apiBase}/audit`,
+        verify: `${apiBase}/audit/verify`,
     },
     notifications: {
         telegramConfig: `${apiBase}/notifications/telegram/config`,
@@ -122,6 +140,7 @@ export const urls = {
 export const websocketUrl = {
     health: (token: string) => `${wsBase}/health?token=${token}`,
     alerts: (token: string) => `${wsBase}/alerts?token=${token}`,
+    fusion: (token: string) => `${wsBase}/fusion?token=${token}`,
     flows: (token: string) => `${wsBase}/flows?token=${token}`,
     drops: (token: string) => `${wsBase}/drops?token=${token}`,
 } as const;
