@@ -12,7 +12,7 @@ export interface FlowSubscription {
   interval_secs?: number
 }
 
-type Channel = 'health' | 'alerts' | 'flows' | 'drops'
+type Channel = 'health' | 'alerts' | 'fusion' | 'flows' | 'drops'
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
 
 interface ChannelState {
@@ -26,6 +26,11 @@ export const useWebSocketStore = defineStore('websocket', () => {
   // --- Reactive data (replaces BehaviorSubject/Subject) ---
   const healthData = shallowRef<any>(null)
   const alertData = shallowRef<any>(null)
+  /// Post-fusion ThreatDetectedEvent stream — IP-level, multi-source.
+  /// Distinct from `alertData` (per-flow ML inference). Drives the
+  /// Overview "Recent Threats" card and any consumer that needs the
+  /// `sources` / `active_source_count` / `fused_confidence` fields.
+  const fusionData = shallowRef<any>(null)
   const flowData = shallowRef<any>(null)
   const dropData = shallowRef<any>(null)
   const bootTime = ref<number | null>(null)
@@ -34,6 +39,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
   const channels: Record<Channel, ChannelState> = {
     health: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
     alerts: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
+    fusion: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
     flows: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
     drops: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
   }
@@ -44,6 +50,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
   const dataRefs: Record<Channel, typeof healthData> = {
     health: healthData,
     alerts: alertData,
+    fusion: fusionData,
     flows: flowData,
     drops: dropData,
   }
@@ -146,7 +153,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
   }
 
   function closeAll() {
-    const channelNames: Channel[] = ['health', 'alerts', 'flows', 'drops']
+    const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
     channelNames.forEach(closeChannel)
   }
 
@@ -164,7 +171,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
   function handleVisibilityChange() {
     if (document.visibilityState === 'visible') {
       // Tab became visible — reconnect any disconnected channels
-      const channelNames: Channel[] = ['health', 'alerts', 'flows', 'drops']
+      const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
       channelNames.forEach(ch => {
         if (channels[ch].status === 'disconnected' && getStoredToken()) {
           connectChannel(ch)
@@ -172,7 +179,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
       })
     } else {
       // Tab hidden — cancel pending retries to save resources
-      const channelNames: Channel[] = ['health', 'alerts', 'flows', 'drops']
+      const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
       channelNames.forEach(ch => {
         if (channels[ch].retryTimer) {
           clearTimeout(channels[ch].retryTimer!)
@@ -204,7 +211,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     }
 
     // Connect all channels
-    const channelNames: Channel[] = ['health', 'alerts', 'flows', 'drops']
+    const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
     channelNames.forEach(ch => connectChannel(ch))
 
     // Listen for visibility changes
@@ -220,6 +227,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     // Reactive data — components watch these
     healthData,
     alertData,
+    fusionData,
     flowData,
     dropData,
     bootTime,

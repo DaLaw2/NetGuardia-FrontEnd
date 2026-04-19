@@ -9,6 +9,7 @@ vi.mock('@/config', () => ({
   websocketUrl: {
     health: (t: string) => `ws://test/health?token=${t}`,
     alerts: (t: string) => `ws://test/alerts?token=${t}`,
+    fusion: (t: string) => `ws://test/fusion?token=${t}`,
     flows: (t: string) => `ws://test/flows?token=${t}`,
     drops: (t: string) => `ws://test/drops?token=${t}`,
   },
@@ -98,11 +99,12 @@ describe('websocket store', () => {
       const store = useWebSocketStore()
       await store.init()
 
-      // init connects all 4 channels
-      expect(MockWebSocket.instances.length).toBe(4)
+      // init connects all 5 channels
+      expect(MockWebSocket.instances.length).toBe(5)
       const urls = MockWebSocket.instances.map(ws => ws.url)
       expect(urls).toContain('ws://test/health?token=fake-token')
       expect(urls).toContain('ws://test/alerts?token=fake-token')
+      expect(urls).toContain('ws://test/fusion?token=fake-token')
       expect(urls).toContain('ws://test/flows?token=fake-token')
       expect(urls).toContain('ws://test/drops?token=fake-token')
     })

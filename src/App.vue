@@ -28,6 +28,7 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/rate-limit': 'rate_limit:read',
   '/protocol-filter': 'protocol_filter:read',
   '/soar': 'system:read',
+  '/flow-trace': 'system:read',
   '/system': 'system:read',
   '/system-status': 'dashboard:read',
   '/accounts': 'users:admin',

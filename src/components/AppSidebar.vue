@@ -56,6 +56,7 @@ const menuGroups = computed<MenuGroup[]>(() => [
       { href: '/accounts', icon: 'fa-solid fa-users', label: t('nav.accounts'), permission: 'users:admin' },
       { href: '/api-keys', icon: 'fa-solid fa-key', label: t('nav.api_keys'), permission: 'system:read' },
       { href: '/audit-log', icon: 'fa-solid fa-clipboard-list', label: t('nav.audit_log'), permission: 'system:read' },
+      { href: '/flow-trace', icon: 'fa-solid fa-stream', label: t('nav.flow_trace'), permission: 'system:read' },
       { href: '/logs', icon: 'fa-solid fa-file-code', label: t('nav.logs'), permission: 'system:read' },
       { href: '/system-status', icon: 'fa-solid fa-desktop', label: t('nav.system_status'), permission: 'dashboard:read' },
       { href: '/system', icon: 'fa-solid fa-gear', label: t('nav.system_settings'), permission: 'system:read' },

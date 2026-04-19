@@ -676,7 +676,7 @@ function cancelLeave() {
               class="px-4 py-2 text-sm font-medium rounded bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50 transition-colors flex items-center gap-2"
             >
               <font-awesome-icon icon="fa-solid fa-rotate" class="text-xs" />
-              {{ restarting ? t('settings.restarting', 'Restarting...') : t('settings.restart_btn', 'Restart') }}
+              {{ restarting ? t('settings.restarting') : t('settings.restart') }}
             </button>
             <button
               @click="showShutdownDialog = true"
@@ -684,7 +684,7 @@ function cancelLeave() {
               class="px-4 py-2 text-sm font-medium rounded bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 transition-colors flex items-center gap-2"
             >
               <font-awesome-icon icon="fa-solid fa-power-off" class="text-xs" />
-              {{ shuttingDown ? t('settings.shutting_down', 'Shutting down...') : t('settings.shutdown_btn', 'Shutdown') }}
+              {{ shuttingDown ? t('settings.shutting_down') : t('settings.shutdown') }}
             </button>
           </div>
         </div>
@@ -967,9 +967,9 @@ function cancelLeave() {
     <!-- Shutdown confirm dialog -->
     <ConfirmDialog
       :is-open="showShutdownDialog"
-      :title="t('settings.shutdown_confirm_title', '確認關閉')"
-      :message="t('settings.shutdown_confirm_msg', '確定要關閉系統？')"
-      :confirm-label="t('settings.shutdown_btn', 'Shutdown')"
+      :title="t('settings.shutdown_confirm_title')"
+      :message="t('settings.shutdown_confirm')"
+      :confirm-label="t('settings.shutdown')"
       variant="danger"
       @close="showShutdownDialog = false"
       @confirm="shutdownSystem"
@@ -978,9 +978,9 @@ function cancelLeave() {
     <!-- Restart confirm dialog -->
     <ConfirmDialog
       :is-open="showRestartDialog"
-      :title="t('settings.restart_confirm_title', '確認重啟')"
-      :message="t('settings.restart_confirm_msg', '確定要重啟系統？')"
-      :confirm-label="t('settings.restart_btn', 'Restart')"
+      :title="t('settings.restart_confirm_title')"
+      :message="t('settings.restart_confirm')"
+      :confirm-label="t('settings.restart')"
       variant="warning"
       @close="showRestartDialog = false"
       @confirm="restartSystem"
