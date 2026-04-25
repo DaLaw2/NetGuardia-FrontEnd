@@ -350,6 +350,9 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
               <option value="threat_detected">threat_detected</option>
               <option value="port_scan">port_scan</option>
               <option value="brute_force">brute_force</option>
+              <option value="c2_communication">c2_communication</option>
+              <option value="lateral_movement">lateral_movement</option>
+              <option value="bot_activity">bot_activity</option>
             </select>
           </div>
           <div class="grid grid-cols-2 gap-3">
