@@ -48,6 +48,7 @@ function mockFetchResponse(options: {
 describe('useApi', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    sessionStorage.clear()
     vi.restoreAllMocks()
     mockLogout.mockClear()
   })
@@ -79,6 +80,7 @@ describe('useApi', () => {
       headers: expect.objectContaining({
         Authorization: 'Bearer test-token',
         'Content-Type': 'application/json',
+        'X-CSRF-Token': expect.any(String),
       }),
       body: JSON.stringify(body),
     })
@@ -98,6 +100,7 @@ describe('useApi', () => {
       headers: expect.objectContaining({
         Authorization: 'Bearer test-token',
         'Content-Type': 'application/json',
+        'X-CSRF-Token': expect.any(String),
       }),
       body: JSON.stringify(body),
     })
@@ -112,7 +115,10 @@ describe('useApi', () => {
     expect(result).toEqual({ success: true })
     expect(fetch).toHaveBeenCalledWith('/api/items/1', {
       method: 'DELETE',
-      headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      headers: expect.objectContaining({
+        Authorization: 'Bearer test-token',
+        'X-CSRF-Token': expect.any(String),
+      }),
       body: undefined,
     })
   })

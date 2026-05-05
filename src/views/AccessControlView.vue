@@ -108,6 +108,10 @@ function validatePort(port: string): boolean {
   return !isNaN(portNum) && portNum >= 1 && portNum <= 65535
 }
 
+function formatSocketAddress(ip: string, port: string | number, ipv6: boolean): string {
+  return ipv6 ? `[${ip}]:${port}` : `${ip}:${port}`
+}
+
 async function handleAddItemSubmit() {
   if (!newIp.value.trim()) {
     toast.error(t('access_control.valid_ip_required'))
@@ -129,7 +133,7 @@ async function handleAddItemSubmit() {
 
   isSubmitting.value = true
   try {
-    await put(url, `${newIp.value.trim()}:${portToSend}`)
+    await put(url, formatSocketAddress(newIp.value.trim(), portToSend, isIPv6.value))
     toast.success(t('access_control.add_success', { entry: `${newIp.value.trim()}:${blockAllPorts.value ? '*' : portToSend}` }))
     handleModalClose()
     acStore.refreshData(isIPv6.value, listType.value)
@@ -153,15 +157,17 @@ function handleDeleteCancel() {
 async function handleDeleteConfirm() {
   if (!itemToDelete.value) return
   const { ip, port } = itemToDelete.value
-  const formattedIp = isIPv6.value ? `[${ip}]` : ip
   const url = isIPv6.value
     ? urls.acl.ipv6('source', listType.value === 'white_list' ? 'whitelist' : 'blacklist')
     : urls.acl.ipv4('source', listType.value === 'white_list' ? 'whitelist' : 'blacklist')
 
   isSubmitting.value = true
   try {
-    await del(url, `${formattedIp}:${port}`)
-    toast.success(t('access_control.delete_success', { entry: `${formattedIp}:${port === '0' || port === 0 ? '*' : port}` }))
+    const address = formatSocketAddress(ip, port, isIPv6.value)
+    await del(url, address)
+    toast.success(t('access_control.delete_success', {
+      entry: formatSocketAddress(ip, port === '0' || port === 0 ? '*' : port, isIPv6.value),
+    }))
     acStore.refreshData(isIPv6.value, listType.value)
   } catch (err: any) {
     toast.error(t('access_control.delete_failed', { error: err.message }))

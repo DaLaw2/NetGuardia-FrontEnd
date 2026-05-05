@@ -33,6 +33,7 @@ describe('auth store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
+    sessionStorage.clear()
     vi.useFakeTimers()
     vi.restoreAllMocks()
   })
@@ -125,6 +126,38 @@ describe('auth store', () => {
       expect(store.user).toBeNull()
       expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
       expect(localStorage.getItem(USER_KEY)).toBeNull()
+    })
+  })
+
+  describe('changePassword', () => {
+    it('sends CSRF header with password change request', async () => {
+      const token = makeJwt({ exp: futureExp(), sub: 1, username: 'admin', role: 'admin' })
+      localStorage.setItem(TOKEN_KEY, token)
+      localStorage.setItem(USER_KEY, JSON.stringify(mockUser))
+      sessionStorage.setItem('netguardia_csrf', 'csrf-test-token')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true }),
+      }))
+
+      const store = useAuthStore()
+      store.init()
+      const result = await store.changePassword('old', 'new')
+
+      expect(result.success).toBe(true)
+      expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/auth/change-password'), {
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': 'csrf-test-token',
+        }),
+        body: JSON.stringify({
+          current_password: 'old',
+          new_password: 'new',
+        }),
+      })
     })
   })
 

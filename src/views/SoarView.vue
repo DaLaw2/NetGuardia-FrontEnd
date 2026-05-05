@@ -233,7 +233,7 @@ async function handleAddWhitelist() {
 
 async function handleRemoveWhitelist(ip: string) {
   try {
-    await del(urls.soar.whitelist, { ip })
+    await del(urls.soar.whitelistEntry(ip))
     toast.success(t('soar.whitelist_removed', { ip }))
     whitelist.value = whitelist.value.filter(w => w.ip !== ip)
   } catch {

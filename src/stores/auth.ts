@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { urls } from '@/config'
+import { CSRF_HEADER, getOrCreateCsrfToken } from '@/composables/csrf'
 import router from '@/router'
 
 export interface User {
@@ -159,6 +160,7 @@ export const useAuthStore = defineStore('auth', () => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token.value}`,
+          [CSRF_HEADER]: getOrCreateCsrfToken(),
         },
         body: JSON.stringify({
           current_password: currentPassword,
