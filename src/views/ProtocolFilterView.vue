@@ -63,8 +63,8 @@ async function loadData() {
       rules.value = Array.isArray(data) ? data : []
 
       try {
-        const status = await get<{ enabled: boolean }>(urls.filter.ssh.whitelist.status)
-        sshWhitelistEnabled.value = status.enabled
+        const status = await get<{ enabled: boolean } | boolean>(urls.filter.ssh.whitelist.status)
+        sshWhitelistEnabled.value = typeof status === 'boolean' ? status : status.enabled
       } catch { /* ignore */ }
 
       try {

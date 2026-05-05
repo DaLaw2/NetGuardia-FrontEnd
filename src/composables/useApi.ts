@@ -1,19 +1,5 @@
 import { useAuthStore, getStoredToken } from '@/stores/auth'
-
-const CSRF_STORAGE_KEY = 'netguardia_csrf'
-const CSRF_HEADER = 'X-CSRF-Token'
-
-function getOrCreateCsrfToken(): string {
-  let token = sessionStorage.getItem(CSRF_STORAGE_KEY)
-  if (!token) {
-    token =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
-    sessionStorage.setItem(CSRF_STORAGE_KEY, token)
-  }
-  return token
-}
+import { CSRF_HEADER, getOrCreateCsrfToken } from '@/composables/csrf'
 
 async function handleResponse(res: Response): Promise<void> {
   if (res.status === 401) {
