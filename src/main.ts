@@ -21,7 +21,7 @@ library.add(fas, far, fab)
 
 const savedLang = localStorage.getItem('netguardia_language') || 'zh-TW'
 
-const i18n = createI18n({
+export const i18n = createI18n({
   legacy: false,
   locale: savedLang,
   fallbackLocale: 'en',

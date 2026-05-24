@@ -1,17 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
-vi.mock('@/stores/auth', () => ({
-  getStoredToken: () => 'fake-token',
-}))
-
 vi.mock('@/config', () => ({
   websocketUrl: {
-    health: (t: string) => `ws://test/health?token=${t}`,
-    alerts: (t: string) => `ws://test/alerts?token=${t}`,
-    fusion: (t: string) => `ws://test/fusion?token=${t}`,
-    flows: (t: string) => `ws://test/flows?token=${t}`,
-    drops: (t: string) => `ws://test/drops?token=${t}`,
+    health: 'ws://test/health',
+    alerts: 'ws://test/alerts',
+    fusion: 'ws://test/fusion',
+    flows: 'ws://test/flows',
+    drops: 'ws://test/drops',
   },
   urls: {
     system: {
@@ -44,7 +40,6 @@ class MockWebSocket {
     this.readyState = MockWebSocket.CLOSED
   })
 
-  // Test helpers
   simulateOpen() {
     this.readyState = MockWebSocket.OPEN
     this.onopen?.()
@@ -60,7 +55,6 @@ class MockWebSocket {
   }
 }
 
-// Also set static constants matching native WebSocket
 Object.defineProperty(MockWebSocket, 'CONNECTING', { value: 0 })
 Object.defineProperty(MockWebSocket, 'OPEN', { value: 1 })
 Object.defineProperty(MockWebSocket, 'CLOSING', { value: 2 })
@@ -68,7 +62,6 @@ Object.defineProperty(MockWebSocket, 'CLOSED', { value: 3 })
 
 vi.stubGlobal('WebSocket', MockWebSocket)
 
-// We need to import the store AFTER mocks are set up
 import { useWebSocketStore } from '@/stores/websocket'
 
 describe('websocket store', () => {
@@ -76,12 +69,10 @@ describe('websocket store', () => {
     setActivePinia(createPinia())
     MockWebSocket.instances = []
     vi.useFakeTimers()
-    // Stub fetch for init() boot time call
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ boot_time: 1234567890 }),
     }))
-    // Ensure document.visibilityState is 'visible' by default
     Object.defineProperty(document, 'visibilityState', {
       value: 'visible',
       writable: true,
@@ -99,14 +90,13 @@ describe('websocket store', () => {
       const store = useWebSocketStore()
       await store.init()
 
-      // init connects all 5 channels
       expect(MockWebSocket.instances.length).toBe(5)
       const urls = MockWebSocket.instances.map(ws => ws.url)
-      expect(urls).toContain('ws://test/health?token=fake-token')
-      expect(urls).toContain('ws://test/alerts?token=fake-token')
-      expect(urls).toContain('ws://test/fusion?token=fake-token')
-      expect(urls).toContain('ws://test/flows?token=fake-token')
-      expect(urls).toContain('ws://test/drops?token=fake-token')
+      expect(urls).toContain('ws://test/health')
+      expect(urls).toContain('ws://test/alerts')
+      expect(urls).toContain('ws://test/fusion')
+      expect(urls).toContain('ws://test/flows')
+      expect(urls).toContain('ws://test/drops')
     })
   })
 
@@ -116,8 +106,6 @@ describe('websocket store', () => {
       await store.init()
       const countAfterInit = MockWebSocket.instances.length
 
-      // Calling init again should not create new connections since
-      // existing ones are still CONNECTING (readyState 0)
       await store.init()
       expect(MockWebSocket.instances.length).toBe(countAfterInit)
     })
@@ -128,30 +116,26 @@ describe('websocket store', () => {
       const store = useWebSocketStore()
       await store.init()
 
-      // Use a helper to count only health instances
       const healthInstances = () => MockWebSocket.instances.filter(ws => ws.url.includes('health'))
 
       const healthWs = healthInstances()[0]
       healthWs.simulateOpen()
 
-      // First close — should retry after 1000ms (initial retryDelay)
       healthWs.simulateClose()
-      expect(healthInstances().length).toBe(1) // still just the original
+      expect(healthInstances().length).toBe(1)
 
       vi.advanceTimersByTime(999)
-      expect(healthInstances().length).toBe(1) // not yet
+      expect(healthInstances().length).toBe(1)
       vi.advanceTimersByTime(1)
-      expect(healthInstances().length).toBe(2) // reconnected
+      expect(healthInstances().length).toBe(2)
 
-      // Second close WITHOUT opening first — retryDelay was doubled to 2000
-      // (onopen resets retryDelay, so we skip open to test backoff growth)
       const healthWs2 = healthInstances()[1]
       healthWs2.simulateClose()
 
       vi.advanceTimersByTime(1999)
-      expect(healthInstances().length).toBe(2) // not yet — delay is 2000ms
+      expect(healthInstances().length).toBe(2)
       vi.advanceTimersByTime(1)
-      expect(healthInstances().length).toBe(3) // reconnected with doubled delay
+      expect(healthInstances().length).toBe(3)
     })
   })
 
@@ -221,7 +205,6 @@ describe('websocket store', () => {
 
       store.closeAll()
 
-      // All ws.close() should have been called
       const allClosed = MockWebSocket.instances.every(ws => ws.close.mock.calls.length > 0)
       expect(allClosed).toBe(true)
     })

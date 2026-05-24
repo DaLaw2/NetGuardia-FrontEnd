@@ -260,7 +260,6 @@ export const countries: CountryData[] = [
   { code: 'ZW', flag: '🇿🇼', name_en: 'Zimbabwe', name_zh_TW: '辛巴威', name_zh_CN: '津巴布韦', name_ja: 'ジンバブエ' },
 ]
 
-// Build a lookup map for O(1) access
 const countryMap = new Map<string, CountryData>()
 for (const country of countries) {
   countryMap.set(country.code, country)

@@ -26,7 +26,7 @@ const sizeClasses: Record<string, string> = {
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="isOpen" class="fixed inset-0 z-50">
+      <div v-if="isOpen" class="fixed inset-0 z-[70]">
         <!-- Overlay -->
         <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" @click="emit('close')" />
 

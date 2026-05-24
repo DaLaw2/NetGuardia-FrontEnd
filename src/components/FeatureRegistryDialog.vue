@@ -6,9 +6,17 @@ import Dialog from '@/components/Dialog.vue'
 import { useApi } from '@/composables/useApi'
 import { urls } from '@/config'
 
+interface FeatureEntry {
+  name: string
+  value_type?: string
+  unit?: string | null
+  description?: string | null
+  stability?: string
+}
+
 interface FeatureRegistry {
   count: number
-  features: string[]
+  entries: FeatureEntry[]
 }
 
 const props = defineProps<{ isOpen: boolean }>()
@@ -38,13 +46,28 @@ watch(() => props.isOpen, async (open) => {
 const filtered = computed(() => {
   if (!data.value) return []
   const q = filter.value.trim().toLowerCase()
-  if (!q) return data.value.features
-  return data.value.features.filter((f) => f.toLowerCase().includes(q))
+  const entries = registryEntries.value
+  if (!q) return entries
+  return entries.filter((entry) => {
+    const haystack = [
+      entry.name,
+      entry.value_type ?? '',
+      entry.unit ?? '',
+      entry.description ?? '',
+      entry.stability ?? '',
+    ].join(' ').toLowerCase()
+    return haystack.includes(q)
+  })
+})
+
+const registryEntries = computed<FeatureEntry[]>(() => {
+  if (!data.value) return []
+  return data.value.entries
 })
 
 async function copyAll() {
   if (!data.value) return
-  await navigator.clipboard.writeText(data.value.features.join('\n'))
+  await navigator.clipboard.writeText(registryEntries.value.map((entry) => entry.name).join('\n'))
 }
 </script>
 
@@ -63,7 +86,7 @@ async function copyAll() {
             :placeholder="t('feature_registry.search_placeholder')"
             class="flex-1 bg-transparent text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
           />
-          <span class="text-[10px] text-slate-400 font-mono">{{ filtered.length }}/{{ data?.count ?? 0 }}</span>
+          <span class="text-xs text-slate-400 font-mono">{{ filtered.length }}/{{ data?.count ?? 0 }}</span>
         </div>
         <button
           @click="copyAll"
@@ -85,10 +108,20 @@ async function copyAll() {
         <ul class="divide-y divide-slate-100 dark:divide-slate-800/60">
           <li
             v-for="feature in filtered"
-            :key="feature"
-            class="px-3 py-1.5 text-xs font-mono text-slate-700 dark:text-slate-300 hover:bg-blue-500/5"
+            :key="feature.name"
+            class="px-3 py-1.5 text-xs text-slate-700 dark:text-slate-300 hover:bg-blue-500/5"
           >
-            {{ feature }}
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono truncate">{{ feature.name }}</span>
+              <span v-if="feature.stability" class="text-[10px] uppercase tracking-wider text-slate-400">
+                {{ t(`feature_registry.stability.${feature.stability}`, feature.stability) }}
+              </span>
+            </div>
+            <div v-if="feature.description || feature.unit || feature.value_type" class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+              <span v-if="feature.value_type" class="font-mono">{{ feature.value_type }}</span>
+              <span v-if="feature.unit" class="font-mono">{{ feature.unit }}</span>
+              <span v-if="feature.description" class="truncate">{{ feature.description }}</span>
+            </div>
           </li>
           <li v-if="filtered.length === 0" class="px-3 py-6 text-center text-xs text-slate-400">
             {{ t('feature_registry.no_match') }}

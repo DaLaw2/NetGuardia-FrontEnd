@@ -20,7 +20,7 @@ onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
 
-function toMs(value: any): number | null {
+function toMs(value: string | number | { secs: number; nanos?: number } | null | undefined): number | null {
   if (value == null) return null
   if (typeof value === 'string') {
     const ms = Date.parse(value)
@@ -61,7 +61,7 @@ function formatRelative(diffMs: number, abs: string): string {
 }
 
 const display = computed(() => {
-  void tick.value // dependency for re-render
+  void tick.value
   const ms = toMs(props.value)
   if (ms === null) return { text: '—', tooltip: undefined }
   const date = new Date(ms)

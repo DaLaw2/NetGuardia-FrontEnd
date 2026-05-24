@@ -44,8 +44,8 @@ const menuGroups = computed<MenuGroup[]>(() => [
       { href: '/access-control', icon: 'fa-solid fa-shield-halved', label: t('nav.access_control'), permission: 'access_control:read' },
       { href: '/geo-block', icon: 'fa-solid fa-globe', label: t('nav.geo_block'), permission: 'geo_block:read' },
       { href: '/dns-filter', icon: 'fa-solid fa-filter', label: t('nav.dns_filter'), permission: 'dns_filter:read' },
-      { href: '/rate-limit', icon: 'fa-solid fa-gauge', label: t('nav.rate_limit'), permission: 'rate_limit:read' },
       { href: '/protocol-filter', icon: 'fa-solid fa-network-wired', label: t('nav.protocol_filter'), permission: 'protocol_filter:read' },
+      { href: '/rate-limit', icon: 'fa-solid fa-gauge', label: t('nav.rate_limit'), permission: 'rate_limit:read' },
       { href: '/soar', icon: 'fa-solid fa-bolt', label: t('nav.soar'), permission: 'system:read' },
     ],
   },
@@ -54,11 +54,11 @@ const menuGroups = computed<MenuGroup[]>(() => [
     items: [
       { href: '/report', icon: 'fa-solid fa-file-lines', label: t('nav.report'), permission: 'system:read' },
       { href: '/accounts', icon: 'fa-solid fa-users', label: t('nav.accounts'), permission: 'users:admin' },
-      { href: '/api-keys', icon: 'fa-solid fa-key', label: t('nav.api_keys'), permission: 'system:read' },
+      { href: '/api-keys', icon: 'fa-solid fa-key', label: t('nav.api_keys'), permission: 'users:admin' },
       { href: '/audit-log', icon: 'fa-solid fa-clipboard-list', label: t('nav.audit_log'), permission: 'system:read' },
-      { href: '/flow-trace', icon: 'fa-solid fa-stream', label: t('nav.flow_trace'), permission: 'system:read' },
       { href: '/logs', icon: 'fa-solid fa-file-code', label: t('nav.logs'), permission: 'system:read' },
-      { href: '/system-status', icon: 'fa-solid fa-desktop', label: t('nav.system_status'), permission: 'dashboard:read' },
+      { href: '/system-health', icon: 'fa-solid fa-heartbeat', label: t('nav.system_health'), permission: 'system:read' },
+      { href: '/flow-trace', icon: 'fa-solid fa-stream', label: t('nav.flow_trace'), permission: 'system:read' },
       { href: '/system', icon: 'fa-solid fa-gear', label: t('nav.system_settings'), permission: 'system:read' },
     ],
   },
@@ -174,7 +174,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <template v-if="group.items.filter(i => hasPermissionFor(i)).length > 0">
             <div
               v-if="!effectiveCollapsed"
-              :class="['px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em]', isDark ? 'text-slate-600' : 'text-slate-400']"
+              :class="['px-2 pb-1 text-2xs font-semibold uppercase tracking-[0.08em]', isDark ? 'text-slate-600' : 'text-slate-400']"
             >
               {{ group.title }}
             </div>
@@ -198,9 +198,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 :title="effectiveCollapsed ? item.label : undefined"
               >
                 <div class="flex items-center justify-center w-5 h-5 flex-shrink-0">
-                  <font-awesome-icon :icon="item.icon" :class="['text-[11px]', isActive(item.href) ? '' : 'opacity-60']" />
+                  <font-awesome-icon :icon="item.icon" :class="['text-xs', isActive(item.href) ? '' : 'opacity-60']" />
                 </div>
-                <span v-if="!effectiveCollapsed" class="text-[13px] font-medium whitespace-nowrap overflow-hidden">
+                <span v-if="!effectiveCollapsed" class="text-sm font-medium whitespace-nowrap overflow-hidden">
                   {{ item.label }}
                 </span>
                 <!-- Active indicator dot -->
@@ -225,7 +225,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                     v-for="g in (authStore.user.groups?.length ? authStore.user.groups : [authStore.user.role || 'viewer'])"
                     :key="g"
                     :class="[
-                      'inline-block text-[10px] font-medium px-1.5 py-0.5 rounded',
+                      'inline-block text-xs font-medium px-1.5 py-0.5 rounded',
                       g === 'Administrator'
                         ? 'bg-blue-500/10 text-blue-400'
                         : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-600',

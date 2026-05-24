@@ -1,4 +1,3 @@
-// index types
 export interface SystemHealthData {
   timestamp: number
   boot_time?: number
@@ -30,9 +29,8 @@ export interface SystemHealthData {
     swap_used: number
   }
   network_stats: {
-    ingress: NetworkInterface
-    egress: NetworkInterface
-    management: NetworkInterface
+    ingress: NetworkInterface | null
+    egress: NetworkInterface | null
   }
   load_average: {
     one_minute: number
