@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
 import { useAuthStore } from '@/stores/auth'
@@ -25,19 +25,15 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/access-control': 'access_control:read',
   '/geo-block': 'geo_block:read',
   '/dns-filter': 'dns_filter:read',
-  '/rate-limit': 'rate_limit:read',
   '/protocol-filter': 'protocol_filter:read',
   '/soar': 'system:read',
-  '/flow-trace': 'system:read',
   '/system': 'system:read',
-  '/system-status': 'dashboard:read',
   '/accounts': 'users:admin',
   '/report': 'system:read',
 }
 
 let acCleanupTimer: ReturnType<typeof setInterval> | null = null
 
-// Init stores
 onMounted(() => {
   themeStore.init()
   authStore.init()
@@ -50,7 +46,6 @@ onUnmounted(() => {
   if (acCleanupTimer) clearInterval(acCleanupTimer)
 })
 
-// When auth state changes, init/cleanup authenticated stores
 watch(() => authStore.isAuthenticated, (authenticated) => {
   if (authenticated) {
     wsStore.init()
@@ -64,7 +59,6 @@ watch(() => authStore.isAuthenticated, (authenticated) => {
   }
 }, { immediate: true })
 
-// Router guard: redirect unauthenticated users
 watch(
   [() => authStore.isAuthenticated, () => authStore.isLoading, () => router.currentRoute.value.path],
   ([authenticated, loading, path]) => {
@@ -74,7 +68,6 @@ watch(
       router.replace('/login')
       return
     }
-    // Check route permission
     if (authenticated && !isPublic) {
       const required = ROUTE_PERMISSIONS[path]
       if (required) {
@@ -93,6 +86,21 @@ watch(
 )
 
 const isPublicRoute = () => PUBLIC_ROUTES.includes(router.currentRoute.value.path)
+
+const routeLoading = ref(false)
+let loadingTimer: ReturnType<typeof setTimeout> | null = null
+
+router.beforeEach(() => {
+  loadingTimer = setTimeout(() => { routeLoading.value = true }, 150)
+})
+router.afterEach(() => {
+  if (loadingTimer) { clearTimeout(loadingTimer); loadingTimer = null }
+  routeLoading.value = false
+})
+router.onError(() => {
+  if (loadingTimer) { clearTimeout(loadingTimer); loadingTimer = null }
+  routeLoading.value = false
+})
 </script>
 
 <template>

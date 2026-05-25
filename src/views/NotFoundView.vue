@@ -63,20 +63,20 @@ function goBack() {
 
         <!-- Hero -->
         <div class="text-center mb-12">
-          <h1 class="text-7xl font-bold bg-gradient-to-r from-gray-700 to-gray-900 dark:from-gray-300 dark:to-gray-100 bg-clip-text text-transparent mb-4">
+          <h1 class="text-7xl font-bold bg-gradient-to-r from-slate-700 to-slate-900 dark:from-slate-300 dark:to-slate-100 bg-clip-text text-transparent mb-4">
             404
           </h1>
-          <h2 class="text-3xl font-semibold text-gray-800 dark:text-gray-200 mb-4">
+          <h2 class="text-3xl font-semibold text-slate-800 dark:text-slate-200 mb-4">
             {{ t('not_found.title') }}
           </h2>
-          <p class="text-lg text-gray-600 dark:text-gray-400 max-w-lg mx-auto leading-relaxed">
+          <p class="text-lg text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
             {{ t('not_found.description') }}
           </p>
         </div>
 
         <!-- Navigation cards -->
         <div class="mb-12">
-          <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6 text-center">
+          <h3 class="text-xl font-semibold text-slate-800 dark:text-slate-200 mb-6 text-center">
             {{ t('not_found.quick_nav') }}
           </h3>
 
@@ -106,10 +106,10 @@ function goBack() {
                     <font-awesome-icon :icon="card.icon" class="text-white text-xl" />
                   </div>
                   <div class="flex-1">
-                    <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors">
+                    <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors">
                       {{ t(card.titleKey) }}
                     </h4>
-                    <p class="text-gray-600 dark:text-gray-400 leading-relaxed">
+                    <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
                       {{ t(card.descKey) }}
                     </p>
                   </div>
@@ -139,11 +139,11 @@ function goBack() {
 
         <!-- Help section -->
         <div class="text-center">
-          <div class="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-slate-700">
-            <p class="text-gray-600 dark:text-gray-400 mb-2">
+          <div class="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+            <p class="text-slate-600 dark:text-slate-400 mb-2">
               <strong>{{ t('not_found.need_help') }}</strong>
             </p>
-            <p class="text-sm text-gray-500 dark:text-gray-500">
+            <p class="text-sm text-slate-500 dark:text-slate-500">
               {{ t('not_found.help_desc') }}
             </p>
           </div>

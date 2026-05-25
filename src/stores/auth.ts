@@ -1,8 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { urls } from '@/config'
-import { CSRF_HEADER, getOrCreateCsrfToken } from '@/composables/csrf'
+import { CSRF_HEADER, clearCsrfToken, getOrCreateCsrfToken, setCsrfToken } from '@/composables/csrf'
+import { i18n } from '@/main'
 import router from '@/router'
+
+function t(key: string): string {
+  return (i18n.global as unknown as { t: (k: string) => string }).t(key)
+}
 
 export interface User {
   id: number
@@ -19,54 +24,22 @@ export interface LoginResult {
   retryAfterSecs?: number
 }
 
-const TOKEN_KEY = 'netguardia_token'
 const USER_KEY = 'netguardia_user'
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000 // 30 minutes of inactivity → auto-logout
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000
 const IDLE_EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll'] as const
-
-function parseJwt(token: string): { exp: number; sub: number; username: string; role: string } | null {
-  try {
-    const base64Url = token.split('.')[1]
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    )
-    return JSON.parse(jsonPayload)
-  } catch {
-    return null
-  }
-}
-
-function isTokenExpired(token: string): boolean {
-  const payload = parseJwt(token)
-  if (!payload) return true
-  return payload.exp <= Math.floor(Date.now() / 1000)
-}
-
-export function getStoredToken(): string | null {
-  const token = localStorage.getItem(TOKEN_KEY)
-  if (token && !isTokenExpired(token)) return token
-  return null
-}
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
-  const token = ref<string | null>(null)
   const isLoading = ref(true)
-  let expiryTimer: ReturnType<typeof setInterval> | null = null
   let idleTimer: ReturnType<typeof setTimeout> | null = null
 
-  const isAuthenticated = computed(() => !!token.value && !!user.value)
+  const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.permissions?.includes('users:admin') ?? false)
   const permissions = computed(() => user.value?.permissions || [])
 
   function clearAuth() {
-    localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
-    token.value = null
+    clearCsrfToken()
     user.value = null
   }
 
@@ -80,6 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
       const response = await fetch(urls.auth.login, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ username, password }),
       })
 
@@ -88,26 +62,29 @@ export const useAuthStore = defineStore('auth', () => {
       if (response.status === 429) {
         return {
           success: false,
-          error: data.error || '帳號已被暫時鎖定',
+          error: data.error || t('login.lockout_msg'),
           retryAfterSecs: data.retry_after_secs,
         }
       }
 
       if (!response.ok) {
-        return { success: false, error: data.error || '登入失敗' }
+        return { success: false, error: data.error || t('login.login_failed') }
       }
 
-      const { token: newToken, force_password_change } = data
+      const { force_password_change, csrf_token } = data
+      if (typeof csrf_token === 'string' && csrf_token.length > 0) {
+        setCsrfToken(csrf_token)
+      }
 
-      localStorage.setItem(TOKEN_KEY, newToken)
-
-      // Fetch user info
       const meResponse = await fetch(urls.auth.me, {
-        headers: { Authorization: `Bearer ${newToken}` },
+        credentials: 'same-origin',
       })
 
       if (meResponse.ok) {
         const meData = await meResponse.json()
+        if (typeof meData.csrf_token === 'string' && meData.csrf_token.length > 0) {
+          setCsrfToken(meData.csrf_token)
+        }
         const newUser: User = {
           id: meData.id,
           username: meData.username,
@@ -118,32 +95,28 @@ export const useAuthStore = defineStore('auth', () => {
         localStorage.setItem(USER_KEY, JSON.stringify(newUser))
         user.value = newUser
       } else {
-        const payload = parseJwt(newToken)
-        if (payload) {
-          const newUser: User = {
-            id: payload.sub,
-            username: payload.username,
-            permissions: [],
-            groups: [],
-          }
-          localStorage.setItem(USER_KEY, JSON.stringify(newUser))
-          user.value = newUser
-        }
+        clearAuth()
+        return { success: false, error: t('login.login_failed') }
       }
 
-      token.value = newToken
-      startExpiryCheck()
       startIdleDetection()
 
       return { success: true, forcePasswordChange: force_password_change }
     } catch {
-      return { success: false, error: '無法連接伺服器' }
+      return { success: false, error: t('common.connection_error') }
     }
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await fetch(urls.auth.logout, {
+        method: 'POST',
+        headers: { [CSRF_HEADER]: getOrCreateCsrfToken() },
+        credentials: 'same-origin',
+      })
+    } catch {
+    }
     clearAuth()
-    stopExpiryCheck()
     stopIdleDetection()
     router.push('/login')
   }
@@ -152,16 +125,16 @@ export const useAuthStore = defineStore('auth', () => {
     currentPassword: string,
     newPassword: string
   ): Promise<{ success: boolean; error?: string }> {
-    if (!token.value) return { success: false, error: '未登入' }
+    if (!user.value) return { success: false, error: t('common.not_logged_in') }
 
     try {
       const response = await fetch(urls.auth.changePassword, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token.value}`,
           [CSRF_HEADER]: getOrCreateCsrfToken(),
         },
+        credentials: 'same-origin',
         body: JSON.stringify({
           current_password: currentPassword,
           new_password: newPassword,
@@ -171,35 +144,23 @@ export const useAuthStore = defineStore('auth', () => {
       const data = await response.json()
 
       if (!response.ok) {
-        return { success: false, error: data.error || '密碼變更失敗' }
+        return { success: false, error: data.error || t('login.change_failed') }
       }
+
+      clearAuth()
+      stopIdleDetection()
+      router.push('/login')
 
       return { success: true }
     } catch {
-      return { success: false, error: '無法連接伺服器' }
-    }
-  }
-
-  function startExpiryCheck() {
-    stopExpiryCheck()
-    expiryTimer = setInterval(() => {
-      if (token.value && isTokenExpired(token.value)) {
-        logout()
-      }
-    }, 60 * 1000)
-  }
-
-  function stopExpiryCheck() {
-    if (expiryTimer) {
-      clearInterval(expiryTimer)
-      expiryTimer = null
+      return { success: false, error: t('common.connection_error') }
     }
   }
 
   function resetIdleTimer() {
     if (idleTimer) clearTimeout(idleTimer)
     idleTimer = setTimeout(() => {
-      if (token.value) logout()
+      if (user.value) logout()
     }, IDLE_TIMEOUT_MS)
   }
 
@@ -221,32 +182,42 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function init() {
-    const storedToken = localStorage.getItem(TOKEN_KEY)
-    const storedUser = localStorage.getItem(USER_KEY)
-
-    if (storedToken && storedUser && !isTokenExpired(storedToken)) {
-      token.value = storedToken
-      try {
-        user.value = JSON.parse(storedUser)
-      } catch {
+  async function init() {
+    try {
+      const response = await fetch(urls.auth.me, {
+        credentials: 'same-origin',
+      })
+      if (!response.ok) {
         clearAuth()
+        return
       }
-      startExpiryCheck()
+      const meData = await response.json()
+      if (typeof meData.csrf_token === 'string' && meData.csrf_token.length > 0) {
+        setCsrfToken(meData.csrf_token)
+      }
+      const newUser: User = {
+        id: meData.id,
+        username: meData.username,
+        role: meData.role,
+        permissions: meData.permissions || [],
+        groups: meData.groups || [],
+      }
+      localStorage.setItem(USER_KEY, JSON.stringify(newUser))
+      user.value = newUser
       startIdleDetection()
-    } else {
+    } catch {
       clearAuth()
+    } finally {
+      isLoading.value = false
     }
-    isLoading.value = false
   }
 
   function cleanup() {
-    stopExpiryCheck()
     stopIdleDetection()
   }
 
   return {
-    user, token, isLoading,
+    user, isLoading,
     isAuthenticated, isAdmin, permissions,
     hasPermission, login, logout, changePassword,
     init, cleanup,

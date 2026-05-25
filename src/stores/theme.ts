@@ -37,10 +37,8 @@ export const useThemeStore = defineStore('theme', () => {
     }
   }
 
-  // Watch actualTheme and apply to DOM
   watch(actualTheme, (t) => applyTheme(t), { immediate: true })
 
-  // Init
   let mediaQuery: MediaQueryList | null = null
 
   function init() {

@@ -1,4 +1,3 @@
-// Auto-detect protocol and host from browser location
 const httpProtocol = window.location.protocol.replace(':', '')
 const websocketProtocol = httpProtocol === 'https' ? 'wss' : 'ws'
 const hostname = window.location.hostname
@@ -11,6 +10,7 @@ const wsBase = `${websocketProtocol}://${host}/ws`
 export const urls = {
     auth: {
         login: `${apiBase}/auth/login`,
+        logout: `${apiBase}/auth/logout`,
         register: `${apiBase}/auth/register`,
         me: `${apiBase}/auth/me`,
         changePassword: `${apiBase}/auth/change-password`,
@@ -73,6 +73,7 @@ export const urls = {
     ml: {
         status: `${apiBase}/ml/status`,
         modelsCurrent: `${apiBase}/ml/models/current`,
+        modelsEnable: `${apiBase}/ml/models/current/enable`,
         modelsUpload: `${apiBase}/ml/models/upload`,
     },
     fusion: {
@@ -85,6 +86,8 @@ export const urls = {
     },
     byo: {
         featureRegistry: `${apiBase}/byo/feature-registry`,
+        schema: `${apiBase}/byo/schema`,
+        validate: `${apiBase}/byo/validate`,
     },
     system: {
         bootTime: `${apiBase}/system/boot-time`,
@@ -138,11 +141,11 @@ export const urls = {
 } as const;
 
 export const websocketUrl = {
-    health: (token: string) => `${wsBase}/health?token=${token}`,
-    alerts: (token: string) => `${wsBase}/alerts?token=${token}`,
-    fusion: (token: string) => `${wsBase}/fusion?token=${token}`,
-    flows: (token: string) => `${wsBase}/flows?token=${token}`,
-    drops: (token: string) => `${wsBase}/drops?token=${token}`,
+    health: `${wsBase}/health`,
+    alerts: `${wsBase}/alerts`,
+    fusion: `${wsBase}/fusion`,
+    flows: `${wsBase}/flows`,
+    drops: `${wsBase}/drops`,
 } as const;
 
 export const REFRESH_INTERVAL = 50000;

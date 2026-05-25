@@ -14,7 +14,7 @@ interface CachedEntry {
   isLoading: boolean
 }
 
-const CACHE_EXPIRE_TIME = 10 * 60 * 1000 // 10 minutes
+const CACHE_EXPIRE_TIME = 10 * 60 * 1000
 
 function getCacheKey(isIPv6: boolean, listType: string): string {
   return `${isIPv6 ? 'ipv6' : 'ipv4'}_${listType}`
@@ -134,14 +134,12 @@ export const useAccessControlStore = defineStore('accessControl', () => {
     return status
   }
 
-  // Preload IPv4 blacklist
   function init() {
     const preloadKey = getCacheKey(false, 'blacklist')
     if (!cache.value[preloadKey]) {
       fetchCachedData(false, 'blacklist').catch(() => {})
     }
 
-    // Periodic cache cleanup
     const cleanupTimer = setInterval(() => {
       const now = Date.now()
       const cleaned: Record<string, CachedEntry> = {}

@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, type ShallowRef } from 'vue'
 import { websocketUrl, urls } from '@/config'
-import { getStoredToken } from './auth'
-
-// --- Types ---
+import type { AlertLog } from '@/types/AIDetectionTypes'
+import type { SystemHealthData } from '@/types/HomeTypes'
+import type { FlowEntry, FlowSummary } from '@/composables/useFlowData'
 
 export interface FlowSubscription {
   direction?: 'ingress' | 'egress'
@@ -14,6 +14,58 @@ export interface FlowSubscription {
 
 type Channel = 'health' | 'alerts' | 'fusion' | 'flows' | 'drops'
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
+type JsonRecord = Record<string, unknown>
+
+export interface HealthPayload extends SystemHealthData {
+  cpu_usage?: number
+}
+
+export interface AlertPayload extends Omit<Partial<AlertLog>, 'timestamp'>, JsonRecord {
+  timestamp?: number | string
+  source_ip?: string
+  type?: string
+  severity?: number | string
+  severity_label?: string
+}
+
+export interface FusionPayload extends JsonRecord {
+  ts?: number
+  attack_type?: string
+  source_ip?: string
+  src_ip?: string
+  fused_confidence?: number
+  confidence?: number
+  sources?: string[]
+  active_source_count?: number
+  geoip_country?: string | null
+  is_repeat_offender?: boolean
+  protocol?: number
+}
+
+export interface FlowPayload extends JsonRecord {
+  flows?: FlowEntry[]
+  summary?: FlowSummary
+}
+
+export interface DropEventPayload extends JsonRecord {
+  timestamp?: number
+  timestamp_ns?: number
+  src_ip: string
+  dst_ip: string
+  src_port: number
+  dst_port: number
+  protocol: number
+  reason: string
+  ip_version?: number
+}
+
+type ChannelPayloadMap = {
+  health: HealthPayload
+  alerts: AlertPayload
+  fusion: FusionPayload
+  flows: FlowPayload
+  drops: DropEventPayload | DropEventPayload[]
+}
 
 interface ChannelState {
   ws: WebSocket | null
@@ -22,20 +74,30 @@ interface ChannelState {
   retryTimer: ReturnType<typeof setTimeout> | null
 }
 
+type ChannelDataRefs = {
+  [K in Channel]: ShallowRef<ChannelPayloadMap[K] | null>
+}
+
+function isErrorPayload(data: unknown): data is { error: unknown } {
+  return !!data && typeof data === 'object' && 'error' in data && Boolean(data.error)
+}
+
+function parseChannelMessage<K extends Channel>(payload: string): ChannelPayloadMap[K] | null {
+  let data: unknown
+  try { data = JSON.parse(payload) } catch { return null }
+  if (!data || (typeof data !== 'object' && !Array.isArray(data))) return null
+  if (isErrorPayload(data)) return null
+  return data as ChannelPayloadMap[K]
+}
+
 export const useWebSocketStore = defineStore('websocket', () => {
-  // --- Reactive data (replaces BehaviorSubject/Subject) ---
-  const healthData = shallowRef<any>(null)
-  const alertData = shallowRef<any>(null)
-  /// Post-fusion ThreatDetectedEvent stream — IP-level, multi-source.
-  /// Distinct from `alertData` (per-flow ML inference). Drives the
-  /// Overview "Recent Threats" card and any consumer that needs the
-  /// `sources` / `active_source_count` / `fused_confidence` fields.
-  const fusionData = shallowRef<any>(null)
-  const flowData = shallowRef<any>(null)
-  const dropData = shallowRef<any>(null)
+  const healthData = shallowRef<ChannelPayloadMap['health'] | null>(null)
+  const alertData = shallowRef<ChannelPayloadMap['alerts'] | null>(null)
+  const fusionData = shallowRef<ChannelPayloadMap['fusion'] | null>(null)
+  const flowData = shallowRef<ChannelPayloadMap['flows'] | null>(null)
+  const dropData = shallowRef<ChannelPayloadMap['drops'] | null>(null)
   const bootTime = ref<number | null>(null)
 
-  // --- Internal state (non-reactive, not exposed to components) ---
   const channels: Record<Channel, ChannelState> = {
     health: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
     alerts: { ws: null, status: 'disconnected', retryDelay: 1000, retryTimer: null },
@@ -46,8 +108,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
 
   const pendingFlowSub = ref<FlowSubscription | null>(null)
 
-  // Map channel names to their shallowRef
-  const dataRefs: Record<Channel, typeof healthData> = {
+  const dataRefs: ChannelDataRefs = {
     health: healthData,
     alerts: alertData,
     fusion: fusionData,
@@ -55,27 +116,24 @@ export const useWebSocketStore = defineStore('websocket', () => {
     drops: dropData,
   }
 
-  // --- Connection management ---
+  function setChannelData<K extends Channel>(channel: K, data: ChannelPayloadMap[K]) {
+    dataRefs[channel].value = data
+  }
 
   function getWsUrl(channel: Channel): string | null {
-    const token = getStoredToken()
-    if (!token) return null
-    return websocketUrl[channel](token)
+    return websocketUrl[channel]
   }
 
   function connectChannel(channel: Channel, initialMessage?: string) {
     const state = channels[channel]
 
-    // Guard: already connected or connecting
     if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
-      // If just sending a message on existing connection
       if (initialMessage && state.ws.readyState === WebSocket.OPEN) {
         state.ws.send(initialMessage)
       }
       return
     }
 
-    // Close existing broken connection
     if (state.ws) {
       state.ws.onclose = null
       state.ws.close()
@@ -92,7 +150,6 @@ export const useWebSocketStore = defineStore('websocket', () => {
       state.status = 'connected'
       state.retryDelay = 1000
 
-      // Send pending flow subscription
       if (channel === 'flows' && pendingFlowSub.value) {
         ws.send(JSON.stringify(pendingFlowSub.value))
       }
@@ -104,12 +161,10 @@ export const useWebSocketStore = defineStore('websocket', () => {
 
     ws.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data)
-        if (data.error) return
-        // Trigger reactivity by assigning new value to shallowRef
-        dataRefs[channel].value = data
+        const data = parseChannelMessage<typeof channel>(event.data)
+        if (!data) return
+        setChannelData(channel, data)
       } catch {
-        // Ignore parse errors
       }
     }
 
@@ -121,12 +176,10 @@ export const useWebSocketStore = defineStore('websocket', () => {
       state.ws = null
       state.status = 'disconnected'
 
-      // Exponential backoff retry
       const delay = state.retryDelay
       state.retryDelay = Math.min(delay * 2, 30000)
 
-      // Only retry if we still have a token and tab is visible
-      if (getStoredToken() && document.visibilityState !== 'hidden') {
+      if (document.visibilityState !== 'hidden') {
         state.retryTimer = setTimeout(() => {
           state.retryTimer = null
           connectChannel(channel)
@@ -157,8 +210,6 @@ export const useWebSocketStore = defineStore('websocket', () => {
     channelNames.forEach(closeChannel)
   }
 
-  // --- Public API ---
-
   function updateFlowSubscription(sub: FlowSubscription) {
     pendingFlowSub.value = sub
     const ws = channels.flows.ws
@@ -167,18 +218,15 @@ export const useWebSocketStore = defineStore('websocket', () => {
     }
   }
 
-  // --- Visibility change handling ---
   function handleVisibilityChange() {
     if (document.visibilityState === 'visible') {
-      // Tab became visible — reconnect any disconnected channels
       const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
       channelNames.forEach(ch => {
-        if (channels[ch].status === 'disconnected' && getStoredToken()) {
+        if (channels[ch].status === 'disconnected') {
           connectChannel(ch)
         }
       })
     } else {
-      // Tab hidden — cancel pending retries to save resources
       const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
       channelNames.forEach(ch => {
         if (channels[ch].retryTimer) {
@@ -189,32 +237,23 @@ export const useWebSocketStore = defineStore('websocket', () => {
     }
   }
 
-  // --- Lifecycle ---
-
   async function init() {
-    // Fetch boot time
     try {
-      const token = getStoredToken()
-      if (token) {
-        const resp = await fetch(urls.system.bootTime, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (resp.ok) {
-          const data = await resp.json()
-          if (typeof data === 'number') bootTime.value = data
-          else if (typeof data === 'string') bootTime.value = Number(data)
-          else if (data?.boot_time) bootTime.value = data.boot_time
-        }
+      const resp = await fetch(urls.system.bootTime, {
+        credentials: 'same-origin',
+      })
+      if (resp.ok) {
+        const data = await resp.json()
+        if (typeof data === 'number') bootTime.value = data
+        else if (typeof data === 'string') bootTime.value = Number(data)
+        else if (data?.boot_time) bootTime.value = data.boot_time
       }
     } catch {
-      // Non-critical
     }
 
-    // Connect all channels
     const channelNames: Channel[] = ['health', 'alerts', 'fusion', 'flows', 'drops']
     channelNames.forEach(ch => connectChannel(ch))
 
-    // Listen for visibility changes
     document.addEventListener('visibilitychange', handleVisibilityChange)
   }
 
@@ -224,14 +263,12 @@ export const useWebSocketStore = defineStore('websocket', () => {
   }
 
   return {
-    // Reactive data — components watch these
     healthData,
     alertData,
     fusionData,
     flowData,
     dropData,
     bootTime,
-    // Methods
     updateFlowSubscription,
     closeAll,
     init,

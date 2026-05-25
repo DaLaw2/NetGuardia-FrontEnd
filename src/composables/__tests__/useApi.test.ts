@@ -5,10 +5,8 @@ const mockLogout = vi.fn()
 
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({
-    token: 'test-token',
     logout: mockLogout,
   }),
-  getStoredToken: () => 'test-token',
 }))
 
 import { useApi } from '@/composables/useApi'
@@ -62,7 +60,8 @@ describe('useApi', () => {
 
     expect(result).toEqual(payload)
     expect(fetch).toHaveBeenCalledWith('/api/test', {
-      headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      credentials: 'same-origin',
+      headers: {},
     })
   })
 
@@ -76,9 +75,9 @@ describe('useApi', () => {
 
     expect(result).toEqual(response)
     expect(fetch).toHaveBeenCalledWith('/api/items', {
+      credentials: 'same-origin',
       method: 'POST',
       headers: expect.objectContaining({
-        Authorization: 'Bearer test-token',
         'Content-Type': 'application/json',
         'X-CSRF-Token': expect.any(String),
       }),
@@ -96,9 +95,9 @@ describe('useApi', () => {
 
     expect(result).toEqual(response)
     expect(fetch).toHaveBeenCalledWith('/api/items/1', {
+      credentials: 'same-origin',
       method: 'PUT',
       headers: expect.objectContaining({
-        Authorization: 'Bearer test-token',
         'Content-Type': 'application/json',
         'X-CSRF-Token': expect.any(String),
       }),
@@ -114,9 +113,9 @@ describe('useApi', () => {
 
     expect(result).toEqual({ success: true })
     expect(fetch).toHaveBeenCalledWith('/api/items/1', {
+      credentials: 'same-origin',
       method: 'DELETE',
       headers: expect.objectContaining({
-        Authorization: 'Bearer test-token',
         'X-CSRF-Token': expect.any(String),
       }),
       body: undefined,
@@ -161,15 +160,14 @@ describe('useApi', () => {
     expect(hrefSetter).toHaveBeenCalledWith('/setup')
   })
 
-  it('Authorization header is included when token exists', async () => {
+  it('same-origin credentials are included for cookie sessions', async () => {
     vi.stubGlobal('fetch', mockFetchResponse({ json: {} }))
 
     const { get } = useApi()
     await get('/api/test')
 
     const callArgs = vi.mocked(fetch).mock.calls[0]
-    const headers = callArgs[1]?.headers as Record<string, string>
-    expect(headers['Authorization']).toBe('Bearer test-token')
+    expect(callArgs[1]?.credentials).toBe('same-origin')
   })
 
   it('non-JSON response returns null for post()', async () => {

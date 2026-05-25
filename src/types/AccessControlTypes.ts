@@ -1,4 +1,5 @@
-// access control types
+import type { Component } from 'vue'
+
 export interface AccessControlItem {
     ip: string
     ports: (string | number)[]
@@ -7,6 +8,6 @@ export interface AccessControlItem {
 export interface StatsCardProps {
     title: string
     value: number
-    icon: any
+    icon: Component
     color: string
 }

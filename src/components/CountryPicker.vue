@@ -23,7 +23,6 @@ const { t, locale } = useI18n()
 const search = ref('')
 const pendingCodes = ref<string[]>([])
 
-// Reset on open
 watch(() => props.isOpen, (open) => {
   if (open) {
     search.value = ''

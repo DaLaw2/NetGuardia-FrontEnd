@@ -24,7 +24,7 @@ const iconSizes = { sm: 28, md: 34, lg: 42 }
         <div class="text-[16px] font-bold tracking-tight leading-tight">
           <span class="text-blue-500">Net</span><span class="text-slate-300 dark:text-slate-200">Guardia</span>
         </div>
-        <div class="text-[9px] font-medium tracking-[0.14em] uppercase text-slate-400 dark:text-slate-500 leading-tight mt-0.5">
+        <div class="text-2xs font-medium tracking-[0.14em] uppercase text-slate-400 dark:text-slate-500 leading-tight mt-0.5">
           Network Security
         </div>
       </div>

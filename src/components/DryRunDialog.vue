@@ -102,7 +102,6 @@ async function submit() {
 
 const sortedResults = computed(() => {
   if (!result.value) return []
-  // Would-fire on top, then trigger-matches but not firing, then unrelated.
   return [...result.value.results].sort((a, b) => {
     const score = (m: DryRunMatch) =>
       (m.would_fire ? 0 : 100) + (m.trigger_matches ? 0 : 10) + (m.enabled ? 0 : 1)
@@ -119,7 +118,7 @@ const sortedResults = computed(() => {
       <!-- Form -->
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.attack_type') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.attack_type') }}</label>
           <input
             type="text"
             v-model="form.attack_type"
@@ -128,7 +127,7 @@ const sortedResults = computed(() => {
           />
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.source_ip') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.source_ip') }}</label>
           <input
             type="text"
             v-model="form.source_ip"
@@ -137,7 +136,7 @@ const sortedResults = computed(() => {
           />
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.confidence') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.confidence') }}</label>
           <input
             type="number"
             v-model.number="form.confidence"
@@ -146,7 +145,7 @@ const sortedResults = computed(() => {
           />
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.fused_confidence') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.fused_confidence') }}</label>
           <input
             type="number"
             v-model.number="form.fused_confidence"
@@ -155,7 +154,7 @@ const sortedResults = computed(() => {
           />
         </div>
         <div class="col-span-2">
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.sources') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.sources') }}</label>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="src in SOURCE_OPTIONS"
@@ -172,12 +171,12 @@ const sortedResults = computed(() => {
               {{ src }}
             </button>
           </div>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">
             {{ t('dry_run.active_count', { n: activeSourceCount }) }}
           </p>
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.geoip_country') }}</label>
+          <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('dry_run.geoip_country') }}</label>
           <input
             type="text"
             v-model="form.geoip_country"
@@ -211,7 +210,7 @@ const sortedResults = computed(() => {
       <!-- Results -->
       <div v-if="result" class="pt-3 border-t border-slate-200 dark:border-slate-800/50 space-y-3">
         <div class="flex items-center gap-3 text-xs">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-600">{{ t('dry_run.summary') }}</span>
+          <span class="text-xs uppercase tracking-wider text-slate-400 dark:text-slate-600">{{ t('dry_run.summary') }}</span>
           <span class="px-2 py-0.5 rounded-full font-medium bg-emerald-500/15 text-emerald-500">
             {{ t('dry_run.would_fire_count', { n: result.match_count }) }}
           </span>
@@ -244,10 +243,10 @@ const sortedResults = computed(() => {
                   :class="match.would_fire ? 'text-emerald-500' : match.trigger_matches ? 'text-amber-500' : 'text-slate-400'"
                 />
                 <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{{ match.playbook_name }}</span>
-                <span v-if="!match.enabled" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700 text-slate-500">{{ t('dry_run.disabled') }}</span>
-                <span v-if="match.has_frequency_condition" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">{{ t('dry_run.has_frequency') }}</span>
+                <span v-if="!match.enabled" class="text-xs px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700 text-slate-500">{{ t('dry_run.disabled') }}</span>
+                <span v-if="match.has_frequency_condition" class="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">{{ t('dry_run.has_frequency') }}</span>
               </div>
-              <span class="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+              <span class="text-xs font-mono text-slate-400 dark:text-slate-500">
                 trigger: {{ match.trigger_event }} {{ match.trigger_matches ? '✓' : '✗' }}
               </span>
             </div>
@@ -256,7 +255,7 @@ const sortedResults = computed(() => {
               <div
                 v-for="(cond, idx) in match.conditions"
                 :key="idx"
-                class="flex items-start gap-2 text-[11px]"
+                class="flex items-start gap-2 text-xs"
               >
                 <font-awesome-icon
                   :icon="cond.met ? 'fa-solid fa-check' : 'fa-solid fa-xmark'"
@@ -267,18 +266,18 @@ const sortedResults = computed(() => {
                   <span class="font-mono text-slate-700 dark:text-slate-300">
                     {{ cond.condition_type }} {{ cond.operator }} {{ cond.value }}<span v-if="cond.value2">/{{ cond.value2 }}</span>
                   </span>
-                  <p v-if="cond.note" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ cond.note }}</p>
+                  <p v-if="cond.note" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ cond.note }}</p>
                 </div>
               </div>
             </div>
 
             <div v-if="match.actions.length > 0" class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/40">
-              <p class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">{{ t('dry_run.actions') }}</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">{{ t('dry_run.actions') }}</p>
               <div class="flex flex-wrap gap-1.5">
                 <span
                   v-for="action in match.actions"
                   :key="action.action_order"
-                  class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                  class="text-xs font-mono px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                 >
                   {{ action.action_type }}
                 </span>

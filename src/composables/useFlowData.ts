@@ -2,20 +2,19 @@ import { ref, watch, onMounted } from 'vue'
 import { useWebSocketStore } from '@/stores/websocket'
 
 export interface FlowEntry {
+  direction: string
+  ip_version: number
   src_ip: string
   dst_ip: string
   src_port: number
   dst_port: number
   protocol: number
-  bytes: number
-  packets: number
-  geo?: {
-    country_code?: string
-    city?: string
-    regions?: string
-    latitude?: number
-    longitude?: number
-  }
+  fwd_packets: number
+  bwd_packets: number
+  fwd_bytes: number
+  bwd_bytes: number
+  duration_us: number
+  last_seen_us: number
 }
 
 export interface FlowSummary {
@@ -44,7 +43,6 @@ export function useFlowData(opts: FlowDataOptions = {}) {
   const isConnected = ref(false)
   const intervalSecs = ref(opts.intervalSecs ?? 2)
 
-  // Send subscription update when params change
   function sendSubscription() {
     wsStore.updateFlowSubscription({
       direction: opts.direction,
@@ -54,13 +52,11 @@ export function useFlowData(opts: FlowDataOptions = {}) {
     })
   }
 
-  // Watch for parameter changes
   watch(
     () => [opts.direction, opts.windowSecs, opts.topN, intervalSecs.value],
     () => sendSubscription(),
   )
 
-  // Watch for new flow data from WebSocket store
   watch(
     () => wsStore.flowData,
     (data) => {
