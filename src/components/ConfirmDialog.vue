@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import Dialog from './Dialog.vue'
 
-const { variant, loading } = withDefaults(defineProps<{
+const { variant = 'danger', loading = false } = defineProps<{
   isOpen: boolean
   title: string
   message: string
@@ -10,10 +10,7 @@ const { variant, loading } = withDefaults(defineProps<{
   cancelLabel?: string
   variant?: 'danger' | 'warning'
   loading?: boolean
-}>(), {
-  variant: 'danger',
-  loading: false,
-})
+}>()
 
 const emit = defineEmits<{
   close: []
