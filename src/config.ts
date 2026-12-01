@@ -41,21 +41,6 @@ export const urls = {
             ipv4: `${apiBase}/filter/http/ipv4`,
             ipv6: `${apiBase}/filter/http/ipv6`,
         },
-        ssh: {
-            ipv4: `${apiBase}/filter/ssh/ipv4`,
-            ipv6: `${apiBase}/filter/ssh/ipv6`,
-            whitelist: {
-                status: `${apiBase}/filter/ssh/whitelist/status`,
-                enable: `${apiBase}/filter/ssh/whitelist/enable`,
-                disable: `${apiBase}/filter/ssh/whitelist/disable`,
-                ipv4: `${apiBase}/filter/ssh/whitelist/ipv4`,
-                ipv6: `${apiBase}/filter/ssh/whitelist/ipv6`,
-            },
-            blacklist: {
-                ipv4: `${apiBase}/filter/ssh/blacklist/ipv4`,
-                ipv6: `${apiBase}/filter/ssh/blacklist/ipv6`,
-            },
-        },
     },
     rateLimit: {
         config: `${apiBase}/rate-limit/config`,
