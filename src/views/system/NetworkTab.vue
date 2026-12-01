@@ -21,7 +21,6 @@ const { t } = useI18n()
 const networkSettings = computed(() => [
   { section: 'network', key: 'ingress_interface', label: t('settings.cfg_ingress') },
   { section: 'network', key: 'egress_interface', label: t('settings.cfg_egress') },
-  { section: 'network', key: 'refresh_interval', label: t('settings.cfg_refresh_interval') },
 ])
 
 function getConfigValue(section: string, key: string): string {
