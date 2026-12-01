@@ -100,10 +100,6 @@ function goNext() {
   } else if (step.value === 'password') {
     const pw = adminPassword.value
     if (pw.length < 8) { error.value = t('setup.password_min'); return }
-    const hasLetter = /[a-zA-Z]/.test(pw)
-    const hasDigit = /\d/.test(pw)
-    const hasSymbol = /[^a-zA-Z0-9]/.test(pw)
-    if (!hasLetter || !hasDigit || !hasSymbol) { error.value = t('setup.password_complexity'); return }
     if (pw !== confirmPassword.value) { error.value = t('setup.password_mismatch'); return }
     step.value = 'notifications'
   }
