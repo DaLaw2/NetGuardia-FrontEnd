@@ -39,7 +39,7 @@ interface ReportData {
   system_health?: {
     avg_cpu_percent: number
     avg_memory_percent: number
-    disk_usage_percent: number
+    disk_usage_percent: number | null
     ebpf_status: string
   }
   recommendations?: string[]
@@ -285,7 +285,7 @@ function getSummaryValue(field: string, isPercent = false): string | number {
             </div>
             <div class="px-4 py-3 flex items-center justify-between">
               <span class="text-sm text-slate-500 dark:text-slate-400">{{ t('report.disk_usage') }}</span>
-              <span class="font-mono text-sm text-slate-800 dark:text-slate-200 tabular-nums">{{ Number(reportData.system_health.disk_usage_percent).toFixed(1) }}%</span>
+              <span class="font-mono text-sm text-slate-800 dark:text-slate-200 tabular-nums">{{ reportData.system_health.disk_usage_percent == null ? '—' : `${Number(reportData.system_health.disk_usage_percent).toFixed(1)}%` }}</span>
             </div>
             <div class="px-4 py-3 flex items-center justify-between">
               <span class="text-sm text-slate-500 dark:text-slate-400">{{ t('report.ebpf_status') }}</span>
