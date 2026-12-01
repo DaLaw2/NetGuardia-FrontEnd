@@ -175,7 +175,6 @@
     "cfg_beaconing_min_observations": "Beaconing Min Observations",
     "cfg_buffer_pool_capacity": "Buffer Pool Capacity",
     "cfg_channel_size": "Channel Size",
-    "cfg_combined_queue_count": "Combined Queue Count",
     "cfg_comp_queue_size": "Completion Queue Size",
     "cfg_correlation_botnet_threshold": "Botnet Detection Threshold",
     "cfg_correlation_botnet_window_secs": "Botnet Detection Window (s)",
