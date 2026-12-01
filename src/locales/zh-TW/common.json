@@ -176,7 +176,6 @@
     "cfg_beaconing_min_observations": "信標最低觀測數",
     "cfg_buffer_pool_capacity": "緩衝池容量",
     "cfg_channel_size": "通道大小",
-    "cfg_combined_queue_count": "合併佇列數",
     "cfg_comp_queue_size": "完成佇列大小",
     "cfg_correlation_botnet_threshold": "殭屍網路閾值",
     "cfg_correlation_botnet_window_secs": "殭屍網路視窗（秒）",
