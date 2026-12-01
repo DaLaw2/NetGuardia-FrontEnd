@@ -111,7 +111,7 @@ function validateForm(): boolean {
     formError.value = t('users.username_required')
     return false
   }
-  if (!/^[a-zA-Z0-9_]{1,32}$/.test(newUsername.value.trim())) {
+  if (!/^[a-zA-Z0-9_.-]{1,32}$/.test(newUsername.value.trim())) {
     formError.value = t('users.username_invalid')
     return false
   }
