@@ -23,7 +23,6 @@ interface Playbook {
   id: number
   name: string
   trigger_event: string
-  condition_threshold: number | null
   condition_count: number | null
   condition_window_secs: number | null
   cooldown_secs: number
@@ -119,17 +118,12 @@ const dryRunOpen = ref(false)
 const defaultPlaybookForm = {
   name: '',
   trigger_event: 'threat_detected',
-  condition_threshold: 0.85,
   cooldown_secs: 300,
   enabled: true,
   actions: [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
   conditions: [] as PlaybookCondition[],
 }
 const playbookForm = ref({ ...defaultPlaybookForm, conditions: [] as PlaybookCondition[] })
-
-const hasThresholdCondition = computed(() =>
-  playbookForm.value.conditions.some(c => c.condition_type === 'Threshold')
-)
 
 function addCondition() {
   playbookForm.value.conditions.push({
@@ -277,7 +271,6 @@ function openEditPlaybook(pb: Playbook) {
   playbookForm.value = {
     name: pb.name,
     trigger_event: pb.trigger_event,
-    condition_threshold: pb.condition_threshold ?? 0.85,
     cooldown_secs: pb.cooldown_secs,
     enabled: pb.enabled,
     actions: pb.actions?.length ? pb.actions : [{ action_type: 'block_ip', params: { ttl_secs: 3600 } }],
@@ -401,26 +394,14 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
               <option value="bot_activity">bot_activity</option>
             </select>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div v-if="!hasThresholdCondition">
-              <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.threshold') }}</label>
-              <input
-                type="number"
-                v-model.number="playbookForm.condition_threshold"
-                :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
-                min="0"
-                step="0.01"
-              />
-            </div>
-            <div :class="hasThresholdCondition ? 'col-span-2' : ''">
-              <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.cooldown') }}</label>
-              <input
-                type="number"
-                v-model.number="playbookForm.cooldown_secs"
-                :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
-                min="60"
-              />
-            </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 dark:text-slate-600 uppercase tracking-wider mb-1.5">{{ t('soar.cooldown') }}</label>
+            <input
+              type="number"
+              v-model.number="playbookForm.cooldown_secs"
+              :class="['w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500', numberInputClass]"
+              min="60"
+            />
           </div>
           <!-- Conditions -->
           <div>
@@ -590,10 +571,6 @@ const numberInputClass = '[&::-webkit-inner-spin-button]:appearance-none [&::-we
               <div class="flex justify-between">
                 <span>{{ t('soar.col_trigger') }}</span>
                 <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.trigger_event }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>{{ t('soar.col_threshold') }}</span>
-                <span class="font-mono text-slate-600 dark:text-slate-300">{{ pb.condition_threshold ?? '\u2014' }}</span>
               </div>
               <div class="flex justify-between">
                 <span>{{ t('soar.col_cooldown') }}</span>
