@@ -20,7 +20,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const inferenceSettings = computed(() => [
-  { section: 'inference', key: 'inference_interval_secs', label: t('settings.cfg_inference_interval') },
+  { section: 'inference', key: 'ml_inference_workers', label: t('settings.cfg_ml_inference_workers') },
+  { section: 'inference', key: 'flow_cleanup_interval_secs', label: t('settings.cfg_flow_cleanup_interval_secs') },
   { section: 'inference', key: 'inference_batch_size', label: t('settings.cfg_batch_size') },
 ])
 
