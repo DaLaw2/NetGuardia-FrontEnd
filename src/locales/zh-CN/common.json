@@ -879,12 +879,12 @@
     "tab_playbooks": "Playbook 管理",
     "tab_history": "执行记录",
     "tab_blocks": "封锁规则",
-    "execution_history": "執行記錄",
-    "execution_count": "共 {count} 筆執行記錄",
-    "no_executions": "尚無執行記錄",
-    "no_executions_desc": "當 Playbook 被觸發時，執行記錄將顯示在此",
-    "actions_executed": "執行動作",
-    "executed_at": "執行時間"
+    "execution_history": "执行记录",
+    "execution_count": "共 {count} 条执行记录",
+    "no_executions": "暂无执行记录",
+    "no_executions_desc": "当 Playbook 被触发时，执行记录将显示在此",
+    "actions_executed": "执行动作",
+    "executed_at": "执行时间"
   },
   "notifications": {
     "title": "通知设置",

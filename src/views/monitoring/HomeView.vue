@@ -45,7 +45,7 @@ interface Playbook {
 
 interface SoarExecution {
   id: number
-  executed_at: string
+  created_at: string
 }
 
 interface HealthData {
@@ -166,9 +166,9 @@ onMounted(async () => {
     }
     if (executionsData.status === 'fulfilled' && Array.isArray(executionsData.value) && executionsData.value.length > 0) {
       const sorted = executionsData.value.sort(
-        (a, b) => new Date(b.executed_at).getTime() - new Date(a.executed_at).getTime(),
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       )
-      lastExecution.value = sorted[0].executed_at
+      lastExecution.value = sorted[0].created_at
     }
 
     const failures = [blocksData, playbooksData, executionsData].filter(r => r.status === 'rejected')

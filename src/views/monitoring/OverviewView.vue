@@ -50,7 +50,7 @@ interface AutoBlock {
 }
 
 interface Playbook { id: number; name: string; enabled: boolean }
-interface SoarExecution { id: number; executed_at: string }
+interface SoarExecution { id: number; created_at: string }
 
 type SystemStatus = 'good' | 'warning' | 'critical'
 
@@ -154,8 +154,8 @@ onMounted(async () => {
     if (b.status === 'fulfilled' && Array.isArray(b.value)) blocks.value = b.value
     if (p.status === 'fulfilled' && Array.isArray(p.value)) playbooks.value = p.value
     if (e.status === 'fulfilled' && Array.isArray(e.value) && e.value.length > 0) {
-      const sorted = e.value.sort((a, b) => new Date(b.executed_at).getTime() - new Date(a.executed_at).getTime())
-      lastExecution.value = sorted[0].executed_at
+      const sorted = e.value.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      lastExecution.value = sorted[0].created_at
     }
   } catch { toastStore.error(t('common.error')) }
   finally { isLoadingSoar.value = false }
