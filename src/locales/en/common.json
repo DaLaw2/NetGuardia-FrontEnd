@@ -879,12 +879,12 @@
     "tab_playbooks": "Playbook Management",
     "tab_history": "Execution History",
     "tab_blocks": "Block Rules",
-    "execution_history": "執行記錄",
-    "execution_count": "共 {count} 筆執行記錄",
-    "no_executions": "尚無執行記錄",
-    "no_executions_desc": "當 Playbook 被觸發時，執行記錄將顯示在此",
-    "actions_executed": "執行動作",
-    "executed_at": "執行時間"
+    "execution_history": "Execution History",
+    "execution_count": "{count} executions",
+    "no_executions": "No executions yet",
+    "no_executions_desc": "Executions appear here when a playbook is triggered",
+    "actions_executed": "Actions Executed",
+    "executed_at": "Executed At"
   },
   "notifications": {
     "title": "Notifications",

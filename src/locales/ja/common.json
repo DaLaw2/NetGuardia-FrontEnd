@@ -879,12 +879,12 @@
     "tab_playbooks": "Playbook 管理",
     "tab_history": "実行履歴",
     "tab_blocks": "ブロックルール",
-    "execution_history": "執行記錄",
-    "execution_count": "共 {count} 筆執行記錄",
-    "no_executions": "尚無執行記錄",
-    "no_executions_desc": "當 Playbook 被觸發時，執行記錄將顯示在此",
-    "actions_executed": "執行動作",
-    "executed_at": "執行時間"
+    "execution_history": "実行履歴",
+    "execution_count": "実行履歴 {count} 件",
+    "no_executions": "実行履歴はまだありません",
+    "no_executions_desc": "Playbook がトリガーされると、ここに実行履歴が表示されます",
+    "actions_executed": "実行したアクション",
+    "executed_at": "実行日時"
   },
   "notifications": {
     "title": "通知設定",
