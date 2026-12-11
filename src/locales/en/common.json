@@ -243,7 +243,6 @@
     "cfg_soar_default_single_source_high_min_confidence": "Single Source High Min Confidence",
     "cfg_soar_default_webhook_timeout_secs": "Webhook Timeout (s)",
     "cfg_soar_execution_list_limit": "Execution List Limit",
-    "cfg_soar_fallback_cooldown_secs": "Fallback Cooldown (s)",
     "cfg_soar_frequency_max_events_per_key": "Max Events per Key",
     "cfg_soar_frequency_max_tracked_keys": "Max Tracked Keys",
     "cfg_soar_frequency_retention_secs": "Frequency Retention (s)",
