@@ -245,7 +245,6 @@
     "cfg_soar_default_single_source_high_min_confidence": "單一來源高信心最低值",
     "cfg_soar_default_webhook_timeout_secs": "Webhook 逾時（秒）",
     "cfg_soar_execution_list_limit": "執行記錄顯示上限",
-    "cfg_soar_fallback_cooldown_secs": "Fallback 冷卻（秒）",
     "cfg_soar_frequency_max_events_per_key": "每 Key 最大事件數",
     "cfg_soar_frequency_max_tracked_keys": "頻率追蹤 Key 上限",
     "cfg_soar_frequency_retention_secs": "頻率保留時間（秒）",
